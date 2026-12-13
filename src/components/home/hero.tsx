@@ -96,7 +96,7 @@ export function Hero() {
           <Planet className="mx-auto" />
           <motion.div
             {...rise(0.34)}
-            className="glass absolute bottom-2 end-0 w-[210px] rounded-2xl p-3 shadow-[0_30px_80px_-40px_var(--nx-glow)] sm:end-4"
+            className="glass relative mx-auto -mt-10 w-[220px] rounded-2xl p-3 shadow-[0_30px_80px_-40px_var(--nx-glow)] sm:absolute sm:bottom-2 sm:end-4 sm:mt-0"
           >
             <LiveClock compact />
             <p className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-[10.5px] text-soft">

@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- NEXUS X design tokens ---------- */
+:root {
+  --nx-bg: #f4f6fd;
+  --nx-bg-2: #e9edfa;
+  --nx-panel: rgba(255, 255, 255, 0.72);
+  --nx-panel-strong: #ffffff;
+  --nx-line: rgba(72, 61, 160, 0.14);
+  --nx-line-strong: rgba(72, 61, 160, 0.24);
+  --nx-text: #0c1030;
+  --nx-muted: #4d557a;
+  --nx-soft: #757e9e;
+  --nx-accent: #6d28d9;
+  --nx-accent-2: #0284c7;
+  --nx-accent-3: #9333ea;
+  --nx-glow: rgba(109, 40, 217, 0.16);
+  --nx-glow-2: rgba(2, 132, 199, 0.14);
+  --nx-ring: rgba(109, 40, 217, 0.35);
+  --nx-ok: #047857;
+  --nx-warn: #b45309;
+  --nx-danger: #be123c;
+}
+
+.dark {
+  --nx-bg: #05060f;
+  --nx-bg-2: #080b1c;
+  --nx-panel: rgba(16, 20, 40, 0.62);
+  --nx-panel-strong: #0b0f22;
+  --nx-line: rgba(148, 163, 255, 0.14);
+  --nx-line-strong: rgba(148, 163, 255, 0.26);
+  --nx-text: #eef1fb;
+  --nx-muted: #9aa4c9;
+  --nx-soft: #6d779c;
+  --nx-accent: #8b5cf6;
+  --nx-accent-2: #38bdf8;
+  --nx-accent-3: #c084fc;
+  --nx-glow: rgba(139, 92, 246, 0.28);
+  --nx-glow-2: rgba(56, 189, 248, 0.20);
+  --nx-ring: rgba(139, 92, 246, 0.45);
+  --nx-ok: #34d399;
+  --nx-warn: #fbbf24;
+  --nx-danger: #fb7185;
+}
+
+@theme inline {
+  --color-base: var(--nx-bg);
+  --color-elevated: var(--nx-bg-2);
+  --color-panel: var(--nx-panel);
+  --color-panel-strong: var(--nx-panel-strong);
+  --color-line: var(--nx-line);
+  --color-line-strong: var(--nx-line-strong);
+  --color-main: var(--nx-text);
+  --color-muted: var(--nx-muted);
+  --color-soft: var(--nx-soft);
+  --color-accent: var(--nx-accent);
+  --color-accent-2: var(--nx-accent-2);
+  --color-accent-3: var(--nx-accent-3);
+  --color-ok: var(--nx-ok);
+  --color-warn: var(--nx-warn);
+  --color-danger: var(--nx-danger);
+
+  --font-sans: var(--font-inter), var(--font-plex-ar), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-4xl: 1.75rem;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* one ambient glow behind everything */
+.nx-aurora::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(58rem 42rem at 12% -8%, var(--nx-glow), transparent 62%),
+    radial-gradient(48rem 38rem at 92% 4%, var(--nx-glow-2), transparent 60%),
+    radial-gradient(52rem 40rem at 60% 108%, rgba(147, 51, 234, 0.12), transparent 64%);
+}
+
+.nx-aurora::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--nx-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nx-line) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 0%, black, transparent 70%);
+  opacity: 0.55;
+}
+
+.glass {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+.glass-strong {
+  background: var(--nx-panel-strong);
+  border: 1px solid var(--nx-line);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, var(--nx-accent-3), var(--nx-accent), var(--nx-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nx-btn-glow {
+  box-shadow: 0 10px 30px -12px var(--nx-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.nx-input {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-panel-strong) 55%, transparent);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.925rem;
+  color: var(--nx-text);
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+.nx-input::placeholder { color: var(--nx-soft); }
+.nx-input:focus {
+  border-color: var(--nx-ring);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nx-ring) 22%, transparent);
+}
+
+.nx-textarea { min-height: 9rem; resize: vertical; line-height: 1.7; }
+
+.nx-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--nx-muted) 50%),
+    linear-gradient(135deg, var(--nx-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-inline-end: 2rem;
+}
+html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--nx-line-strong) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--nx-line-strong); border-radius: 999px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

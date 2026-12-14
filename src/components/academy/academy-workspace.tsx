@@ -8,7 +8,7 @@ import { awardXp } from "@/lib/xp/store";
 import { ShareDialog } from "@/components/share/share-dialog";
 import type { SharePayload } from "@/lib/share/link";
 import { notice, noticeStorageFailed } from "@/lib/ui/notice";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -268,18 +268,18 @@ export function AcademyWorkspace() {
 
   const cardsPhrase = (count: number) =>
     lang === "ar"
-      ? `${formatNumber(count)} ${arCount(count, counted.cards)}`
-      : `${formatNumber(count)} ${enCount(count, "card", "cards")}`;
+      ? arNumbered(count, counted.cards)
+      : enNumbered(count, "card", "cards");
 
   const linesPhrase = (count: number) =>
     lang === "ar"
-      ? `${formatNumber(count)} ${arCount(count, counted.lines)}`
-      : `${formatNumber(count)} ${enCount(count, "line", "lines")}`;
+      ? arNumbered(count, counted.lines)
+      : enNumbered(count, "line", "lines");
 
   const questionsPhrase = (count: number) =>
     lang === "ar"
-      ? `${formatNumber(count)} ${arCount(count, counted.questions)}`
-      : `${formatNumber(count)} ${enCount(count, "question", "questions")}`;
+      ? arNumbered(count, counted.questions)
+      : enNumbered(count, "question", "questions");
 
   /** Asks for a summary and review questions built only from the text in the box. */
   const runAssist = async () => {

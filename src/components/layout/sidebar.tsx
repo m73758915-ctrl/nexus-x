@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, UserRound, X } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
 import { toolCount, sectionCount } from "@/lib/site/counts";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
@@ -124,8 +124,8 @@ export function SidebarContent({
             <div className="rounded-xl border border-line bg-main/[0.02] p-3">
               <p className="nx-xs font-medium text-muted">
                 {lang === "ar"
-                  ? `${formatNumber(toolCount)} ${arCount(toolCount, counted.toolsLive)} · ${formatNumber(sectionCount)} ${arCount(sectionCount, counted.sectionsReady)} اليوم`
-                  : `${formatNumber(toolCount)} ${enCount(toolCount, "tool", "tools")} live · all ${formatNumber(sectionCount)} ${enCount(sectionCount, "section", "sections")} work today`}
+                  ? `${arNumbered(toolCount, counted.toolsLive)} · ${arNumbered(sectionCount, counted.sectionsReady)} اليوم`
+                  : `${enNumbered(toolCount, "tool", "tools")} live · all ${enNumbered(sectionCount, "section", "sections")} work today`}
               </p>
             </div>
 

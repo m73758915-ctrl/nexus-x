@@ -5,7 +5,7 @@ import { CalendarDays, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { noticeStorageFailed } from "@/lib/ui/notice";
 import { FirstRunCard } from "@/components/ui/controls";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { ToolShell } from "@/components/ui/tool-shell";
 import { cn } from "@/lib/utils/cn";
 
@@ -93,11 +93,17 @@ export function StudyTimetableTool() {
   const { lang, formatNumber } = useI18n();
   const L = text[lang];
 
-  /** Units and counts agree with their own number, in both languages. */
+  /**
+   * Units and counts agree with their own number, in both languages, and the
+   * Arabic phrase carries the number itself: at two it says "ساعتان", not
+   * "2 ساعتان", so callers print this and not a digit beside it.
+   */
   const unitLabel = (value: number, noun: "hours" | "minutes") =>
-    lang === "ar" ? arCount(value, counted[noun]) : noun === "hours" ? "h" : "m";
+    lang === "ar"
+      ? arNumbered(value, counted[noun])
+      : `${value}${noun === "hours" ? "h" : "m"}`;
   const sessionLabel = (value: number) =>
-    lang === "ar" ? arCount(value, counted.sessions) : enCount(value, "session", "sessions");
+    lang === "ar" ? arNumbered(value, counted.sessions) : enNumbered(value, "session", "sessions");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [draft, setDraft] = useState<Session>({ id: "", day: 1, subject: "", start: "16:00", end: "17:00" });
   const [error, setError] = useState<string | null>(null);
@@ -258,11 +264,11 @@ export function StudyTimetableTool() {
           <div className="mt-3 rounded-xl border border-line bg-main/[0.03] px-2.5 py-2">
             <p className="text-[10px] uppercase tracking-wide text-soft">{L.total}</p>
             <p className="tabular mt-0.5 text-[15px] font-semibold text-main">
-              {formatNumber(Math.floor(totalMinutes / 60))} {unitLabel(Math.floor(totalMinutes / 60), "hours")}
-              {totalMinutes % 60 ? ` ${formatNumber(totalMinutes % 60)} ${unitLabel(totalMinutes % 60, "minutes")}` : ""}
+              {unitLabel(Math.floor(totalMinutes / 60), "hours")}
+              {totalMinutes % 60 ? ` ${unitLabel(totalMinutes % 60, "minutes")}` : ""}
             </p>
             <p className="tabular mt-0.5 text-[10.5px] text-soft">
-              {formatNumber(sessions.length)} {sessionLabel(sessions.length)}
+              {sessionLabel(sessions.length)}
             </p>
           </div>
           <p className="mt-3 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">{L.local}</p>
@@ -307,7 +313,7 @@ export function StudyTimetableTool() {
                     </span>
                   ) : null}
                   <span className="tabular ms-auto text-[10.5px] text-soft">
-                    {formatNumber(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60)} {unitLabel(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60, "hours")}
+                    {unitLabel(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60, "hours")}
                   </span>
                 </div>
 

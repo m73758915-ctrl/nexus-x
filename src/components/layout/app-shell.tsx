@@ -53,6 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="nx-aurora min-h-dvh">
+      <div className="nx-watermark" aria-hidden="true" />
       {/* desktop sidebar */}
       <aside
         className={cn(

@@ -43,12 +43,6 @@ const text = {
     unavailable: "التخزين المحلي غير متاح في هذا المتصفح.",
     preview: "معاينة",
     kinds: { image: "صورة", pdf: "PDF", text: "نص", audio: "صوت", video: "فيديو", other: "ملف" },
-    missingTitle: "ما ليس موجوداً بعد، ولماذا",
-    missing: [
-      "المزامنة بين الأجهزة والنسخ الاحتياطي — تحتاج حسابات وتخزيناً سحابياً (المرحلة 5).",
-      "المجلدات المتداخلة ونقل الملفات بينها — تُضاف مع الحسابات لأنها تحتاج بنية تخزين.",
-      "معاينة PDF داخل الصفحة — الآن يمكن تنزيله وفتحه بالمتصفح.",
-    ],
     localWarning: "مسح بيانات المتصفح يمسح هذه الملفات. صدّر ما يهمك.",
   },
   en: {
@@ -69,12 +63,6 @@ const text = {
     unavailable: "Local storage is not available in this browser.",
     preview: "Preview",
     kinds: { image: "Image", pdf: "PDF", text: "Text", audio: "Audio", video: "Video", other: "File" },
-    missingTitle: "What is not built yet, and why",
-    missing: [
-      "Cross-device sync and backup — needs accounts and cloud storage (phase 5).",
-      "Nested folders and moving files — added with accounts, since they need a storage model.",
-      "In-page PDF preview — for now you can download and open it.",
-    ],
     localWarning: "Clearing browser data deletes these files. Export what matters.",
   },
 };
@@ -331,18 +319,6 @@ export function VaultWorkspace() {
         <Info className="mt-0.5 size-3 shrink-0" />
         {L.localWarning}
       </p>
-
-      <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.missingTitle}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {L.missing.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-soft">
-              <span className="mt-1.5 size-1 shrink-0 rounded-full bg-soft" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

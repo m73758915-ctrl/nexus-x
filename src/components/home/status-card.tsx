@@ -1,9 +1,8 @@
 "use client";
 
-import { Check, Clock3 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Reveal } from "@/components/ui/reveal";
-import { platformSections, sectionLabel } from "@/lib/sections";
 import { tools } from "@/lib/tools/registry";
 
 export function StatusCard() {
@@ -18,13 +17,6 @@ export function StatusCard() {
     lang === "ar" ? "تطبيق قابل للتثبيت على الهاتف والكمبيوتر" : "Installable on phone and desktop",
   ];
 
-  const soon = platformSections
-    .filter((section) => section.status !== "live")
-    .map((section) => ({
-      label: sectionLabel(section, lang),
-      phase: lang === "ar" ? section.phaseAr : section.phaseEn,
-    }));
-
   return (
     <section className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
       <Reveal>
@@ -34,13 +26,13 @@ export function StatusCard() {
             <p className="text-[11.5px] text-soft">{t.home.statusNote}</p>
           </div>
 
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-5">
             <div>
               <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ok">
                 <span className="size-1.5 rounded-full bg-ok" />
                 {t.home.statusLiveTitle}
               </p>
-              <ul className="mt-2.5 flex flex-col gap-2">
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {live.map((item) => (
                   <li key={item} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-muted">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-ok" />
@@ -50,23 +42,6 @@ export function StatusCard() {
               </ul>
             </div>
 
-            <div>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-soft">
-                <span className="size-1.5 rounded-full bg-soft/60" />
-                {t.home.statusSoonTitle}
-              </p>
-              <ul className="mt-2.5 flex flex-col gap-2">
-                {soon.map((item) => (
-                  <li key={item.label} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-soft">
-                    <Clock3 className="mt-0.5 size-3.5 shrink-0 text-soft" />
-                    <span className="min-w-0">
-                      {item.label}
-                      <span className="text-soft/70"> · {item.phase}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </div>
       </Reveal>

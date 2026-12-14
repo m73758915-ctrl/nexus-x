@@ -39,7 +39,6 @@ export function SignInDialog({ open, onClose }: { open: boolean; onClose: () => 
               {t.signIn.title}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">{t.signIn.body}</p>
-            <p className="mt-2 text-xs leading-relaxed text-soft">{t.signIn.note}</p>
             <button
               type="button"
               onClick={onClose}

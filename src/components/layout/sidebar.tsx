@@ -138,8 +138,8 @@ export function SidebarContent({
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
                 {lang === "ar"
-                  ? `${tools.length} أدوات تعمل · الحسابات والذكاء الاصطناعي في المراحل القادمة`
-                  : `${tools.length} tools live · accounts and AI arrive in later phases`}
+                  ? `${tools.length} أدوات تعمل · كل الأقسام جاهزة اليوم`
+                  : `${tools.length} tools live · every section works today`}
               </p>
             </div>
 
@@ -156,7 +156,7 @@ export function SidebarContent({
                   {t.topbar.signIn}
                 </span>
                 <span className="block truncate text-[10.5px] text-soft">
-                  {lang === "ar" ? "الحسابات في المرحلة 5" : "Accounts in phase 5"}
+                  {lang === "ar" ? "يحتاج حساباً" : "Needs an account"}
                 </span>
               </span>
             </button>

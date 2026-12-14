@@ -32,7 +32,7 @@ const text = {
     keyMissingBody:
       "بدون مفتاح لا يمكن للمحادثة أن تعمل، ولن نتظاهر بأنها تعمل. المطلوب متغيّر بيئة واحد على الخادم:",
     keyHint: "أضفه في Vercel ← Settings ← Environment Variables، ثم أعد النشر. المفتاح لا يظهر في المتصفح أبداً.",
-    notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حسابات وتخزيناً في المرحلة 5.",
+    notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حساباً.",
     errors: {
       not_configured: "الخادم لا يملك مفتاحاً بعد. أضف GEMINI_API_KEY ثم أعد النشر.",
       invalid_key: "المفتاح مرفوض من Gemini. تأكد أنه مفتاح AI Studio صحيح وغير منتهٍ.",
@@ -72,7 +72,7 @@ const text = {
     keyMissingBody:
       "Without a key the chat cannot work, and we will not pretend it does. It needs one environment variable on the server:",
     keyHint: "Add it in Vercel → Settings → Environment Variables, then redeploy. The key never reaches the browser.",
-    notSaved: "Conversations are not saved yet — history needs accounts and storage in phase 5.",
+    notSaved: "Conversations are not saved yet — saving history needs an account.",
     errors: {
       not_configured: "The server has no key yet. Add GEMINI_API_KEY and redeploy.",
       invalid_key: "Gemini rejected the key. Check that it is a valid AI Studio key.",

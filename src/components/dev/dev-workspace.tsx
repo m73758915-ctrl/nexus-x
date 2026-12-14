@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Code2, Info, Play, RotateCcw, Terminal } from "lucide-react";
+import { Code2, Info, Play, RotateCcw, Terminal } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { buildPreviewHtml, buildRunnerHtml } from "@/lib/dev/sandbox";
@@ -17,8 +17,6 @@ const text = {
     emptyOutput: "اضغط «شغّل» لتنفيذ الكود.",
     sandboxNote:
       "الكود يعمل داخل إطار معزول (sandbox) لا يصل إلى هذا الموقع ولا إلى بياناتك. حلقة لا نهائية قد تجمّد المعاينة فقط؛ اضغط «إعادة تشغيل».",
-    pythonMissing:
-      "تشغيل Python غير مضمّن: يحتاج بيئة معزولة على الخادم أو Pyodide (~10 ميغا)، وكلاهما خارج هذه المرحلة.",
     htmlNote: "اكتب HTML/CSS وشاهد النتيجة مباشرة في إطار معزول.",
     regexPattern: "النمط",
     regexFlags: "الأعلام (g i m s u y)",
@@ -27,12 +25,6 @@ const text = {
     regexNone: "لا تطابق.",
     regexInvalid: "التعبير غير صالح.",
     example: "مثال",
-    missingTitle: "ما ليس موجوداً بعد، ولماذا",
-    missing: [
-      "تشغيل Python — يحتاج بيئة تنفيذ معزولة على الخادم (المرحلة 7).",
-      "حفظ المشاريع وشرح الأخطاء بالـ AI — يحتاج حسابات ومفتاح Gemini (المرحلتان 5 و6).",
-      "تلوين الصيغة الكامل (Monaco) — الآن محرر بسيط بلا إكمال تلقائي.",
-    ],
   },
   en: {
     tabs: { js: "JavaScript", html: "HTML / CSS", regex: "Regex" },
@@ -43,7 +35,6 @@ const text = {
     emptyOutput: "Press “Run” to execute the code.",
     sandboxNote:
       "Code runs inside an isolated sandbox frame with no access to this site or your data. An infinite loop can freeze the preview only; press “Run again”.",
-    pythonMissing: "Python is not included: it needs a server-side sandbox or Pyodide (~10 MB), both out of scope for this phase.",
     htmlNote: "Write HTML/CSS and see the result live in an isolated frame.",
     regexPattern: "Pattern",
     regexFlags: "Flags (g i m s u y)",
@@ -52,39 +43,58 @@ const text = {
     regexNone: "No match.",
     regexInvalid: "Invalid expression.",
     example: "Example",
-    missingTitle: "What is not built yet, and why",
-    missing: [
-      "Running Python — needs an isolated server-side runtime (phase 7).",
-      "Saving projects and AI error explanations — need accounts and a Gemini key (phases 5 and 6).",
-      "Full syntax highlighting (Monaco) — a plain editor for now, no autocomplete.",
-    ],
   },
 };
 
 type Tab = "js" | "html" | "regex";
-const JS_EXAMPLE = `const numbers = [3, 8, 1, 9, 4];
+const JS_EXAMPLE = {
+  ar: `const numbers = [3, 8, 1, 9, 4];
 const sorted = [...numbers].sort((a, b) => a - b);
 console.log("مرتبة:", sorted);
 console.log("المجموع:", numbers.reduce((a, b) => a + b, 0));
-console.log("الأكبر:", Math.max(...numbers));`;
+console.log("الأكبر:", Math.max(...numbers));`,
+  en: `const numbers = [3, 8, 1, 9, 4];
+const sorted = [...numbers].sort((a, b) => a - b);
+console.log("sorted:", sorted);
+console.log("total:", numbers.reduce((a, b) => a + b, 0));
+console.log("largest:", Math.max(...numbers));`,
+};
 
-const HTML_EXAMPLE = `<div style="font-family:system-ui;padding:24px;background:#0b0f22;color:#eef1fb;border-radius:16px">
+const HTML_EXAMPLE = {
+  ar: `<div style="font-family:system-ui;padding:24px;background:#0b0f22;color:#eef1fb;border-radius:16px">
   <h2 style="margin:0 0 8px">NEXUS X</h2>
   <p style="margin:0;color:#9aa4c9">عدّل هذا الملف وشاهد النتيجة فوراً.</p>
-</div>`;
+</div>`,
+  en: `<div style="font-family:system-ui;padding:24px;background:#0b0f22;color:#eef1fb;border-radius:16px">
+  <h2 style="margin:0 0 8px">NEXUS X</h2>
+  <p style="margin:0;color:#9aa4c9">Edit this file and watch the result instantly.</p>
+</div>`,
+};
 
 export function DevWorkspace() {
   const { lang } = useI18n();
   const { theme } = useTheme();
   const L = text[lang];
   const [tab, setTab] = useState<Tab>("js");
-  const [code, setCode] = useState(JS_EXAMPLE);
-  const [html, setHtml] = useState(HTML_EXAMPLE);
+  const [code, setCode] = useState(JS_EXAMPLE[lang]);
+  const [html, setHtml] = useState(HTML_EXAMPLE[lang]);
   const [runId, setRunId] = useState(0);
+
+  // The sample code follows the interface language, including after a switch.
+  const sampleLang = useRef(lang);
+  useEffect(() => {
+    if (sampleLang.current === lang) return;
+    sampleLang.current = lang;
+    setCode(JS_EXAMPLE[lang]);
+    setHtml(HTML_EXAMPLE[lang]);
+    setSample(lang === "ar" ? "أحمد 95\nسارة 88\nليان 91" : "Ahmed 95\nSara 88\nLayan 91");
+  }, [lang]);
 
   const [pattern, setPattern] = useState("(\\p{L}+)\\s+(\\d+)");
   const [flags, setFlags] = useState("gu");
-  const [sample, setSample] = useState("أحمد 95\nسارة 88\nليان 91");
+  const [sample, setSample] = useState(
+    lang === "ar" ? "أحمد 95\nسارة 88\nليان 91" : "Ahmed 95\nSara 88\nLayan 91",
+  );
 
   const run = useCallback(() => {
     setRunId((value) => value + 1);
@@ -142,7 +152,7 @@ export function DevWorkspace() {
               <span className="text-[11.5px] font-medium text-muted">JavaScript</span>
               <button
                 type="button"
-                onClick={() => setCode(JS_EXAMPLE)}
+                onClick={() => setCode(JS_EXAMPLE[lang])}
                 className="ms-auto rounded-lg border border-line px-2 py-1 text-[10px] text-soft transition hover:text-main"
               >
                 {L.example}
@@ -196,10 +206,6 @@ export function DevWorkspace() {
                 dir="ltr"
               />
             )}
-            <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-soft">
-              <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-              {L.pythonMissing}
-            </p>
           </div>
         </div>
       ) : tab === "html" ? (
@@ -210,7 +216,7 @@ export function DevWorkspace() {
               <span className="text-[11.5px] font-medium text-muted">HTML / CSS</span>
               <button
                 type="button"
-                onClick={() => setHtml(HTML_EXAMPLE)}
+                onClick={() => setHtml(HTML_EXAMPLE[lang])}
                 className="ms-auto rounded-lg border border-line px-2 py-1 text-[10px] text-soft transition hover:text-main"
               >
                 {L.example}
@@ -305,18 +311,6 @@ export function DevWorkspace() {
           </div>
         </div>
       )}
-
-      <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.missingTitle}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {L.missing.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-soft">
-              <span className="mt-1.5 size-1 shrink-0 rounded-full bg-soft" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

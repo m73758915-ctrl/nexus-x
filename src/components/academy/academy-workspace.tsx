@@ -27,12 +27,6 @@ const text = {
     resetProgress: "إعادة التقدّم",
     front: "السؤال",
     back: "الجواب",
-    missingTitle: "ما ليس موجوداً بعد، ولماذا",
-    missing: [
-      "توليد الأسئلة والملخصات بالذكاء الاصطناعي — يحتاج مفتاح Gemini على الخادم (المرحلة 6؛ البنية جاهزة في NEXUS AI).",
-      "رفع ملفات المحاضرات PDF/Word وتحليلها — يحتاج تخزين ملفات ومعالجة على الخادم (المرحلة 5).",
-      "تتبّع التقدّم بين الأجهزة — يحتاج حسابات (المرحلة 5).",
-    ],
     localNote: "البطاقات محفوظة في متصفحك فقط.",
   },
   en: {
@@ -55,12 +49,6 @@ const text = {
     resetProgress: "Reset progress",
     front: "Question",
     back: "Answer",
-    missingTitle: "What is not built yet, and why",
-    missing: [
-      "AI question and summary generation — needs a Gemini key on the server (phase 6; the plumbing exists in NEXUS AI).",
-      "Lecture file upload (PDF/Word) and analysis — needs file storage and server processing (phase 5).",
-      "Cross-device progress — needs accounts (phase 5).",
-    ],
     localNote: "Cards are stored in your browser only.",
   },
 };
@@ -298,18 +286,6 @@ export function AcademyWorkspace() {
             )}
           </div>
         )}
-      </div>
-
-      <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.missingTitle}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {L.missing.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-soft">
-              <span className="mt-1.5 size-1 shrink-0 rounded-full bg-soft" />
-              {item}
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

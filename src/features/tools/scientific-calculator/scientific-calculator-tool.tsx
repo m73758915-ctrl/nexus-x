@@ -89,6 +89,33 @@ const keys: {
   { label: "=", action: "equals", accent: true },
 ];
 
+/** The value a function key should wrap: a number, a constant, or a bracketed group. */
+function trailingOperand(expression: string): string {
+  const trimmed = expression.trimEnd();
+  if (!trimmed) return "";
+  const last = trimmed[trimmed.length - 1];
+
+  if (last === ")") {
+    let depth = 0;
+    for (let index = trimmed.length - 1; index >= 0; index -= 1) {
+      if (trimmed[index] === ")") depth += 1;
+      else if (trimmed[index] === "(") {
+        depth -= 1;
+        if (depth === 0) {
+          const start = index > 0 && /[a-z]/i.test(trimmed[index - 1]) ? index - 1 : index;
+          return trimmed.slice(Math.max(0, start));
+        }
+      }
+    }
+    return "";
+  }
+
+  const numberMatch = trimmed.match(/[0-9.]+$/u);
+  if (numberMatch) return numberMatch[0];
+  if (last === "π" || last === "e") return last;
+  return "";
+}
+
 export function ScientificCalculatorTool() {
   const { lang, t } = useI18n();
   const L = text[lang];
@@ -135,7 +162,15 @@ export function ScientificCalculatorTool() {
     }
     if (key.insert) {
       setError(null);
-      setExpression((current) => current + key.insert);
+      const insert = key.insert;
+      const isFunction = insert.endsWith("(");
+      setExpression((current) => {
+        if (!isFunction) return current + insert;
+        // A function pressed after a value wraps that value: 81 then sqrt -> sqrt(81).
+        const operand = trailingOperand(current);
+        if (!operand) return current + insert;
+        return current.slice(0, current.length - operand.length) + insert + operand + ")";
+      });
     }
   };
 

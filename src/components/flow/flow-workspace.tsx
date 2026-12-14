@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Info, Plus, Save, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import {
@@ -38,12 +38,6 @@ const text = {
     } as Record<string, string>,
     example: "مثال",
     exampleName: "تنظيف ثم ترميز",
-    missingTitle: "ما ليس موجوداً بعد، ولماذا",
-    missing: [
-      "التشغيل التلقائي بحدث أو جدولة (مثل «كل صباح») — يحتاج خادماً وحسابات (المرحلة 8).",
-      "خطوات الملفات والذكاء الاصطناعي (رفع ملف → تلخيص → اختبار) — تحتاج تخزيناً ومفتاح Gemini (المرحلتان 5 و6).",
-      "مشاركة السير بين المستخدمين — تحتاج حسابات.",
-    ],
     note: "السير يعمل بالكامل في متصفحك، ويُحفظ محلياً.",
   },
   en: {
@@ -68,12 +62,6 @@ const text = {
     } as Record<string, string>,
     example: "Example",
     exampleName: "Clean then encode",
-    missingTitle: "What is not built yet, and why",
-    missing: [
-      "Event or schedule triggers (like “every morning”) — need a server and accounts (phase 8).",
-      "File and AI steps (upload → summarise → quiz) — need storage and a Gemini key (phases 5 and 6).",
-      "Sharing flows between users — needs accounts.",
-    ],
     note: "The flow runs entirely in your browser and is saved locally.",
   },
 };
@@ -83,9 +71,18 @@ const EXAMPLE_STEPS: StepOp[] = ["trim", "removeEmpty", "collapse", "snake"];
 export function FlowWorkspace() {
   const { lang } = useI18n();
   const L = text[lang];
-  const [input, setInput] = useState("  أول سطر   فيه مسافات  \n\n  السطر الثاني  \n");
+  const exampleText =
+    lang === "ar" ? "  أول سطر   فيه مسافات  \n\n  السطر الثاني  \n" : "  first line   with gaps  \n\n  second line  \n";
+  const [input, setInput] = useState(exampleText);
   const [steps, setSteps] = useState<FlowStep[]>([{ id: "s1", op: "trim" }]);
   const [saved, setSaved] = useState<SavedFlow[]>([]);
+
+  const sampleLang = useRef(lang);
+  useEffect(() => {
+    if (sampleLang.current === lang) return;
+    sampleLang.current = lang;
+    setInput(exampleText);
+  }, [lang, exampleText]);
   const [nextOp, setNextOp] = useState<StepOp>("collapse");
 
   useEffect(() => {
@@ -254,7 +251,7 @@ export function FlowWorkspace() {
               type="button"
               onClick={() => {
                 setSteps(EXAMPLE_STEPS.map((op, index) => ({ id: `ex${index}`, op })));
-                setInput("  أول سطر   فيه مسافات  \n\n  السطر الثاني  \n");
+                setInput(exampleText);
               }}
               className="ms-auto rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
             >
@@ -318,18 +315,6 @@ export function FlowWorkspace() {
             )}
           </div>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.missingTitle}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {L.missing.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-soft">
-              <span className="mt-1.5 size-1 shrink-0 rounded-full bg-soft" />
-              {item}
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

@@ -46,16 +46,10 @@ const text = {
     passwordCta: "افتح الفاحص",
     privacyTitle: "ما لا نجمعه عنك",
     privacy: [
-      "لا حساب ولا تسجيل دخول في هذه المرحلة، فلا نخزّن اسماً ولا بريداً.",
+      "لا حساب ولا تسجيل دخول، فلا نخزّن اسماً ولا بريداً.",
       "كل الأدوات تعمل داخل متصفحك: ما تكتبه لا يصل إلى خادم.",
       "لا تتبّع ولا تحليلات ولا إعلانات في هذه النسخة.",
       "مفتاح الذكاء الاصطناعي يبقى على الخادم، ولا يُرسل إلى المتصفح.",
-    ],
-    missingTitle: "ما ليس موجوداً بعد، ولماذا",
-    missing: [
-      "فحص الروابط بقاعدة بيانات تهديدات (Google Safe Browsing) — يحتاج مفتاح API وموافقة الخدمة.",
-      "إدارة الجلسات وسجل تسجيل الدخول — يحتاج حسابات (المرحلة 5).",
-      "إدارة صلاحيات الملفات — يحتاج تخزيناً وملفات (المرحلة 5).",
     ],
   },
   en: {
@@ -96,16 +90,10 @@ const text = {
     passwordCta: "Open the checker",
     privacyTitle: "What we do not collect",
     privacy: [
-      "No account and no sign-in at this stage, so no name or email is stored.",
+      "No account and no sign-in, so no name or email is stored.",
       "Every tool runs in your browser: what you type never reaches a server.",
       "No tracking, no analytics, no ads in this build.",
       "The AI key stays on the server and is never sent to the browser.",
-    ],
-    missingTitle: "What is not built yet, and why",
-    missing: [
-      "Link checks against a threat database (Google Safe Browsing) — needs an API key and service approval.",
-      "Session management and sign-in history — needs accounts (phase 5).",
-      "File permission management — needs storage and files (phase 5).",
     ],
   },
 };
@@ -228,18 +216,6 @@ export function ShieldWorkspace() {
             ))}
           </ul>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.missingTitle}</p>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {L.missing.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-soft">
-              <MinusCircle className="mt-0.5 size-3.5 shrink-0" />
-              {item}
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

@@ -7,7 +7,6 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Reveal } from "@/components/ui/reveal";
 import { sections, sectionLabel } from "@/lib/sections";
-import { tools } from "@/lib/tools/registry";
 
 const pillarKeys = ["ai", "academy", "dev", "tools"] as const;
 
@@ -43,13 +42,7 @@ export function Pillars() {
                   {lang === "ar" ? pillar.tagAr : pillar.tagEn}
                 </p>
                 <p className="mt-auto flex items-center gap-1 pt-3 text-[11px] text-muted">
-                  {pillar.key === "tools"
-                    ? lang === "ar"
-                      ? `${tools.length} أدوات تعمل اليوم`
-                      : `${tools.length} tools working today`
-                    : lang === "ar"
-                      ? pillar.phaseAr
-                      : pillar.phaseEn}
+                  {lang === "ar" ? pillar.factAr : pillar.factEn}
                   <ArrowUpRight className="size-3 rtl:-scale-x-100" />
                 </p>
               </Link>

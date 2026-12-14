@@ -13,13 +13,11 @@ const text = {
   ar: {
     tabs: { tasks: "المهام", notes: "الملاحظات", focus: "التركيز" },
     local: "كل ما هنا محفوظ في هذا المتصفح فقط: لا حساب، ولا خادم، ولا مزامنة بين الأجهزة.",
-    missing: "غير مربوط بعد: التقويم والمزامنة بين الأجهزة — تحتاج حسابات وقاعدة بيانات (المرحلة 5).",
     loading: "جارٍ تحميل بياناتك المحلية…",
   },
   en: {
     tabs: { tasks: "Tasks", notes: "Notes", focus: "Focus" },
     local: "Everything here is stored in this browser only: no account, no server, no sync between devices.",
-    missing: "Not connected yet: calendar and cross-device sync — they need accounts and a database (phase 5).",
     loading: "Loading your local data…",
   },
 };
@@ -86,10 +84,6 @@ export function LifeWorkspace() {
           <FocusPanel state={state} update={update} />
         )}
       </div>
-
-      <p className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-[10.5px] leading-relaxed text-soft">
-        {L.missing}
-      </p>
     </div>
   );
 }

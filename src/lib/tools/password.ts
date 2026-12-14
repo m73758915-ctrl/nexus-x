@@ -61,6 +61,27 @@ const COMMON = new Set([
   "الله",
 ]);
 
+/** Words and stems that leaked-password lists are built from. */
+const COMMON_STEMS = [
+  "password", "passw0rd", "p@ssword", "pa55word", "passwort", "contraseña",
+  "qwerty", "qwertyuiop", "azerty", "asdf", "asdfgh", "zxcv", "zxcvbn",
+  "letmein", "welcome", "admin", "administrator", "root", "toor", "guest",
+  "iloveyou", "monkey", "dragon", "master", "sunshine", "princess", "football",
+  "baseball", "basketball", "superman", "batman", "spiderman", "starwars",
+  "trustno1", "login", "logout", "secret", "hello", "freedom", "whatever",
+  "changeme", "default", "temp123", "test123", "user123", "abcd1234",
+  "abcdef", "abc123", "111111", "000000", "123123", "121212", "654321",
+  "1q2w3e4r", "1qaz2wsx", "zaq12wsx", "qazwsx", "qwe123", "asd123",
+];
+
+/** Common given names that show up in leaked passwords, usually with a year. */
+const COMMON_NAMES = [
+  "mohammed", "muhammad", "ahmed", "ahmad", "ali", "omar", "khalid", "saeed",
+  "sara", "sarah", "noor", "lina", "huda", "amal", "layla", "maryam",
+  "john", "james", "michael", "david", "daniel", "jessica", "ashley", "nicole",
+  "jordan", "taylor", "charlie", "sophie", "hunter", "summer", "winter",
+];
+
 const SEQUENCES = [
   "abcdefghijklmnopqrstuvwxyz",
   "0123456789",
@@ -68,6 +89,37 @@ const SEQUENCES = [
   "asdfghjkl",
   "zxcvbnm",
 ];
+
+/** True for the password families that every leaked-password list starts with. */
+function looksCommon(password: string): boolean {
+  const lower = password.toLowerCase();
+  const compact = lower.replace(/[^a-z0-9]/gu, "");
+  if (COMMON.has(lower) || COMMON.has(compact)) return true;
+  if (compact.length < 4) return false;
+
+  // All digits, or one digit repeated: 1234, 0000, 8675309.
+  if (/^\d+$/u.test(compact)) return true;
+
+  for (const stem of COMMON_STEMS) {
+    if (compact === stem) return true;
+    // stem + up to four trailing digits or symbols: password123, qwerty!, admin2024.
+    if (compact.startsWith(stem) && compact.length - stem.length <= 4) return true;
+    // digits or symbols before the stem: 123password, 2024admin.
+    if (compact.endsWith(stem) && compact.length - stem.length <= 4) return true;
+  }
+
+  // A name with a year attached: mohammed2007, sara1999.
+  const yearMatch = compact.match(/^([a-z]{3,12})(19|20)\d{2}$/u);
+  if (yearMatch && COMMON_NAMES.some((name) => yearMatch[1].startsWith(name) || name.startsWith(yearMatch[1]))) {
+    return true;
+  }
+
+  // Word + a single short numeric tail that is a date: jordan95, summer2010.
+  const shortYear = compact.match(/^([a-z]{3,12})(\d{2,4})$/u);
+  if (shortYear && COMMON_NAMES.includes(shortYear[1])) return true;
+
+  return false;
+}
 
 function hasRun(value: string, run: number): boolean {
   const lower = value.toLowerCase();
@@ -100,7 +152,7 @@ export function analyzePassword(password: string): PasswordAnalysis {
 
   const unique = new Set(Array.from(password)).size;
   const uniqueRatio = length === 0 ? 0 : unique / length;
-  const isCommon = COMMON.has(password.toLowerCase());
+  const isCommon = looksCommon(password);
   const repeated = hasRepeat(password);
   const sequential = length >= 3 ? hasRun(password, 3) : false;
 

@@ -26,6 +26,9 @@ export const metadata: Metadata = {
   description:
     "NEXUS X — منصة إنتاجية رقمية: أدوات نصوص وحاسبات ومحوّلات تعمل داخل متصفحك، بالعربية والإنجليزية. Everything You Need. One Universe.",
   applicationName: "NEXUS X",
+  authors: [{ name: "MS12Broo" }],
+  creator: "MS12Broo",
+  publisher: "MS12Broo",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

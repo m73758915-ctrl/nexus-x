@@ -1,0 +1,393 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bot, CircleStop, KeyRound, Send, Sparkles, Trash2, UserRound } from "lucide-react";
+import { useI18n } from "@/components/providers/i18n-provider";
+import { CopyButton } from "@/components/ui/copy-button";
+import { cn } from "@/lib/utils/cn";
+
+const text = {
+  ar: {
+    title: "NEXUS AI",
+    subtitle: "مساعد ذكي حقيقي، متصل بموديل Gemini من الخادم.",
+    placeholder: "اكتب سؤالك… (Enter للإرسال، Shift+Enter لسطر جديد)",
+    send: "إرسال",
+    stop: "إيقاف",
+    clear: "محادثة جديدة",
+    you: "أنت",
+    assistant: "NEXUS AI",
+    thinking: "يفكّر…",
+    emptyTitle: "ابدأ بسؤال",
+    emptyBody: "المحادثة تعمل الآن إذا كان المفتاح مضبوطاً على الخادم. جرّب أحد هذه:",
+    suggestions: [
+      "اشرح لي التكامل بالعكس بخطوات بسيطة",
+      "لخّص لي هذا النص في خمس نقاط: ",
+      "صحّح الجملة الإنجليزية التالية واشرح الخطأ: ",
+    ],
+    statusTitle: "حالة الاتصال",
+    provider: "المزوّد",
+    model: "الموديل",
+    keyReady: "المفتاح مضبوط على الخادم",
+    keyMissing: "المفتاح غير مضبوط",
+    keyMissingBody:
+      "بدون مفتاح لا يمكن للمحادثة أن تعمل، ولن نتظاهر بأنها تعمل. المطلوب متغيّر بيئة واحد على الخادم:",
+    keyHint: "أضفه في Vercel ← Settings ← Environment Variables، ثم أعد النشر. المفتاح لا يظهر في المتصفح أبداً.",
+    notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حسابات وتخزيناً في المرحلة 5.",
+    errors: {
+      not_configured: "الخادم لا يملك مفتاحاً بعد. أضف GEMINI_API_KEY ثم أعد النشر.",
+      invalid_key: "المفتاح مرفوض من Gemini. تأكد أنه مفتاح AI Studio صحيح وغير منتهٍ.",
+      rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
+      upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
+      bad_request: "الطلب غير صالح. اكتب رسالة ثم أرسل.",
+      network: "انقطع الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+    } as Record<string, string>,
+    exampleEnv: "GEMINI_API_KEY=ضع-مفتاحك-هنا",
+  },
+  en: {
+    title: "NEXUS AI",
+    subtitle: "A real assistant, connected to a Gemini model from the server.",
+    placeholder: "Ask anything… (Enter to send, Shift+Enter for a new line)",
+    send: "Send",
+    stop: "Stop",
+    clear: "New chat",
+    you: "You",
+    assistant: "NEXUS AI",
+    thinking: "Thinking…",
+    emptyTitle: "Start with a question",
+    emptyBody: "The chat works as soon as the server has a key. Try one of these:",
+    suggestions: [
+      "Explain integration by parts step by step",
+      "Summarise this text in five bullets: ",
+      "Correct this English sentence and explain the mistake: ",
+    ],
+    statusTitle: "Connection status",
+    provider: "Provider",
+    model: "Model",
+    keyReady: "Key is set on the server",
+    keyMissing: "No key set",
+    keyMissingBody:
+      "Without a key the chat cannot work, and we will not pretend it does. It needs one environment variable on the server:",
+    keyHint: "Add it in Vercel → Settings → Environment Variables, then redeploy. The key never reaches the browser.",
+    notSaved: "Conversations are not saved yet — history needs accounts and storage in phase 5.",
+    errors: {
+      not_configured: "The server has no key yet. Add GEMINI_API_KEY and redeploy.",
+      invalid_key: "Gemini rejected the key. Check that it is a valid AI Studio key.",
+      rate_limited: "The free request limit was hit. Wait a minute and try again.",
+      upstream: "Could not reach Gemini right now. Try again shortly.",
+      bad_request: "That request was not valid. Type a message and send it.",
+      network: "The connection dropped. Check your network and try again.",
+    } as Record<string, string>,
+    exampleEnv: "GEMINI_API_KEY=your-key-here",
+  },
+};
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface Status {
+  configured: boolean;
+  model: string;
+  provider: string;
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export function AiChat() {
+  const { lang } = useI18n();
+  const L = text[lang];
+  const [status, setStatus] = useState<Status | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/ai/chat")
+      .then((response) => response.json())
+      .then((data: Status) => {
+        if (alive) setStatus(data);
+      })
+      .catch(() => {
+        if (alive) setStatus({ configured: false, model: "—", provider: "gemini" });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [messages]);
+
+  const send = useCallback(
+    async (raw?: string) => {
+      const content = (raw ?? input).trim();
+      if (!content || streaming) return;
+
+      const history = [...messages, { id: uid(), role: "user" as const, content }];
+      const assistantId = uid();
+      setMessages([...history, { id: assistantId, role: "assistant", content: "" }]);
+      setInput("");
+      setError(null);
+      setStreaming(true);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        const response = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok || !response.body) {
+          let code = "upstream";
+          try {
+            const data = (await response.json()) as { error?: string };
+            if (data?.error) code = data.error;
+          } catch {
+            /* keep the generic code */
+          }
+          setError(code);
+          setMessages(history);
+          setStreaming(false);
+          return;
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulated = "";
+
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          accumulated += decoder.decode(value, { stream: true });
+          const snapshot = accumulated;
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, content: snapshot } : message,
+            ),
+          );
+        }
+
+        if (!accumulated.trim()) {
+          setError("upstream");
+          setMessages(history);
+        }
+      } catch (caught) {
+        if ((caught as Error)?.name !== "AbortError") setError("network");
+      } finally {
+        setStreaming(false);
+        abortRef.current = null;
+      }
+    },
+    [input, messages, streaming],
+  );
+
+  const stop = () => {
+    abortRef.current?.abort();
+    setStreaming(false);
+  };
+
+  const clear = () => {
+    abortRef.current?.abort();
+    setMessages([]);
+    setError(null);
+    setInput("");
+    inputRef.current?.focus();
+  };
+
+  const configured = status?.configured ?? false;
+  const showEmpty = messages.length === 0;
+  const errorText = useMemo(() => (error ? (L.errors[error] ?? L.errors.upstream) : null), [error, L]);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
+      <div className="flex min-h-[560px] flex-col rounded-2xl border border-line bg-panel backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-500 text-white">
+            <Bot className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-main" dir="ltr">
+              {L.title}
+            </p>
+            <p className="truncate text-[10.5px] text-soft">{L.subtitle}</p>
+          </div>
+          <div className="ms-auto flex items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium",
+                configured ? "border-ok/30 bg-ok/10 text-ok" : "border-warn/30 bg-warn/10 text-warn",
+              )}
+            >
+              <span className={cn("size-1.5 rounded-full", configured ? "bg-ok" : "bg-warn")} />
+              {configured ? L.keyReady : L.keyMissing}
+            </span>
+            {messages.length > 0 ? (
+              <button
+                type="button"
+                onClick={clear}
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+              >
+                <Trash2 className="size-3" />
+                {L.clear}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-4" style={{ maxHeight: "58vh" }}>
+          {showEmpty ? (
+            <div className="mx-auto max-w-md py-6 text-center">
+              <span className="mx-auto grid size-11 place-items-center rounded-2xl border border-line bg-accent/10 text-accent">
+                <Sparkles className="size-5" />
+              </span>
+              <p className="mt-3 text-sm font-semibold text-main">{L.emptyTitle}</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-soft">{L.emptyBody}</p>
+              <div className="mt-3 flex flex-col gap-1.5">
+                {L.suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => {
+                      setInput(suggestion);
+                      inputRef.current?.focus();
+                    }}
+                    className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-start text-[11.5px] text-muted transition hover:border-line-strong hover:text-main"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((message) => {
+              const isUser = message.role === "user";
+              return (
+                <div key={message.id} className={cn("flex gap-2.5", isUser ? "flex-row-reverse" : "flex-row")}>
+                  <span
+                    className={cn(
+                      "mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-line",
+                      isUser ? "bg-main/[0.04] text-muted" : "bg-accent/12 text-accent",
+                    )}
+                  >
+                    {isUser ? <UserRound className="size-3.5" /> : <Bot className="size-3.5" />}
+                  </span>
+                  <div className={cn("min-w-0 max-w-[85%]", isUser && "text-end")}>
+                    <div
+                      className={cn(
+                        "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
+                        isUser
+                          ? "bg-gradient-to-br from-accent/22 to-accent-2/18 text-main"
+                          : "border border-line bg-main/[0.02] text-main",
+                      )}
+                      dir="auto"
+                    >
+                      {message.content || (streaming ? <span className="text-soft">{L.thinking}</span> : "")}
+                    </div>
+                    {!isUser && message.content ? (
+                      <CopyButton value={message.content} className="mt-1 border-0 px-1.5 py-0.5 text-[10px]" />
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {errorText ? (
+          <p className="mx-3 mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger sm:mx-4">
+            {errorText}
+          </p>
+        ) : null}
+
+        <div className="border-t border-line p-3 sm:p-4">
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+              rows={2}
+              placeholder={configured ? L.placeholder : L.keyMissing}
+              disabled={!configured || streaming}
+              dir="auto"
+              className="nx-input max-h-40 min-h-[2.75rem] flex-1 resize-none py-2.5 text-[13px] disabled:opacity-60"
+            />
+            {streaming ? (
+              <button
+                type="button"
+                onClick={stop}
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-muted transition hover:text-main"
+                aria-label={L.stop}
+              >
+                <CircleStop className="size-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={!configured || !input.trim()}
+                className="nx-btn-glow grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-r from-accent to-accent-2 text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label={L.send}
+              >
+                <Send className="size-4 rtl:-scale-x-100" />
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-[10px] text-soft">{L.notSaved}</p>
+        </div>
+      </div>
+
+      <aside className="flex flex-col gap-3">
+        <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.statusTitle}</p>
+          <dl className="mt-2.5 flex flex-col gap-1.5 text-[11.5px]">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-soft">{L.provider}</dt>
+              <dd className="font-medium text-main" dir="ltr">
+                {status?.provider ?? "gemini"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-soft">{L.model}</dt>
+              <dd className="font-medium text-main" dir="ltr">
+                {status?.model ?? "—"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        {!configured ? (
+          <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
+              <KeyRound className="size-3.5" />
+              {L.keyMissing}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{L.keyMissingBody}</p>
+            <code className="mt-2 block rounded-lg border border-line bg-main/[0.04] px-2 py-1.5 font-mono text-[10.5px] text-main" dir="ltr">
+              {L.exampleEnv}
+            </code>
+            <p className="mt-2 text-[10.5px] leading-relaxed text-soft">{L.keyHint}</p>
+          </div>
+        ) : null}
+      </aside>
+    </div>
+  );
+}

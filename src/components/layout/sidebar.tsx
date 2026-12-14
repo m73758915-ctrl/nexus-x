@@ -53,6 +53,10 @@ export function SidebarContent({
         ) : null}
       </div>
 
+      {!collapsed ? (
+        <p className="px-1.5 text-[8.5px] font-semibold uppercase tracking-[0.3em] text-soft/60">MS12Broo</p>
+      ) : null}
+
       <nav aria-label={t.nav.menu} className="flex flex-col gap-0.5">
         {!collapsed ? (
           <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">

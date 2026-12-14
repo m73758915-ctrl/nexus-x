@@ -41,6 +41,9 @@ const text = {
       bad_request: "الطلب غير صالح أو طويل جداً. اختصر رسالتك ثم أرسل.",
       forbidden: "هذا الطلب لم يأتِ من الموقع نفسه، فتم رفضه.",
       network: "انقطع الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+      empty_reply: "وصل رد فارغ من Gemini: الخادم استلم استجابة بلا نص. الرسالة التقنية بالأسفل توضّح السبب.",
+      blocked: "Gemini رفض الرد على هذه الرسالة (فلتر المحتوى). جرّب صياغة أخرى.",
+      model_missing: "اسم الموديل غير متاح لهذا المفتاح. تحقّق من GEMINI_MODEL في إعدادات Vercel.",
     } as Record<string, string>,
     exampleEnv: "GEMINI_API_KEY=ضع-مفتاحك-هنا",
   },
@@ -78,6 +81,9 @@ const text = {
       bad_request: "That request was not valid or too long. Shorten it and send again.",
       forbidden: "That request did not come from this site, so it was rejected.",
       network: "The connection dropped. Check your network and try again.",
+      empty_reply: "Gemini sent an empty reply: the server got a response with no text. The technical detail below says why.",
+      blocked: "Gemini refused to answer this message (content filter). Try rephrasing it.",
+      model_missing: "That model name is not available to this key. Check GEMINI_MODEL in the Vercel settings.",
     } as Record<string, string>,
     exampleEnv: "GEMINI_API_KEY=your-key-here",
   },
@@ -105,6 +111,7 @@ export function AiChat() {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -139,6 +146,7 @@ export function AiChat() {
       setMessages([...history, { id: assistantId, role: "assistant", content: "" }]);
       setInput("");
       setError(null);
+      setErrorDetail(null);
       setStreaming(true);
 
       const controller = new AbortController();
@@ -155,8 +163,9 @@ export function AiChat() {
         if (!response.ok || !response.body) {
           let code = "upstream";
           try {
-            const data = (await response.json()) as { error?: string };
+            const data = (await response.json()) as { error?: string; message?: string };
             if (data?.error) code = data.error;
+            if (data?.message) setErrorDetail(data.message);
           } catch {
             /* keep the generic code */
           }
@@ -205,6 +214,7 @@ export function AiChat() {
     abortRef.current?.abort();
     setMessages([]);
     setError(null);
+    setErrorDetail(null);
     setInput("");
     inputRef.current?.focus();
   };
@@ -309,9 +319,14 @@ export function AiChat() {
         </div>
 
         {errorText ? (
-          <p className="mx-3 mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger sm:mx-4">
-            {errorText}
-          </p>
+          <div className="mx-3 mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger sm:mx-4">
+            <p>{errorText}</p>
+            {errorDetail ? (
+              <p className="mt-1 break-words font-mono text-[10px] text-danger/80" dir="ltr">
+                {errorDetail}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         <div className="border-t border-line p-3 sm:p-4">

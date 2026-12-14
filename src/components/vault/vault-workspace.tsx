@@ -311,7 +311,7 @@ export function VaultWorkspace() {
           onClick={() => void exportBackup()}
           disabled={exporting}
           title={L.exportNote}
-          className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-main/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-main disabled:opacity-40"
+          className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-accent/45 bg-accent/[0.12] px-3 py-2 text-[11.5px] font-semibold text-accent transition hover:bg-accent/[0.18] disabled:opacity-40"
         >
           <Download className="size-3.5" />
           {exporting ? L.exporting : L.export}

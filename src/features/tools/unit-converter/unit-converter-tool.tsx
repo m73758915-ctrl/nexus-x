@@ -54,9 +54,18 @@ export function UnitConverterTool() {
 
   const fromUnit = category.units.find((unit) => unit.id === fromId);
   const toUnit = category.units.find((unit) => unit.id === toId);
-  // Four decimals: seven read as noise on a phone, and the last digits were
-  // never meaningful for a hand-entered value.
-  const display = converted === null ? "—" : formatNumber(Math.round(converted * 1e4) / 1e4, 4);
+  /**
+   * Four decimals: seven read as noise on a phone, and the last digits were
+   * never meaningful for a hand-entered value. A small but real amount (1 mm
+   * in kilometres) keeps more digits instead of rounding away to a bare 0.
+   */
+  const show = (value: number) => {
+    const rounded = Math.round(value * 1e4) / 1e4;
+    if (rounded === 0 && value !== 0) return formatNumber(Math.round(value * 1e8) / 1e8, 8);
+    return formatNumber(rounded, 4);
+  };
+
+  const display = converted === null ? "—" : show(converted);
 
   const swap = () => {
     setFromId(toId);
@@ -161,7 +170,7 @@ export function UnitConverterTool() {
                     {lang === "ar" ? unit.ar : unit.en}
                   </span>
                   <span className="tabular shrink-0 text-[12px] font-semibold text-main" dir="ltr">
-                    {convertedValue === null ? "—" : formatNumber(Math.round(convertedValue * 1e4) / 1e4, 4)}
+                    {convertedValue === null ? "—" : show(convertedValue)}
                     <span className="ms-1 text-[10.5px] font-normal text-soft">{unit.symbol}</span>
                   </span>
                 </div>

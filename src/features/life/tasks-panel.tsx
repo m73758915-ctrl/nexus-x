@@ -6,7 +6,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { newId, type LifeState, type LifeTask } from "@/lib/life/store";
 import { awardXp } from "@/lib/xp/store";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -106,9 +106,7 @@ export function TasksPanel({
     update((current) => ({ ...current, tasks: current.tasks.filter((task) => !task.done) }));
     notice(
       L.noticeCleared(
-        lang === "ar"
-          ? `${formatNumber(count)} ${arCount(count, counted.tasks)}`
-          : `${formatNumber(count)} ${enCount(count, "done task", "done tasks")}`,
+        lang === "ar" ? arNumbered(count, counted.tasks) : enNumbered(count, "done task", "done tasks"),
       ),
     );
   };

@@ -24,7 +24,7 @@ import {
   toggleFavorite,
   type VaultFile,
 } from "@/lib/vault/db";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -221,8 +221,8 @@ export function VaultWorkspace() {
 
   const filesPhrase = (count: number) =>
     lang === "ar"
-      ? `${formatNumber(count)} ${arCount(count, counted.files)}`
-      : `${formatNumber(count)} ${enCount(count, "file", "files")}`;
+      ? arNumbered(count, counted.files)
+      : enNumbered(count, "file", "files");
 
   /** One file holding every stored file, so the library survives a cleared browser. */
   const exportBackup = async () => {

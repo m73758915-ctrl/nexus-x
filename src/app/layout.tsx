@@ -7,7 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker";
 import { siteUrl } from "@/lib/site/url";
 import { toolCount } from "@/lib/site/counts";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,8 +35,8 @@ const plexArabic = IBM_Plex_Sans_Arabic({
  * English is declared as the alternate locale. Both are built from the real
  * tool count, with the noun agreeing with it.
  */
-const OG_DESCRIPTION_AR = `${toolCount} ${arCount(toolCount, counted.toolsLive)} في مكان واحد: نصوص وJSON وBase64 وروابط ونسب مئوية وحاسبة علمية ومحوّل وحدات وفاحص كلمات مرور محلي.`;
-const OG_DESCRIPTION_EN = `${toolCount} ${enCount(toolCount, "working tool", "working tools")} in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.`;
+const OG_DESCRIPTION_AR = `${arNumbered(toolCount, counted.toolsLive)} في مكان واحد: نصوص وJSON وBase64 وروابط ونسب مئوية وحاسبة علمية ومحوّل وحدات وفاحص كلمات مرور محلي.`;
+const OG_DESCRIPTION_EN = `${enNumbered(toolCount, "working tool", "working tools")} in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

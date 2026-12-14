@@ -10,7 +10,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { tools } from "@/lib/tools/registry";
 
 export type SectionKey =
@@ -149,8 +149,8 @@ export const sections: SectionDef[] = [
     tagAr: "مكتبة الأدوات",
     tagEn: "The tool library",
     status: "live",
-    factAr: `${tools.length} ${arCount(tools.length, counted.toolsLive)}`,
-    factEn: `${tools.length} ${enCount(tools.length, "tool", "tools")} running`,
+    factAr: arNumbered(tools.length, counted.toolsLive),
+    factEn: `${enNumbered(tools.length, "tool", "tools")} running`,
     featuresAr: [
       "أدوات نصوص وتحويل صيغ",
       "حاسبات رياضية ونِسب",

@@ -29,6 +29,24 @@ export function arCount(count: number, forms: CountedForms): string {
   return forms.many;
 }
 
+/**
+ * A complete counted phrase in Arabic, digit included, except at two: the dual
+ * already carries the number, so "ملفان" rather than "2 ملفان". A fraction
+ * takes the singular, as Arabic does: "2.5 ساعة".
+ */
+export function arNumbered(count: number, forms: CountedForms): string {
+  const value = Number(count);
+  if (!Number.isFinite(value)) return "";
+  if (!Number.isInteger(value)) return `${value} ${forms.many}`;
+  if (Math.abs(value) === 2) return forms.two;
+  return `${value} ${arCount(value, forms)}`;
+}
+
+/** The same phrase in English, where the digit always stays. */
+export function enNumbered(count: number, one: string, other: string): string {
+  return `${count} ${enCount(count, one, other)}`;
+}
+
 /** English agreement: singular only for exactly one. */
 export function enCount(count: number, one: string, other: string): string {
   return Math.abs(count) === 1 ? one : other;

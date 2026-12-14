@@ -1,4 +1,4 @@
-import { arCount, counted, enCount } from "@/lib/i18n/plural";
+import { arCount, arNumbered, counted, enCount, enNumbered } from "@/lib/i18n/plural";
 
 const en = {
   brand: {
@@ -74,7 +74,7 @@ const en = {
     copyText: "Copy the text",
     close: "Close",
     from: "Shared from NEXUS X",
-    cardCount: (count: string) => `${count} ${enCount(Number(count), "card", "cards")}`,
+    cardCount: (count: string) => enNumbered(Number(count), "card", "cards"),
   },
   signIn: {
     title: "Accounts — coming soon",
@@ -87,7 +87,7 @@ const en = {
     subtitle: "The Universe of Digital Productivity",
     arabicLine: "كل ما تحتاجه. كون واحد.",
     lead: (tools: number, sections: number) =>
-      `${tools} ${enCount(tools, "tool", "tools")} that really work, in one calm place. Arabic and English, dark and light, on desktop and phone. All ${sections} ${enCount(sections, "section", "sections")} work today.`,
+      `${enNumbered(tools, "tool", "tools")} that really work, in one calm place. Arabic and English, dark and light, on desktop and phone. All ${enNumbered(sections, "section", "sections")} work today.`,
     ctaPrimary: "Start now",
     ctaSecondary: "Explore sections",
     clockTitle: "Local time",
@@ -96,12 +96,12 @@ const en = {
     quickTitle: "Quick access",
     quickSub: "Only the tools that work today",
     quickAll: "All tools",
-    pillarsTitle: (pillars: number) => `${pillars} ${enCount(pillars, "pillar", "pillars")}`,
-    pillarsSub: (pillars: number) => `${pillars} ${enCount(pillars, "section", "sections")}, each one working today.`,
+    pillarsTitle: (pillars: number) => enNumbered(pillars, "pillar", "pillars"),
+    pillarsSub: (pillars: number) => `${enNumbered(pillars, "section", "sections")}, each one working today.`,
     traitsTitle: "Platform traits",
     traitsSub: "What is already true today, not what is promised.",
     sectionsTitle: "Platform sections",
-    sectionsSub: (sections: number) => `${sections} ${enCount(sections, "section", "sections")}, all of them working today.`,
+    sectionsSub: (sections: number) => `${enNumbered(sections, "section", "sections")}, all of them working today.`,
     statsTitle: "The platform today",
     statusTitle: "What works today",
     statusLiveTitle: "Live now",
@@ -233,7 +233,7 @@ const ar: Dictionary = {
     copyText: "انسخ النص",
     close: "إغلاق",
     from: "مُشاركة من NEXUS X",
-    cardCount: (count: string) => `${count} ${arCount(Number(count), counted.cards)}`,
+    cardCount: (count: string) => arNumbered(Number(count), counted.cards),
   },
   signIn: {
     title: "الحسابات — قريباً",
@@ -246,7 +246,7 @@ const ar: Dictionary = {
     subtitle: "كون الإنتاجية الرقمية",
     arabicLine: "كل ما تحتاجه. كون واحد.",
     lead: (tools: number, sections: number) =>
-      `${tools} ${arCount(tools, counted.toolsLive)} فعلاً، في مكان واحد هادئ. عربي وإنجليزي، داكن وفاتح، على الكمبيوتر والهاتف. و${sections} ${arCount(sections, counted.sectionsLive)} كلها اليوم.`,
+      `${arNumbered(tools, counted.toolsLive)} فعلاً، في مكان واحد هادئ. عربي وإنجليزي، داكن وفاتح، على الكمبيوتر والهاتف. و${arNumbered(sections, counted.sectionsLive)} كلها اليوم.`,
     ctaPrimary: "ابدأ الآن",
     ctaSecondary: "استكشف الأقسام",
     clockTitle: "الوقت المحلي",
@@ -255,12 +255,12 @@ const ar: Dictionary = {
     quickTitle: "وصول سريع",
     quickSub: "فقط الأدوات التي تعمل اليوم",
     quickAll: "كل الأدوات",
-    pillarsTitle: (pillars: number) => `${pillars} ${arCount(pillars, counted.pillars)}`,
-    pillarsSub: (pillars: number) => `${pillars} ${arCount(pillars, counted.sectionsNoun)}، كل واحد منها يعمل اليوم.`,
+    pillarsTitle: (pillars: number) => arNumbered(pillars, counted.pillars),
+    pillarsSub: (pillars: number) => `${arNumbered(pillars, counted.sectionsNoun)}، كل واحد منها يعمل اليوم.`,
     traitsTitle: "مميزات المنصة",
     traitsSub: "ما هو صحيح اليوم، لا ما هو موعود به.",
     sectionsTitle: "أقسام المنصة",
-    sectionsSub: (sections: number) => `${sections} ${arCount(sections, counted.sectionsNoun)}، كلها تعمل اليوم.`,
+    sectionsSub: (sections: number) => `${arNumbered(sections, counted.sectionsNoun)}، كلها تعمل اليوم.`,
     statsTitle: "المنصة اليوم",
     statusTitle: "ما يعمل الآن",
     statusLiveTitle: "يعمل الآن",

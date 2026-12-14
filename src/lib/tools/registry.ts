@@ -165,6 +165,26 @@ export const tools: ToolDef[] = [
 export const toolBySlug = (slug: string): ToolDef | undefined =>
   tools.find((t) => t.slug === slug);
 
+/**
+ * Home quick-access order: the study tools first, because that is what a
+ * student opens on a school night, then text, the rest of the maths, the
+ * developer tools and security at the end. Base64 and the URL tool sit late in
+ * their group on purpose: they are the least used of the set.
+ */
+const studyFirst = ["exam-countdown", "study-timetable", "gpa-calculator"];
+const devLast = ["base64", "url-encoder"];
+const groupRank: Record<ToolGroup, number> = { math: 1, text: 2, dev: 3, security: 4 };
+const devRank = (slug: string) => (devLast.includes(slug) ? devLast.indexOf(slug) + 10 : 0);
+
+export const quickAccessTools: ToolDef[] = [
+  ...studyFirst
+    .map((slug) => tools.find((tool) => tool.slug === slug))
+    .filter((tool): tool is ToolDef => Boolean(tool)),
+  ...tools
+    .filter((tool) => !studyFirst.includes(tool.slug))
+    .sort((a, b) => groupRank[a.group] - groupRank[b.group] || devRank(a.slug) - devRank(b.slug)),
+];
+
 export const toolTitle = (t: ToolDef, lang: "ar" | "en") =>
   lang === "ar" ? t.titleAr : t.titleEn;
 

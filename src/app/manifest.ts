@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "NEXUS X — Everything You Need. One Universe.",
+    // Arabic first, like the page title; English stays as the alternate name.
+    name: "NEXUS X — كون الإنتاجية الرقمية",
     short_name: "NEXUS X",
     description:
       "منصة إنتاجية رقمية: أدوات نصوص وحاسبات ومحوّلات تعمل داخل متصفحك، بالعربية والإنجليزية.",

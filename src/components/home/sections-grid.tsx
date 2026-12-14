@@ -6,13 +6,14 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Reveal } from "@/components/ui/reveal";
 import { platformSections, sectionLabel } from "@/lib/sections";
+import { sectionCount } from "@/lib/site/counts";
 
 export function SectionsGrid() {
   const { t, lang } = useI18n();
 
   return (
     <section id="sections" className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHeading eyebrow={t.home.sectionsSub} title={t.home.sectionsTitle} />
+      <SectionHeading eyebrow={t.home.sectionsSub(sectionCount)} title={t.home.sectionsTitle} />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {platformSections.map((section, index) => {

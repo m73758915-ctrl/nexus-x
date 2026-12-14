@@ -3,15 +3,15 @@
 import { Check } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Reveal } from "@/components/ui/reveal";
-import { tools } from "@/lib/tools/registry";
+import { toolCount } from "@/lib/site/counts";
 
 export function StatusCard() {
   const { t, lang } = useI18n();
 
   const live = [
     lang === "ar"
-      ? `${tools.length} أدوات تعمل كلها داخل المتصفح`
-      : `${tools.length} tools, all running inside the browser`,
+      ? `${toolCount} أدوات تعمل كلها داخل المتصفح`
+      : `${toolCount} tools, all running inside the browser`,
     lang === "ar" ? "واجهة عربية وإنجليزية مع اتجاه صحيح" : "Arabic and English with correct direction",
     lang === "ar" ? "وضع داكن وفاتح، وحفظ للاختيار" : "Dark and light themes, remembered",
     lang === "ar" ? "تطبيق قابل للتثبيت على الهاتف والكمبيوتر" : "Installable on phone and desktop",

@@ -6,19 +6,15 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Reveal } from "@/components/ui/reveal";
-import { sections, sectionLabel } from "@/lib/sections";
-
-const pillarKeys = ["ai", "academy", "dev", "tools"] as const;
+import { pillars, sectionLabel } from "@/lib/sections";
+import { pillarCount } from "@/lib/site/counts";
 
 export function Pillars() {
   const { t, lang } = useI18n();
-  const pillars = pillarKeys
-    .map((key) => sections.find((section) => section.key === key))
-    .filter((section): section is (typeof sections)[number] => Boolean(section));
 
   return (
     <section className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
-      <SectionHeading eyebrow={t.home.pillarsSub} title={t.home.pillarsTitle} />
+      <SectionHeading eyebrow={t.home.pillarsSub(pillarCount)} title={t.home.pillarsTitle(pillarCount)} />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {pillars.map((pillar, index) => {

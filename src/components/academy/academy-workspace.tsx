@@ -33,6 +33,8 @@ const text = {
     localNote: "البطاقات محفوظة في متصفحك فقط.",
     uploadTitle: "ارفع صورة أو PDF",
     uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الإنشاء.",
+    limits:
+      "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
@@ -42,7 +44,7 @@ const text = {
       unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
       no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
       rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
-      not_configured: "الخادم لا يملك مفتاح Gemini بعد، فلا يمكن الاستخراج.",
+      not_configured: "استخراج النص من الملفات غير متاح الآن. الصق النص في الصندوق بدلاً من ذلك.",
       blocked: "رُفض الملف من فلتر المحتوى.",
       upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
       empty_reply: "وصل رد فارغ من Gemini. أعد المحاولة.",
@@ -75,6 +77,8 @@ const text = {
     localNote: "Cards are stored in your browser only.",
     uploadTitle: "Upload an image or PDF",
     uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
+    limits:
+      "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
     pagesRead: "Pages read",
     onePage: "One page read",
@@ -84,7 +88,7 @@ const text = {
       unsupported_type: "Unsupported type. Use an image (JPG, PNG, WEBP) or a PDF.",
       no_text: "No readable text was found in that file. Try a clearer image.",
       rate_limited: "Too many requests in a row. Wait a minute and try again.",
-      not_configured: "The server has no Gemini key yet, so extraction cannot run.",
+      not_configured: "Reading text from files is unavailable right now. Paste the text into the box instead.",
       blocked: "The file was refused by the content filter.",
       upstream: "Could not reach Gemini right now. Try again shortly.",
       empty_reply: "Gemini sent an empty reply. Try again.",
@@ -303,6 +307,11 @@ export function AcademyWorkspace() {
               </span>
               <span className="mt-0.5 block text-[10.5px] leading-relaxed text-soft">{L.uploadHint}</span>
             </div>
+
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-main/[0.02] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-soft">
+              <Info className="mt-0.5 size-3 shrink-0 text-warn" />
+              {L.limits}
+            </p>
 
             {extractError ? (
               <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-danger">

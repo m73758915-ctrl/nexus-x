@@ -6,8 +6,7 @@ import { ArrowLeft, ArrowRight, Radio } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Planet } from "@/components/ui/planet";
 import { LiveClock } from "@/components/home/live-clock";
-import { tools } from "@/lib/tools/registry";
-import { platformSections } from "@/lib/sections";
+import { toolCount, sectionCount, languageCount } from "@/lib/site/counts";
 
 export function Hero() {
   const { t, lang } = useI18n();
@@ -53,7 +52,7 @@ export function Hero() {
           </motion.p>
 
           <motion.p {...rise(0.16)} className="mt-4 max-w-xl text-pretty text-[15px] leading-relaxed text-muted">
-            {t.home.lead}
+            {t.home.lead(toolCount, sectionCount)}
           </motion.p>
 
           <motion.div {...rise(0.22)} className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -76,18 +75,20 @@ export function Hero() {
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-ok" aria-hidden="true" />
               <dd className="text-muted">
-                <span className="tabular font-semibold text-main">{tools.length}</span> {t.home.liveToolsCount}
+                <span className="tabular font-semibold text-main">{toolCount}</span> {t.home.liveToolsCount}
               </dd>
             </div>
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-accent-2" aria-hidden="true" />
               <dd className="text-muted">
-                <span className="tabular font-semibold text-main">{platformSections.length}</span> {t.home.sectionsCount}
+                <span className="tabular font-semibold text-main">{sectionCount}</span> {t.home.sectionsCount}
               </dd>
             </div>
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              <dd className="text-muted">{t.home.languagesCount}</dd>
+              <dd className="text-muted">
+                <span className="tabular font-semibold text-main">{languageCount}</span> {t.home.languagesCount}
+              </dd>
             </div>
           </motion.dl>
         </div>
@@ -101,7 +102,7 @@ export function Hero() {
             <LiveClock compact />
             <p className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-[10.5px] text-soft">
               <span className="size-1.5 rounded-full bg-ok" />
-              {lang === "ar" ? `${tools.length} أدوات جاهزة الآن` : `${tools.length} tools ready now`}
+              {lang === "ar" ? `${toolCount} أدوات جاهزة الآن` : `${toolCount} tools ready now`}
             </p>
           </motion.div>
         </div>

@@ -5,6 +5,8 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker";
+import { siteUrl } from "@/lib/site/url";
+import { toolCount } from "@/lib/site/counts";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -12,20 +14,32 @@ const inter = Inter({
   display: "swap",
 });
 
+/**
+ * Arabic text only: the stack in globals.css puts Inter first, so Latin
+ * glyphs already come from Inter and this family never needs its Latin
+ * subset. Weights are the three the interface actually asks for (body,
+ * medium labels, semibold headings); 300 and 700 were never used and each
+ * one cost a file on every page.
+ */
 const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["arabic"],
+  weight: ["400", "500", "600"],
   variable: "--font-plex-ar",
   display: "swap",
+  preload: true,
 });
 
+/** Both card descriptions are built from the real tool count. */
+const OG_DESCRIPTION_EN = `${toolCount} working tools in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.`;
+const OG_DESCRIPTION_AR = `${toolCount} أدوات تعمل في مكان واحد: نصوص وJSON وBase64 وروابط ونسب مئوية وحاسبة علمية ومحوّل وحدات وفاحص كلمات مرور محلي.`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "NEXUS X — كون الإنتاجية الرقمية",
     template: "%s · NEXUS X",
   },
-  description:
-    "NEXUS X — منصة إنتاجية رقمية: أدوات نصوص وحاسبات ومحوّلات تعمل داخل متصفحك، بالعربية والإنجليزية. Everything You Need. One Universe.",
+  description: `${OG_DESCRIPTION_AR} Everything You Need. One Universe.`,
   applicationName: "NEXUS X",
   authors: [{ name: "MS12Broo" }],
   creator: "MS12Broo",
@@ -44,11 +58,37 @@ export const metadata: Metadata = {
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "NEXUS X — Everything You Need. One Universe.",
-    description:
-      "Ten working tools in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.",
-    siteName: "NEXUS X",
     type: "website",
+    siteName: "NEXUS X",
+    url: siteUrl(),
+    // The site is bilingual on one URL, so both locales are declared and the
+    // card itself carries both languages.
+    locale: "ar_AR",
+    alternateLocale: ["en_US"],
+    title: "NEXUS X — Everything You Need. One Universe.",
+    description: OG_DESCRIPTION_EN,
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "NEXUS X — كون الإنتاجية الرقمية · The Universe of Digital Productivity",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NEXUS X — Everything You Need. One Universe.",
+    description: OG_DESCRIPTION_EN,
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "NEXUS X — كون الإنتاجية الرقمية · The Universe of Digital Productivity",
+      },
+    ],
   },
 };
 

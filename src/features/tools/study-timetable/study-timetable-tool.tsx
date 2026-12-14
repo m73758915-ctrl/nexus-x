@@ -27,6 +27,11 @@ const text = {
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     lessons: "حصة",
     lessonOne: "حصة",
+    hintTitle: "كيف يعمل الجدول",
+    hintBody:
+      "اكتب اسم المادة، واختر اليوم ووقت البداية والنهاية، ثم اضغط «أضف». تُرتّب الحصص على أيام الأسبوع، ويُحسب مجموع الساعات تلقائياً، ويُنبّهك عند تقاطع حصتين. مثال: «رياضيات — الاثنين، ٤:٠٠ إلى ٥:٠٠ مساءً».",
+    hintTry: "املأ المثال",
+    hintHide: "إخفاء الشرح",
   },
   en: {
     form: "Add a session",
@@ -48,6 +53,11 @@ const text = {
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     lessons: "sessions",
     lessonOne: "session",
+    hintTitle: "How the timetable works",
+    hintBody:
+      "Type the subject, pick the day and the start and end times, then press “Add”. Sessions are laid out across the week, the weekly total is counted for you, and a clash between two sessions is flagged. Example: “Maths — Monday, 4:00 to 5:00 PM”.",
+    hintTry: "Fill the example",
+    hintHide: "Hide this",
   },
 };
 
@@ -60,6 +70,7 @@ interface Session {
 }
 
 const STORAGE_KEY = "nexus-timetable-v1";
+const HINT_KEY = "nexus-timetable-hint-v1";
 
 const toMinutes = (value: string) => {
   const [hours, minutes] = value.split(":").map(Number);
@@ -91,6 +102,7 @@ export function StudyTimetableTool() {
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState<number | null>(null);
+  const [hintOpen, setHintOpen] = useState(true);
 
   useEffect(() => {
     setToday(new Date().getDay());
@@ -107,8 +119,34 @@ export function StudyTimetableTool() {
     } catch {
       /* start fresh */
     }
+    try {
+      if (window.localStorage.getItem(HINT_KEY) === "0") setHintOpen(false);
+    } catch {
+      /* keep the hint */
+    }
     setLoaded(true);
   }, []);
+
+  const hideHint = () => {
+    setHintOpen(false);
+    try {
+      window.localStorage.setItem(HINT_KEY, "0");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  /** Fills the form with a real example so the tool explains itself by working. */
+  const fillExample = () => {
+    setDraft({
+      id: "",
+      day: 1,
+      subject: lang === "ar" ? "رياضيات" : "Maths",
+      start: "16:00",
+      end: "17:00",
+    });
+    setError(null);
+  };
 
   useEffect(() => {
     if (!loaded) return;
@@ -229,6 +267,36 @@ export function StudyTimetableTool() {
         </div>
 
         <div className="flex flex-col gap-2">
+          {loaded && hintOpen && sessions.length === 0 ? (
+            <div className="rounded-2xl border border-accent/35 bg-accent/[0.07] p-3">
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/10 text-accent">
+                  <CalendarDays className="size-3.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-semibold text-main">{L.hintTitle}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{L.hintBody}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={fillExample}
+                      className="rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10.5px] font-medium text-accent transition hover:opacity-90"
+                    >
+                      {L.hintTry}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={hideHint}
+                      className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                    >
+                      {L.hintHide}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           {!loaded ? null : sessions.length === 0 ? (
             <p className="rounded-2xl border border-line bg-panel py-12 text-center text-[12px] text-soft">{L.empty}</p>
           ) : null}

@@ -24,7 +24,7 @@ export function Footer() {
         className="mt-3.5 text-center text-[10.5px] leading-relaxed tracking-[0.02em] text-soft"
       >
         Designed &amp; developed by{" "}
-        <span className="font-medium text-muted">Mohammed Saeed Shahada (Broo)</span>
+        <span className="font-medium text-muted">Mohammed Saeed Shehadeh (Broo)</span>
       </p>
     </footer>
   );

@@ -19,7 +19,7 @@ const text = {
     assistant: "NEXUS AI",
     thinking: "يفكّر…",
     emptyTitle: "ابدأ بسؤال",
-    emptyBody: "المحادثة تعمل الآن إذا كان المفتاح مضبوطاً على الخادم. جرّب أحد هذه:",
+    emptyBody: "اكتب سؤالك في الأسفل، أو ابدأ بأحد هذه:",
     suggestions: [
       "اشرح لي التكامل بالعكس بخطوات بسيطة",
       "لخّص لي هذا النص في خمس نقاط: ",
@@ -28,21 +28,22 @@ const text = {
     statusTitle: "حالة الاتصال",
     provider: "المزوّد",
     model: "الموديل",
-    keyReady: "المفتاح مضبوط على الخادم",
-    keyMissing: "المفتاح غير مضبوط",
+    keyReady: "المحادثة جاهزة",
+    statusChecking: "جارٍ التحقق…",
+    keyMissing: "المحادثة غير متاحة الآن",
     keyMissingBody:
-      "بدون مفتاح لا يمكن للمحادثة أن تعمل، ولن نتظاهر بأنها تعمل. المطلوب متغيّر بيئة واحد على الخادم:",
+      "الخدمة متوقفة الآن، ولن نتظاهر بأنها تعمل. بقية الموقع — كل الأدوات — تعمل بدون خادم.",
     statusUnknown: "تعذّر التحقق من حالة الاتصال",
     statusLimited: "الخادم يستقبل طلبات كثيرة الآن",
     statusUnknownBody:
       "لم نستطع قراءة حالة الخادم هذه اللحظة، وهذا لا يعني أن المفتاح ناقص. جرّب الإرسال، وإن فشل فأعد تحميل الصفحة.",
     statusLimitedBody:
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
-    keyHint: "أضفه في Vercel ← Settings ← Environment Variables، ثم أعد النشر. المفتاح لا يظهر في المتصفح أبداً.",
+    chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حساباً.",
     errors: {
-      not_configured: "الخادم لا يملك مفتاحاً بعد. أضف GEMINI_API_KEY ثم أعد النشر.",
-      invalid_key: "المفتاح مرفوض من Gemini. تأكد أنه مفتاح AI Studio صحيح وغير منتهٍ.",
+      not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
+      invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
       rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
       upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
       bad_request: "الطلب غير صالح أو طويل جداً. اختصر رسالتك ثم أرسل.",
@@ -50,9 +51,8 @@ const text = {
       network: "انقطع الاتصال. تحقّق من الشبكة وأعد المحاولة.",
       empty_reply: "وصل رد فارغ من Gemini: الخادم استلم استجابة بلا نص. السبب مسجّل على الخادم، أعد المحاولة بعد قليل.",
       blocked: "Gemini رفض الرد على هذه الرسالة (فلتر المحتوى). جرّب صياغة أخرى.",
-      model_missing: "اسم الموديل غير متاح لهذا المفتاح. تحقّق من GEMINI_MODEL في إعدادات Vercel.",
+      model_missing: "المحادثة غير متاحة الآن. أعد المحاولة بعد قليل.",
     } as Record<string, string>,
-    exampleEnv: "GEMINI_API_KEY=ضع-مفتاحك-هنا",
   },
   en: {
     title: "NEXUS AI",
@@ -65,7 +65,7 @@ const text = {
     assistant: "NEXUS AI",
     thinking: "Thinking…",
     emptyTitle: "Start with a question",
-    emptyBody: "The chat works as soon as the server has a key. Try one of these:",
+    emptyBody: "Type your question below, or start with one of these:",
     suggestions: [
       "Explain integration by parts step by step",
       "Summarise this text in five bullets: ",
@@ -74,21 +74,22 @@ const text = {
     statusTitle: "Connection status",
     provider: "Provider",
     model: "Model",
-    keyReady: "Key is set on the server",
-    keyMissing: "No key set",
+    keyReady: "Chat is ready",
+    statusChecking: "Checking…",
+    keyMissing: "Chat is unavailable right now",
     keyMissingBody:
-      "Without a key the chat cannot work, and we will not pretend it does. It needs one environment variable on the server:",
+      "The service is down right now, and we will not pretend otherwise. The rest of the site, every tool, works without a server.",
     statusUnknown: "Couldn't check the connection",
     statusLimited: "The server is rate limiting right now",
     statusUnknownBody:
       "We could not read the server status just now, which does not mean the key is missing. Try sending; if that fails, reload the page.",
     statusLimitedBody:
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
-    keyHint: "Add it in Vercel → Settings → Environment Variables, then redeploy. The key never reaches the browser.",
+    chatUnavailable: "Chat is unavailable right now",
     notSaved: "Conversations are not saved yet — saving history needs an account.",
     errors: {
-      not_configured: "The server has no key yet. Add GEMINI_API_KEY and redeploy.",
-      invalid_key: "Gemini rejected the key. Check that it is a valid AI Studio key.",
+      not_configured: "Chat is unavailable right now. The tools page works without a server.",
+      invalid_key: "Chat could not start just now. Try again in a moment.",
       rate_limited: "The free request limit was hit. Wait a minute and try again.",
       upstream: "Could not reach Gemini right now. Try again shortly.",
       bad_request: "That request was not valid or too long. Shorten it and send again.",
@@ -96,9 +97,8 @@ const text = {
       network: "The connection dropped. Check your network and try again.",
       empty_reply: "Gemini sent an empty reply: the server got a response with no text. The reason is in the server log; try again in a moment.",
       blocked: "Gemini refused to answer this message (content filter). Try rephrasing it.",
-      model_missing: "That model name is not available to this key. Check GEMINI_MODEL in the Vercel settings.",
+      model_missing: "Chat is unavailable right now. Try again in a moment.",
     } as Record<string, string>,
-    exampleEnv: "GEMINI_API_KEY=your-key-here",
   },
 };
 
@@ -244,9 +244,12 @@ export function AiChat() {
   };
 
   const configured = status?.configured ?? false;
-  // If the check failed we do not know: let the composer work and let the send
-  // report the real outcome, instead of locking the chat on a guess.
-  const canChat = statusError !== null ? true : configured;
+  // Until the status check answers we know nothing, and a page must not tell a
+  // visitor the service is off before it has asked. So: checking, then ready,
+  // then unavailable. A failed check is not a "no" either; the composer stays
+  // open and the send reports the real outcome.
+  const checking = status === null && statusError === null;
+  const canChat = status === null || configured;
   const showEmpty = messages.length === 0;
   const errorText = useMemo(() => (error ? (L.errors[error] ?? L.errors.upstream) : null), [error, L]);
 
@@ -267,19 +270,28 @@ export function AiChat() {
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium",
-                configured && !statusError
-                  ? "border-ok/30 bg-ok/10 text-ok"
-                  : "border-warn/30 bg-warn/10 text-warn",
+                checking
+                  ? "border-line bg-main/[0.03] text-soft"
+                  : configured && !statusError
+                    ? "border-ok/30 bg-ok/10 text-ok"
+                    : "border-warn/30 bg-warn/10 text-warn",
               )}
             >
-              <span className={cn("size-1.5 rounded-full", configured && !statusError ? "bg-ok" : "bg-warn")} />
-              {statusError === "rate_limited"
-                ? L.statusLimited
-                : statusError
-                  ? L.statusUnknown
-                  : configured
-                    ? L.keyReady
-                    : L.keyMissing}
+              <span
+                className={cn(
+                  "size-1.5 rounded-full",
+                  checking ? "bg-soft/60" : configured && !statusError ? "bg-ok" : "bg-warn",
+                )}
+              />
+              {checking
+                ? L.statusChecking
+                : statusError === "rate_limited"
+                  ? L.statusLimited
+                  : statusError
+                    ? L.statusUnknown
+                    : configured
+                      ? L.keyReady
+                      : L.keyMissing}
             </span>
             {messages.length > 0 ? (
               <button
@@ -383,7 +395,7 @@ export function AiChat() {
                 }
               }}
               rows={2}
-              placeholder={canChat ? L.placeholder : L.keyMissing}
+              placeholder={canChat ? L.placeholder : L.chatUnavailable}
               disabled={!canChat || streaming}
               dir="auto"
               className="nx-input max-h-40 min-h-[2.75rem] flex-1 resize-none py-2.5 text-[13px] disabled:opacity-60"
@@ -449,10 +461,6 @@ export function AiChat() {
               {L.keyMissing}
             </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{L.keyMissingBody}</p>
-            <code className="mt-2 block rounded-lg border border-line bg-main/[0.04] px-2 py-1.5 font-mono text-[10.5px] text-main" dir="ltr">
-              {L.exampleEnv}
-            </code>
-            <p className="mt-2 text-[10.5px] leading-relaxed text-soft">{L.keyHint}</p>
           </div>
         ) : null}
       </aside>

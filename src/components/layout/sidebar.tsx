@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sparkles, UserRound, X } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
-import { tools } from "@/lib/tools/registry";
+import { toolCount, sectionCount } from "@/lib/site/counts";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
@@ -138,8 +138,8 @@ export function SidebarContent({
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
                 {lang === "ar"
-                  ? `${tools.length} أدوات تعمل · كل الأقسام جاهزة اليوم`
-                  : `${tools.length} tools live · every section works today`}
+                  ? `${toolCount} أدوات تعمل · ${sectionCount} أقسام جاهزة اليوم`
+                  : `${toolCount} tools live · all ${sectionCount} sections work today`}
               </p>
             </div>
 
@@ -153,10 +153,10 @@ export function SidebarContent({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-medium text-main">
-                  {t.topbar.signIn}
+                  {t.topbar.accountsSoon}
                 </span>
                 <span className="block truncate text-[10.5px] text-soft">
-                  {lang === "ar" ? "يحتاج حساباً" : "Needs an account"}
+                  {lang === "ar" ? "كل ما هنا يعمل بدون حساب" : "Everything here works without one"}
                 </span>
               </span>
             </button>

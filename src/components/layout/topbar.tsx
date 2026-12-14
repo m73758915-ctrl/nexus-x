@@ -78,7 +78,7 @@ export function Topbar({
               "hidden rounded-xl border border-line px-3 py-2 text-xs font-semibold text-muted transition hover:border-line-strong hover:text-main sm:block",
             )}
           >
-            {t.topbar.signIn}
+            {t.topbar.accountsSoon}
           </button>
           <Link
             href="/tools"

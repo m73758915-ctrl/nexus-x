@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
+import { tools } from "@/lib/tools/registry";
 
 export type SectionKey =
   | "home"
@@ -66,8 +67,8 @@ export const sections: SectionDef[] = [
     href: "/ai",
     nameAr: "NEXUS AI",
     nameEn: "NEXUS AI",
-    tagAr: "مساعد ذكي حقيقي — يعمل بمفتاح Gemini",
-    tagEn: "A real assistant — works with a Gemini key",
+    tagAr: "مساعد ذكي حقيقي يعمل الآن",
+    tagEn: "A real assistant, live now",
     status: "live",
     factAr: "يرد على أسئلتك الآن",
     factEn: "Answers your questions now",
@@ -147,8 +148,8 @@ export const sections: SectionDef[] = [
     tagAr: "مكتبة الأدوات",
     tagEn: "The tool library",
     status: "live",
-    factAr: "10 أدوات تعمل",
-    factEn: "10 tools running",
+    factAr: `${tools.length} أدوات تعمل`,
+    factEn: `${tools.length} tools running`,
     featuresAr: [
       "أدوات نصوص وتحويل صيغ",
       "حاسبات رياضية ونِسب",
@@ -269,6 +270,13 @@ export const sections: SectionDef[] = [
     accent: "from-purple-500 to-indigo-500",
   },
 ];
+
+/** The headline sections the home page shows as pillars. */
+export const pillarKeys = ["ai", "academy", "dev", "tools"] as const;
+
+export const pillars = pillarKeys
+  .map((key) => sections.find((section) => section.key === key))
+  .filter((section): section is SectionDef => Boolean(section));
 
 export const sectionByKey = (key: SectionKey): SectionDef =>
   sections.find((s) => s.key === key) ?? sections[0];

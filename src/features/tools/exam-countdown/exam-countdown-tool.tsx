@@ -29,6 +29,11 @@ const text = {
     local: "المواعيد محفوظة في متصفحك فقط، والعدّاد يعمل بلا اتصال.",
     localTime: "بتوقيت جهازك",
     past: "مواعيد سابقة",
+    hintTitle: "كيف يعمل العدّاد",
+    hintBody:
+      "اكتب اسم الاختبار وتاريخه ووقته، ثم اضغط «أضف موعداً». يظهر العدّاد فوراً، ويبقى محفوظاً في متصفحك حتى بعد إغلاق الصفحة. مثال: «فيزياء ١٠١ — ٢٠ ديسمبر ٢٠٢٦، الساعة ٩:٠٠ صباحاً».",
+    hintTry: "املأ المثال",
+    hintHide: "إخفاء الشرح",
   },
   en: {
     title: "Your dates",
@@ -52,6 +57,11 @@ const text = {
     local: "Dates are saved in this browser only, and the countdown runs offline.",
     localTime: "In your device's time zone",
     past: "Past dates",
+    hintTitle: "How the countdown works",
+    hintBody:
+      "Type the exam name, its date and its time, then press “Add a date”. The countdown appears at once and stays saved in this browser after you close the page. Example: “Physics 101 — 20 December 2026, 9:00 AM”.",
+    hintTry: "Fill the example",
+    hintHide: "Hide this",
   },
 };
 
@@ -64,6 +74,7 @@ interface Exam {
 }
 
 const STORAGE_KEY = "nexus-exams-v1";
+const HINT_KEY = "nexus-exams-hint-v1";
 
 const emptyDraft = (): Exam => ({ id: "", name: "", date: "", time: "09:00", note: "" });
 
@@ -81,6 +92,7 @@ export function ExamCountdownTool() {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [loaded, setLoaded] = useState(false);
+  const [hintOpen, setHintOpen] = useState(true);
 
   useEffect(() => {
     try {
@@ -92,8 +104,36 @@ export function ExamCountdownTool() {
     } catch {
       /* start fresh */
     }
+    try {
+      if (window.localStorage.getItem(HINT_KEY) === "0") setHintOpen(false);
+    } catch {
+      /* keep the hint */
+    }
     setLoaded(true);
   }, []);
+
+  const hideHint = () => {
+    setHintOpen(false);
+    try {
+      window.localStorage.setItem(HINT_KEY, "0");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  /** Fills the form with a real example so the tool explains itself by working. */
+  const fillExample = () => {
+    const week = new Date();
+    week.setDate(week.getDate() + 7);
+    setDraft({
+      id: "",
+      name: lang === "ar" ? "فيزياء ١٠١" : "Physics 101",
+      date: `${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, "0")}-${String(week.getDate()).padStart(2, "0")}`,
+      time: "09:00",
+      note: lang === "ar" ? "القاعة ٢" : "Room 2",
+    });
+    setError(null);
+  };
 
   useEffect(() => {
     if (!loaded) return;
@@ -202,6 +242,36 @@ export function ExamCountdownTool() {
         </div>
 
         <div className="flex flex-col gap-2">
+          {loaded && hintOpen && exams.length === 0 ? (
+            <div className="rounded-2xl border border-accent/35 bg-accent/[0.07] p-3">
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/10 text-accent">
+                  <CalendarClock className="size-3.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-semibold text-main">{L.hintTitle}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{L.hintBody}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={fillExample}
+                      className="rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10.5px] font-medium text-accent transition hover:opacity-90"
+                    >
+                      {L.hintTry}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={hideHint}
+                      className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                    >
+                      {L.hintHide}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           {!loaded ? null : rows.upcoming.length === 0 && rows.past.length === 0 ? (
             <p className="rounded-2xl border border-line bg-panel py-12 text-center text-[12px] text-soft">{L.empty}</p>
           ) : null}

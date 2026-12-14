@@ -17,7 +17,7 @@ const text = {
     result: "النتيجة",
     all: "كل الوحدات في هذا التصنيف",
     swap: "تبديل",
-    note: "التحويل يستخدم معاملات قياسية، ويُعرض الرقم بأقرب دقة ممكنة دون تقريب مخفي.",
+    note: "التحويل يستخدم معاملات قياسية، ويُعرض الرقم بأربع خانات عشرية.",
   },
   en: {
     value: "Value",
@@ -26,7 +26,7 @@ const text = {
     result: "Result",
     all: "Every unit in this category",
     swap: "Swap",
-    note: "Conversions use standard factors, shown at the nearest honest precision with no hidden rounding.",
+    note: "Conversions use standard factors, shown to four decimal places.",
   },
 };
 
@@ -54,7 +54,9 @@ export function UnitConverterTool() {
 
   const fromUnit = category.units.find((unit) => unit.id === fromId);
   const toUnit = category.units.find((unit) => unit.id === toId);
-  const display = converted === null ? "—" : formatNumber(Math.round(converted * 1e8) / 1e8, 8);
+  // Four decimals: seven read as noise on a phone, and the last digits were
+  // never meaningful for a hand-entered value.
+  const display = converted === null ? "—" : formatNumber(Math.round(converted * 1e4) / 1e4, 4);
 
   const swap = () => {
     setFromId(toId);
@@ -136,7 +138,7 @@ export function UnitConverterTool() {
         {converted !== null ? (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
             <span className="tabular" dir="ltr">
-              {formatNumber(numeric, 8)} {fromUnit?.symbol} = {display} {toUnit?.symbol}
+              {formatNumber(numeric, 4)} {fromUnit?.symbol} = {display} {toUnit?.symbol}
             </span>
             <CopyButton value={`${display} ${toUnit?.symbol ?? ""}`.trim()} className="px-2 py-0.5" />
           </p>
@@ -159,7 +161,7 @@ export function UnitConverterTool() {
                     {lang === "ar" ? unit.ar : unit.en}
                   </span>
                   <span className="tabular shrink-0 text-[12px] font-semibold text-main" dir="ltr">
-                    {convertedValue === null ? "—" : formatNumber(Math.round(convertedValue * 1e6) / 1e6, 6)}
+                    {convertedValue === null ? "—" : formatNumber(Math.round(convertedValue * 1e4) / 1e4, 4)}
                     <span className="ms-1 text-[10.5px] font-normal text-soft">{unit.symbol}</span>
                   </span>
                 </div>

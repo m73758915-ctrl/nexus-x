@@ -2,16 +2,15 @@
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Reveal } from "@/components/ui/reveal";
-import { tools } from "@/lib/tools/registry";
-import { platformSections } from "@/lib/sections";
+import { toolCount, sectionCount, languageCount } from "@/lib/site/counts";
 
 export function StatsStrip() {
   const { t } = useI18n();
 
   const stats = [
-    { value: String(tools.length), label: t.home.statTools },
-    { value: String(platformSections.length), label: t.home.statSections },
-    { value: "2", label: t.home.statLanguages },
+    { value: String(toolCount), label: t.home.statTools },
+    { value: String(sectionCount), label: t.home.statSections },
+    { value: String(languageCount), label: t.home.statLanguages },
     { value: "100%", label: t.home.statLocal },
   ];
 

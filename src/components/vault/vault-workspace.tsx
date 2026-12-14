@@ -44,6 +44,10 @@ const text = {
     preview: "معاينة",
     kinds: { image: "صورة", pdf: "PDF", text: "نص", audio: "صوت", video: "فيديو", other: "ملف" },
     localWarning: "مسح بيانات المتصفح يمسح هذه الملفات. صدّر ما يهمك.",
+    export: "تصدير نسخة احتياطية",
+    exporting: "جارٍ التصدير…",
+    exportNote: "نزّل ملفاً واحداً (JSON) فيه كل ملفات المكتبة، واحفظه خارج المتصفح.",
+    exported: "تم تنزيل النسخة: ملف",
   },
   en: {
     drop: "Drop files here or click to choose",
@@ -64,6 +68,10 @@ const text = {
     preview: "Preview",
     kinds: { image: "Image", pdf: "PDF", text: "Text", audio: "Audio", video: "Video", other: "File" },
     localWarning: "Clearing browser data deletes these files. Export what matters.",
+    export: "Export a backup",
+    exporting: "Exporting…",
+    exportNote: "Downloads one JSON file holding every file in the library. Keep it outside the browser.",
+    exported: "Backup downloaded, files:",
   },
 };
 
@@ -71,6 +79,20 @@ type Filter = "all" | "favorite" | "image" | "text" | "other";
 type Sort = "newest" | "size" | "name";
 
 const MAX_BYTES = 50 * 1024 * 1024;
+
+/** Reads a stored blob back as base64 so one JSON file can carry the bytes. */
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("read"));
+    reader.readAsDataURL(blob);
+  });
+}
 
 const kindIcon = {
   image: ImageIcon,
@@ -91,6 +113,8 @@ export function VaultWorkspace() {
   const [sort, setSort] = useState<Sort>("newest");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
   // A search result links here as /vault?find=<file id>: mark that file.
   const [highlight, setHighlight] = useState<string | null>(null);
   const scrolledToHit = useRef(false);
@@ -154,6 +178,50 @@ export function VaultWorkspace() {
   }, [files, query, filter, sort]);
 
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+
+  /** One file holding every stored file, so the library survives a cleared browser. */
+  const exportBackup = async () => {
+    setExporting(true);
+    setExportNote(null);
+    setError(null);
+    try {
+      const stored = await listFiles();
+      if (stored.length === 0) {
+        setExportNote(L.exportNote);
+        return;
+      }
+      const payload = {
+        app: "NEXUS X",
+        kind: "library-backup",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        files: await Promise.all(
+          stored.map(async (file) => ({
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            addedAt: file.addedAt,
+            favorite: file.favorite,
+            data: await blobToBase64(file.blob),
+          })),
+        ),
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `nexus-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setExportNote(`${L.exported} ${formatNumber(stored.length)}`);
+    } catch {
+      setError(L.failed);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const download = (file: VaultFile) => {
     const url = URL.createObjectURL(file.blob);
@@ -238,10 +306,24 @@ export function VaultWorkspace() {
           <option value="size">{L.sort.size}</option>
           <option value="name">{L.sort.name}</option>
         </select>
-        <span className="tabular ms-auto text-[11px] text-soft">
+        <button
+          type="button"
+          onClick={() => void exportBackup()}
+          disabled={exporting}
+          title={L.exportNote}
+          className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-main/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-muted transition hover:border-line-strong hover:text-main disabled:opacity-40"
+        >
+          <Download className="size-3.5" />
+          {exporting ? L.exporting : L.export}
+        </button>
+        <span className="tabular text-[11px] text-soft">
           {formatNumber(files.length)} {L.count} · {L.total} {formatBytes(totalSize)}
         </span>
       </div>
+
+      {exportNote ? (
+        <p className="rounded-xl border border-ok/30 bg-ok/10 px-3 py-2 text-[11px] text-ok">{exportNote}</p>
+      ) : null}
 
       <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
         {!loaded ? (

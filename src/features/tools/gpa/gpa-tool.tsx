@@ -123,7 +123,9 @@ export function GpaTool() {
   const L = text[lang];
   const [preset, setPreset] = useState<Preset>("four");
   const [scale, setScale] = useState<Record<Preset, { letter: string; points: number }[]>>(SCALES);
-  const [courses, setCourses] = useState<Course[]>([newCourse()]);
+  // No course rows to start with: a prefilled A+ read as the student's own
+  // result. The GPA stays "—" until they add their own courses.
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -217,13 +219,19 @@ export function GpaTool() {
             </div>
             <button
               type="button"
-              onClick={() => setCourses([newCourse()])}
+              onClick={() => setCourses([])}
               className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
             >
               <RotateCcw className="size-3" />
               {L.reset}
             </button>
           </div>
+
+          {courses.length === 0 ? (
+            <p className="mt-2.5 rounded-xl border border-dashed border-line-strong bg-main/[0.02] px-3 py-4 text-center text-[11.5px] leading-relaxed text-soft">
+              {L.empty}
+            </p>
+          ) : null}
 
           <ul className="mt-2.5 flex flex-col gap-1.5">
             {courses.map((course, index) => (

@@ -5,13 +5,16 @@ import { Reveal } from "@/components/ui/reveal";
 import { toolCount, sectionCount, languageCount } from "@/lib/site/counts";
 
 export function StatsStrip() {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
 
+  // Every number here is counted, and every noun agrees with its own number.
+  // The fourth tile used to claim "100% of tool processing stays on your device";
+  // two features do send data to Gemini, so it now states something true.
   const stats = [
-    { value: String(toolCount), label: t.home.statTools },
-    { value: String(sectionCount), label: t.home.statSections },
-    { value: String(languageCount), label: t.home.statLanguages },
-    { value: "100%", label: t.home.statLocal },
+    { value: formatNumber(toolCount), label: t.home.statTools(toolCount) },
+    { value: formatNumber(sectionCount), label: t.home.statSections(sectionCount) },
+    { value: formatNumber(languageCount), label: t.home.statLanguages(languageCount) },
+    { value: formatNumber(0), label: t.home.statAccounts },
   ];
 
   return (
@@ -28,6 +31,7 @@ export function StatsStrip() {
           ))}
         </div>
       </Reveal>
+      <p className="mt-2.5 text-center text-[11px] leading-relaxed text-soft">{t.home.worksToday}</p>
     </section>
   );
 }

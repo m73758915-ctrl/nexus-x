@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -64,11 +65,15 @@ export const viewport: Viewport = {
 /** Applies the saved theme and language before first paint, so nothing flashes. */
 const bootstrapScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('nexus-theme');var l=localStorage.getItem('nexus-lang');if(t==='light'){d.classList.remove('dark');d.style.colorScheme='light';}else{d.classList.add('dark');d.style.colorScheme='dark';}if(l==='en'){d.lang='en';d.dir='ltr';}else{d.lang='ar';d.dir='rtl';}d.dataset.lang=l==='en'?'en':'ar';}catch(e){}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The middleware mints one nonce per response and the CSP only lets scripts
+  // carrying it run, so the bootstrap below has to use that same value.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootstrapScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: bootstrapScript }} />
       </head>
       <body className={`${inter.variable} ${plexArabic.variable} antialiased`}>
         <AppProviders>

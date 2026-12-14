@@ -5,7 +5,7 @@ import { AiScope } from "@/components/ai/ai-scope";
 export const metadata: Metadata = {
   title: "NEXUS AI",
   description:
-    "مساعد ذكي حقيقي داخل NEXUS X، متصل بموديل Gemini من الخادم. محادثة عربية وإنجليزية مع بثّ فوري للرد.",
+    "مساعد ذكي حقيقي داخل NEXUS X، متصل بموديل Gemini من الخادم. محادثة عربية وإنجليزية، والرد يظهر أثناء توليده.",
 };
 
 export default function AiPage() {

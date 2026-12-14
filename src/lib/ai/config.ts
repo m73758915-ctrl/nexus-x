@@ -21,7 +21,7 @@ export const AI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-li
 export const AI_MAX_TURNS = 16;
 export const AI_MAX_MESSAGE_CHARS = 4000;
 export const AI_MAX_TOTAL_CHARS = 12000;
-export const AI_MAX_OUTPUT_TOKENS = 1024;
+export const AI_MAX_OUTPUT_TOKENS = 4096;
 
 /** Per-IP sliding window. Per server instance — see the README note. */
 export const AI_RATE_LIMIT_PER_MINUTE = 10;

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { FirstRunCard } from "@/components/ui/controls";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { ToolShell } from "@/components/ui/tool-shell";
 import { cn } from "@/lib/utils/cn";
 
@@ -18,15 +20,11 @@ const text = {
     empty: "لا حصص بعد. أضف أول حصة للأسبوع.",
     today: "اليوم",
     total: "مجموع ساعات الأسبوع",
-    hours: "ساعة",
-    minutes: "دقيقة",
     remove: "حذف",
     overlap: "تتقاطع مع حصة أخرى",
     invalid: "أدخل مادة ووقتاً صحيحاً (النهاية بعد البداية).",
     local: "الجدول محفوظ في متصفحك فقط.",
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
-    lessons: "حصة",
-    lessonOne: "حصة",
     hintTitle: "كيف يعمل الجدول",
     hintBody:
       "اكتب اسم المادة، واختر اليوم ووقت البداية والنهاية، ثم اضغط «أضف». تُرتّب الحصص على أيام الأسبوع، ويُحسب مجموع الساعات تلقائياً، ويُنبّهك عند تقاطع حصتين. مثال: «رياضيات — الاثنين، ٤:٠٠ إلى ٥:٠٠ مساءً».",
@@ -44,15 +42,11 @@ const text = {
     empty: "No sessions yet. Add the first one for the week.",
     today: "Today",
     total: "Weekly total",
-    hours: "h",
-    minutes: "m",
     remove: "Remove",
     overlap: "Overlaps another session",
     invalid: "Enter a subject and a valid time (end after start).",
     local: "The timetable is saved in this browser only.",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-    lessons: "sessions",
-    lessonOne: "session",
     hintTitle: "How the timetable works",
     hintBody:
       "Type the subject, pick the day and the start and end times, then press “Add”. Sessions are laid out across the week, the weekly total is counted for you, and a clash between two sessions is flagged. Example: “Maths — Monday, 4:00 to 5:00 PM”.",
@@ -97,6 +91,12 @@ const overlaps = (a: Session, b: Session) => {
 export function StudyTimetableTool() {
   const { lang, formatNumber } = useI18n();
   const L = text[lang];
+
+  /** Units and counts agree with their own number, in both languages. */
+  const unitLabel = (value: number, noun: "hours" | "minutes") =>
+    lang === "ar" ? arCount(value, counted[noun]) : noun === "hours" ? "h" : "m";
+  const sessionLabel = (value: number) =>
+    lang === "ar" ? arCount(value, counted.sessions) : enCount(value, "session", "sessions");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [draft, setDraft] = useState<Session>({ id: "", day: 1, subject: "", start: "16:00", end: "17:00" });
   const [error, setError] = useState<string | null>(null);
@@ -256,11 +256,11 @@ export function StudyTimetableTool() {
           <div className="mt-3 rounded-xl border border-line bg-main/[0.03] px-2.5 py-2">
             <p className="text-[10px] uppercase tracking-wide text-soft">{L.total}</p>
             <p className="tabular mt-0.5 text-[15px] font-semibold text-main">
-              {formatNumber(Math.floor(totalMinutes / 60))} {L.hours}
-              {totalMinutes % 60 ? ` ${formatNumber(totalMinutes % 60)} ${L.minutes}` : ""}
+              {formatNumber(Math.floor(totalMinutes / 60))} {unitLabel(Math.floor(totalMinutes / 60), "hours")}
+              {totalMinutes % 60 ? ` ${formatNumber(totalMinutes % 60)} ${unitLabel(totalMinutes % 60, "minutes")}` : ""}
             </p>
             <p className="tabular mt-0.5 text-[10.5px] text-soft">
-              {formatNumber(sessions.length)} {sessions.length === 1 ? L.lessonOne : L.lessons}
+              {formatNumber(sessions.length)} {sessionLabel(sessions.length)}
             </p>
           </div>
           <p className="mt-3 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">{L.local}</p>
@@ -268,33 +268,15 @@ export function StudyTimetableTool() {
 
         <div className="flex flex-col gap-2">
           {loaded && hintOpen && sessions.length === 0 ? (
-            <div className="rounded-2xl border border-accent/35 bg-accent/[0.07] p-3">
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/10 text-accent">
-                  <CalendarDays className="size-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold text-main">{L.hintTitle}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{L.hintBody}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={fillExample}
-                      className="rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10.5px] font-medium text-accent transition hover:opacity-90"
-                    >
-                      {L.hintTry}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={hideHint}
-                      className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
-                    >
-                      {L.hintHide}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FirstRunCard
+              icon={CalendarDays}
+              title={L.hintTitle}
+              body={L.hintBody}
+              actionLabel={L.hintTry}
+              onAction={fillExample}
+              dismissLabel={L.hintHide}
+              onDismiss={hideHint}
+            />
           ) : null}
 
           {!loaded ? null : sessions.length === 0 ? (
@@ -323,7 +305,7 @@ export function StudyTimetableTool() {
                     </span>
                   ) : null}
                   <span className="tabular ms-auto text-[10.5px] text-soft">
-                    {formatNumber(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60)} {L.hours}
+                    {formatNumber(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60)} {unitLabel(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60, "hours")}
                   </span>
                 </div>
 

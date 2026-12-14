@@ -12,8 +12,10 @@ export function Traits() {
       icon: Lock,
       titleAr: "خصوصية أولاً",
       titleEn: "Privacy first",
-      bodyAr: "كل أداة تعمل داخل متصفحك. ما تكتبه لا يُرسل إلى أي خادم.",
-      bodyEn: "Every tool runs inside your browser. What you type is never sent to a server.",
+      bodyAr:
+        "الأدوات تعمل داخل متصفحك ولا تغادر جهازك. استثناءان صريحان: NEXUS AI يرسل ما تكتبه، والأكاديمية ترسل الملف الذي ترفعه، وكلاهما يذهب إلى Gemini من Google عبر خادم الموقع، ولا يُخزَّن أي منهما.",
+      bodyEn:
+        "The tools run inside your browser and never leave your device. Two clear exceptions: NEXUS AI sends what you type, and the Academy sends the file you upload. Both go to Google's Gemini through this site's server, and neither is stored.",
     },
     {
       icon: Languages,

@@ -6,19 +6,24 @@
  * cookies. The frame prints its own console, so nothing depends on a message
  * channel that could fail silently.
  */
-const CONSOLE_STYLE = `
-  html,body{margin:0;background:transparent;color:#eef1fb;
+function consoleStyle(theme: "dark" | "light"): string {
+  const bg = theme === "dark" ? "#0b0f22" : "#ffffff";
+  const fg = theme === "dark" ? "#eef1fb" : "#0c1030";
+  const done = theme === "dark" ? "#6d779c" : "#757e9e";
+  return `
+  html,body{margin:0;background:${bg};color:${fg};
     font:12px/1.65 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace}
   body{padding:10px 12px;min-height:100%}
-  .line{white-space:pre-wrap;word-break:break-word;margin:0}
-  .log{color:#eef1fb}.warn{color:#fbbf24}.error{color:#fb7185}.done{color:#6d779c}
+  .line{white-space:pre-wrap;word-break:break-word;margin:0;unicode-bidi:plaintext;text-align:start}
+  .log{color:${fg}}.warn{color:#b45309}.error{color:#be123c}.done{color:${done}}
 `;
+}
 
-export function buildRunnerHtml(code: string): string {
+export function buildRunnerHtml(code: string, theme: "dark" | "light" = "dark"): string {
   const safeCode = code.replace(/<\/script>/giu, "<\\/script>");
 
   return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${CONSOLE_STYLE}</style></head>
+<html><head><meta charset="utf-8"><style>${consoleStyle(theme)}</style></head>
 <body>
 <script>
   (function () {
@@ -58,6 +63,7 @@ export function buildRunnerHtml(code: string): string {
 </body></html>`;
 }
 
-export function buildPreviewHtml(html: string): string {
-  return html;
+export function buildPreviewHtml(html: string, theme: "dark" | "light" = "dark"): string {
+  const bg = theme === "dark" ? "#0b0f22" : "#ffffff";
+  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:${bg}}</style></head><body>${html}</body></html>`;
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Code2, Info, Play, RotateCcw, Terminal } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { useTheme } from "@/components/providers/theme-provider";
 import { buildPreviewHtml, buildRunnerHtml } from "@/lib/dev/sandbox";
 import { cn } from "@/lib/utils/cn";
 
@@ -74,6 +75,7 @@ const HTML_EXAMPLE = `<div style="font-family:system-ui;padding:24px;background:
 
 export function DevWorkspace() {
   const { lang } = useI18n();
+  const { theme } = useTheme();
   const L = text[lang];
   const [tab, setTab] = useState<Tab>("js");
   const [code, setCode] = useState(JS_EXAMPLE);
@@ -189,7 +191,7 @@ export function DevWorkspace() {
                 key={runId}
                 title="sandbox"
                 sandbox="allow-scripts"
-                srcDoc={buildRunnerHtml(code)}
+                srcDoc={buildRunnerHtml(code, theme)}
                 className="h-[260px] w-full rounded-xl border border-line bg-main/[0.03]"
                 dir="ltr"
               />
@@ -228,7 +230,7 @@ export function DevWorkspace() {
             <iframe
               title="preview"
               sandbox="allow-scripts"
-              srcDoc={buildPreviewHtml(html)}
+              srcDoc={buildPreviewHtml(html, theme)}
               className="h-[300px] w-full rounded-xl border border-line bg-white"
             />
           </div>

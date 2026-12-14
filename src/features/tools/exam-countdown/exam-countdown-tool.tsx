@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { FirstRunCard } from "@/components/ui/controls";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { ToolShell } from "@/components/ui/tool-shell";
 import { cn } from "@/lib/utils/cn";
 
@@ -19,10 +21,6 @@ const text = {
     empty: "لا مواعيد بعد. أضف أول اختبار.",
     passed: "انتهى",
     soon: "قريب",
-    days: "يوم",
-    hours: "ساعة",
-    minutes: "دقيقة",
-    seconds: "ثانية",
     remaining: "المتبقي",
     remove: "حذف",
     missing: "أدخل اسماً وتاريخاً صالحين.",
@@ -47,10 +45,6 @@ const text = {
     empty: "No dates yet. Add the first exam.",
     passed: "Passed",
     soon: "Soon",
-    days: "days",
-    hours: "hours",
-    minutes: "minutes",
-    seconds: "seconds",
     remaining: "Remaining",
     remove: "Remove",
     missing: "Enter a name and a valid date.",
@@ -174,6 +168,10 @@ export function ExamCountdownTool() {
     };
   }, [exams, now]);
 
+  /** Units agree with their own number: 1 يوم، 2 يومان، 3 أيام، 11 يوماً. */
+  const unitLabel = (unit: "days" | "hours" | "minutes" | "seconds", value: number) =>
+    lang === "ar" ? arCount(value, counted[unit]) : enCount(value, unit.slice(0, -1), unit);
+
   const parts = (stamp: number) => {
     const left = Math.max(0, stamp - now);
     return {
@@ -243,33 +241,15 @@ export function ExamCountdownTool() {
 
         <div className="flex flex-col gap-2">
           {loaded && hintOpen && exams.length === 0 ? (
-            <div className="rounded-2xl border border-accent/35 bg-accent/[0.07] p-3">
-              <div className="flex items-start gap-2">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg border border-accent/40 bg-accent/10 text-accent">
-                  <CalendarClock className="size-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold text-main">{L.hintTitle}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{L.hintBody}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={fillExample}
-                      className="rounded-lg border border-accent/40 bg-accent/10 px-2 py-1 text-[10.5px] font-medium text-accent transition hover:opacity-90"
-                    >
-                      {L.hintTry}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={hideHint}
-                      className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
-                    >
-                      {L.hintHide}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FirstRunCard
+              icon={CalendarClock}
+              title={L.hintTitle}
+              body={L.hintBody}
+              actionLabel={L.hintTry}
+              onAction={fillExample}
+              dismissLabel={L.hintHide}
+              onDismiss={hideHint}
+            />
           ) : null}
 
           {!loaded ? null : rows.upcoming.length === 0 && rows.past.length === 0 ? (
@@ -335,7 +315,7 @@ export function ExamCountdownTool() {
                       <dd className="text-[15px] font-semibold text-main">
                         {key === "days" ? formatNumber(value) : String(value).padStart(2, "0")}
                       </dd>
-                      <dt className="text-[9.5px] text-soft">{L[key]}</dt>
+                      <dt className="text-[9.5px] text-soft">{unitLabel(key, value)}</dt>
                     </div>
                   ))}
                 </dl>

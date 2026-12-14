@@ -423,8 +423,13 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 /* Set by the inline bootstrap when the device reports little memory, few
    cores, Save-Data, or a 2G link. Everything continuous stops, glass turns
    into a solid panel, shadows flatten. The layout is identical. */
-.nx-lite .nx-bg__layer { animation: none !important; }
+/* nx-lite is "less", not "off": one layer stays, at a slower period, still
+   transform-only. What it drops is the work: backdrop-filter, watermark,
+   shadows. prefers-reduced-motion below is the only thing that stops motion,
+   because that one is the person telling their device they do not want it. */
+.nx-lite .nx-bg__layer--a { animation-duration: 180s; }
 .nx-lite .nx-bg__layer--b { display: none; }
+.nx-lite .nx-bg__grid { opacity: 0.3; }
 .nx-lite .nx-watermark { display: none; }
 .nx-lite .nx-glass {
   background: var(--nx-panel-solid);

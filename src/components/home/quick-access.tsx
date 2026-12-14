@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
-import { tools, toolTitle, toolDesc } from "@/lib/tools/registry";
+import { quickAccessTools, toolTitle, toolDesc } from "@/lib/tools/registry";
 
 export function QuickAccess() {
   const { t, lang } = useI18n();
@@ -24,7 +24,7 @@ export function QuickAccess() {
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tools.map((tool, index) => {
+        {quickAccessTools.map((tool, index) => {
           const Icon = tool.icon;
           return (
             <Reveal key={tool.slug} delay={Math.min(index * 0.03, 0.18)}>

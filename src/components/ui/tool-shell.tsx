@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
-import { toolBySlug, tools, toolTitle, toolDesc } from "@/lib/tools/registry";
+import { toolBySlug, tools, toolTitle, toolDesc, groupLabels } from "@/lib/tools/registry";
 
 export function ToolShell({ slug, children }: { slug: string; children: React.ReactNode }) {
   const { t, lang } = useI18n();
@@ -11,7 +11,12 @@ export function ToolShell({ slug, children }: { slug: string; children: React.Re
   if (!tool) return null;
 
   const Icon = tool.icon;
-  const related = tools.filter((item) => item.slug !== slug).slice(0, 3);
+  // Same group first: "more from" should mean the neighbours of the tool you
+  // are using, not three tools from the top of the registry.
+  const related = [
+    ...tools.filter((item) => item.group === tool.group && item.slug !== slug),
+    ...tools.filter((item) => item.group !== tool.group),
+  ].slice(0, 3);
   const back = lang === "ar" ? "→" : "←";
 
   return (
@@ -44,7 +49,7 @@ export function ToolShell({ slug, children }: { slug: string; children: React.Re
 
       <section className="mt-10 border-t border-line pt-5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-soft">
-          {t.toolUi.relatedTitle}
+          {t.toolUi.relatedTitle(lang === "ar" ? groupLabels[tool.group].ar : groupLabels[tool.group].en)}
         </p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
           {related.map((item) => {

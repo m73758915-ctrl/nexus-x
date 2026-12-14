@@ -25,7 +25,10 @@ export function ServiceWorkerRegistrar() {
 
     const register = () => {
       navigator.serviceWorker
-        .register("/sw.js")
+        // updateViaCache "none": the worker script itself is revalidated on
+        // every check, so a deploy is noticed on the next page load instead of
+        // whenever the browser decides its HTTP cache has expired.
+        .register("/sw.js", { updateViaCache: "none" })
         .then((registration) => {
           if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
           registration.addEventListener("updatefound", () => {

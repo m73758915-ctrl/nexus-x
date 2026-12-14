@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus, Share2, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { newId, type LifeNote, type LifeState } from "@/lib/life/store";
+import { ShareDialog } from "@/components/share/share-dialog";
+import type { SharePayload } from "@/lib/share/link";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -39,8 +41,9 @@ export function NotesPanel({
   /** note to open when the page was reached from a search result */
   initialId?: string | null;
 }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const L = text[lang];
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
   const [query, setQuery] = useState("");
 
@@ -148,6 +151,22 @@ export function NotesPanel({
               </span>
               <button
                 type="button"
+                onClick={() =>
+                  setSharePayload({
+                    v: 1,
+                    kind: "note",
+                    title: selected.title,
+                    body: selected.body,
+                  })
+                }
+                aria-label={t.share.shareNote}
+                title={t.share.shareNote}
+                className="shrink-0 rounded-md p-1 text-soft transition hover:text-accent"
+              >
+                <Share2 className="size-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={() => remove(selected.id)}
                 aria-label={L.delete}
                 className="shrink-0 rounded-md p-1 text-soft transition hover:text-danger"
@@ -174,6 +193,7 @@ export function NotesPanel({
           <p className="grid min-h-[260px] place-items-center text-center text-[12px] text-soft">{L.empty}</p>
         )}
       </div>
+      <ShareDialog payload={sharePayload} onClose={() => setSharePayload(null)} />
     </div>
   );
 }

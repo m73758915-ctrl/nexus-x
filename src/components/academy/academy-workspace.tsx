@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Info, Loader2, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Info, Loader2, Plus, RotateCcw, Share2, Sparkles, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { ACADEMY_STORAGE_KEY, parseCards, type Flashcard } from "@/lib/academy/flashcards";
+import { ShareDialog } from "@/components/share/share-dialog";
+import type { SharePayload } from "@/lib/share/link";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -25,6 +27,7 @@ const text = {
     progress: "التقدّم",
     knownCount: "محفوظة",
     resetProgress: "إعادة التقدّم",
+    shareDeck: "شارك المجموعة",
     front: "السؤال",
     back: "الجواب",
     localNote: "البطاقات محفوظة في متصفحك فقط.",
@@ -66,6 +69,7 @@ const text = {
     progress: "Progress",
     knownCount: "known",
     resetProgress: "Reset progress",
+    shareDeck: "Share deck",
     front: "Question",
     back: "Answer",
     localNote: "Cards are stored in your browser only.",
@@ -104,6 +108,7 @@ export function AcademyWorkspace() {
   const [flipped, setFlipped] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
   const [extractNote, setExtractNote] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -361,12 +366,27 @@ export function AcademyWorkspace() {
                   </span>
                   <button
                     type="button"
+                    onClick={() =>
+                      setSharePayload({
+                        v: 1,
+                        kind: "deck",
+                        title: lang === "ar" ? "بطاقات المراجعة" : "Revision cards",
+                        cards: cards.map((card) => ({ f: card.front, b: card.back })),
+                      })
+                    }
+                    className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                  >
+                    <Share2 className="size-3" />
+                    {L.shareDeck}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       persist(cards.map((card) => ({ ...card, known: false })));
                       setIndex(0);
                       setFlipped(false);
                     }}
-                    className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
                   >
                     <RotateCcw className="size-3" />
                     {L.resetProgress}
@@ -458,6 +478,7 @@ export function AcademyWorkspace() {
           </div>
         )}
       </div>
+      <ShareDialog payload={sharePayload} onClose={() => setSharePayload(null)} />
     </div>
   );
 }

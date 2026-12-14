@@ -35,12 +35,20 @@ const text = {
   },
 };
 
-function duration(seconds: number, lang: "ar" | "en"): string {
-  if (seconds <= 0) return lang === "ar" ? "٠" : "0";
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  if (minutes === 0) return lang === "ar" ? `${rest} ث` : `${rest}s`;
-  return lang === "ar" ? `${minutes} د ${rest} ث` : `${minutes}m ${rest}s`;
+function duration(
+  seconds: number,
+  lang: "ar" | "en",
+  formatNumber: (value: number) => string,
+): string {
+  // The same formatter as every other number on the site, so a zero here is a
+  // Latin 0 and not an Eastern Arabic ٠ in the middle of a Latin page.
+  const total = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes === 0) return lang === "ar" ? `${formatNumber(rest)} ث` : `${formatNumber(rest)}s`;
+  return lang === "ar"
+    ? `${formatNumber(minutes)} د ${formatNumber(rest)} ث`
+    : `${formatNumber(minutes)}m ${formatNumber(rest)}s`;
 }
 
 export function WordCounterTool() {
@@ -86,11 +94,11 @@ export function WordCounterTool() {
           <div className="rounded-xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="flex items-center justify-between text-[12px]">
               <span className="text-muted">{L.reading}</span>
-              <span className="tabular font-semibold text-main">{duration(stats.readingSeconds, lang)}</span>
+              <span className="tabular font-semibold text-main">{duration(stats.readingSeconds, lang, formatNumber)}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[12px]">
               <span className="text-muted">{L.speaking}</span>
-              <span className="tabular font-semibold text-main">{duration(stats.speakingSeconds, lang)}</span>
+              <span className="tabular font-semibold text-main">{duration(stats.speakingSeconds, lang, formatNumber)}</span>
             </div>
             <p className="mt-2 border-t border-line pt-2 text-[10.5px] leading-relaxed text-soft">{L.speed}</p>
           </div>

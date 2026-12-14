@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker";
 import { siteUrl } from "@/lib/site/url";
 import { toolCount } from "@/lib/site/counts";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -29,9 +30,13 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   preload: true,
 });
 
-/** Both card descriptions are built from the real tool count. */
-const OG_DESCRIPTION_EN = `${toolCount} working tools in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.`;
-const OG_DESCRIPTION_AR = `${toolCount} أدوات تعمل في مكان واحد: نصوص وJSON وBase64 وروابط ونسب مئوية وحاسبة علمية ومحوّل وحدات وفاحص كلمات مرور محلي.`;
+/**
+ * The site speaks Arabic first, so the title and the description are Arabic and
+ * English is declared as the alternate locale. Both are built from the real
+ * tool count, with the noun agreeing with it.
+ */
+const OG_DESCRIPTION_AR = `${toolCount} ${arCount(toolCount, counted.toolsLive)} في مكان واحد: نصوص وJSON وBase64 وروابط ونسب مئوية وحاسبة علمية ومحوّل وحدات وفاحص كلمات مرور محلي.`;
+const OG_DESCRIPTION_EN = `${toolCount} ${enCount(toolCount, "working tool", "working tools")} in one calm place: text, JSON, Base64, URL, percentages, a scientific calculator, unit converters and a local password checker.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -39,7 +44,7 @@ export const metadata: Metadata = {
     default: "NEXUS X — كون الإنتاجية الرقمية",
     template: "%s · NEXUS X",
   },
-  description: `${OG_DESCRIPTION_AR} Everything You Need. One Universe.`,
+  description: OG_DESCRIPTION_AR,
   applicationName: "NEXUS X",
   authors: [{ name: "MS12Broo" }],
   creator: "MS12Broo",
@@ -65,8 +70,8 @@ export const metadata: Metadata = {
     // card itself carries both languages.
     locale: "ar_AR",
     alternateLocale: ["en_US"],
-    title: "NEXUS X — Everything You Need. One Universe.",
-    description: OG_DESCRIPTION_EN,
+    title: "NEXUS X — كون الإنتاجية الرقمية",
+    description: OG_DESCRIPTION_AR,
     images: [
       {
         url: "/og.png",
@@ -79,8 +84,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "NEXUS X — Everything You Need. One Universe.",
-    description: OG_DESCRIPTION_EN,
+    title: "NEXUS X — كون الإنتاجية الرقمية",
+    description: OG_DESCRIPTION_AR,
     images: [
       {
         url: "/og.png",

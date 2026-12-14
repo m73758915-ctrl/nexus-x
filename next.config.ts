@@ -33,7 +33,15 @@ const nextConfig: NextConfig = {
   // Production browser source maps would hand out the full source tree.
   productionBrowserSourceMaps: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        // The service worker decides what every other request may cache, so
+        // its own script must be revalidated every time it is checked.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
   },
 };
 

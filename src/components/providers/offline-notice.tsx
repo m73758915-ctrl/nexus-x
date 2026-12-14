@@ -36,7 +36,7 @@ export function OfflineNotice() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 py-2 text-xs font-semibold text-white transition hover:opacity-95"
+          className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-xs font-semibold transition"
         >
           <RotateCcw className="size-3.5" />
           {L.retry}

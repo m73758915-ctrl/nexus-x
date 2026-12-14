@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { dayKey, type LifeState } from "@/lib/life/store";
+import { awardXp } from "@/lib/xp/store";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -76,6 +77,7 @@ export function FocusPanel({
           totalMinutes: current.focus.totalMinutes + 25,
         },
       }));
+      awardXp("focus");
     }
   }, [seconds, running, mode, update]);
 
@@ -136,7 +138,7 @@ export function FocusPanel({
           <button
             type="button"
             onClick={() => setRunning((current) => !current)}
-            className="nx-btn-glow inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-4 py-2 text-[12.5px] font-semibold text-white transition hover:opacity-95"
+            className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-4 py-2 text-[12.5px] font-semibold transition"
           >
             {running ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
             {running ? L.pause : L.start}

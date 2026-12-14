@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { CheckSquare, CornerDownLeft, FileText, Layers, NotebookPen, Search, Workflow } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { tools, toolTitle, toolDesc } from "@/lib/tools/registry";
@@ -179,30 +178,20 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
   const typed = query.trim().length > 0;
 
-  return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div
+  return open ? (
+        <div
           className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
         >
           <div
             className="absolute inset-0 bg-[color-mix(in_srgb,var(--nx-bg)_72%,transparent)] backdrop-blur-sm"
             onClick={onClose}
             aria-hidden="true"
           />
-          <motion.div
+          <div
             role="dialog"
             aria-modal="true"
             aria-label={t.search.title}
             className="glass-strong relative w-full max-w-xl overflow-hidden rounded-2xl shadow-[0_40px_120px_-50px_rgba(0,0,0,0.7)]"
-            initial={{ opacity: 0, y: -12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.99 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex items-center gap-2 border-b border-line px-4">
               <Search className="size-4 shrink-0 text-soft" />
@@ -276,9 +265,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
             </div>
 
             <div className="border-t border-line px-4 py-2 text-[11px] text-soft">{t.search.hint}</div>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
-  );
+          </div>
+        </div>
+    ) : null;
 }

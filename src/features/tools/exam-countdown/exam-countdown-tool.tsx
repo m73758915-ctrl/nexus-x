@@ -229,7 +229,7 @@ export function ExamCountdownTool() {
             <button
               type="button"
               onClick={add}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:opacity-95"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[11.5px] font-semibold transition"
             >
               <Plus className="size-3.5" />
               {L.add}

@@ -1,19 +1,13 @@
 "use client";
 
-import { cn } from "@/lib/utils/cn";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { cn } from "@/lib/utils/cn";
 import type { SectionStatus } from "@/lib/sections";
 
-const styles: Record<SectionStatus, string> = {
-  live: "border-ok/30 bg-ok/10 text-ok",
-  partial: "border-warn/30 bg-warn/10 text-warn",
-  soon: "border-line-strong bg-main/5 text-muted",
-};
-
-const dots: Record<SectionStatus, string> = {
-  live: "bg-ok",
-  partial: "bg-warn",
-  soon: "bg-soft",
+const tones: Record<SectionStatus, { text: string; dot: string }> = {
+  live: { text: "text-ok", dot: "bg-ok" },
+  partial: { text: "text-warn", dot: "bg-warn" },
+  soon: { text: "text-soft", dot: "bg-soft" },
 };
 
 export function StatusPill({
@@ -38,15 +32,17 @@ export function StatusPill({
         ? t.status.partial
         : t.status.soon;
 
+  const tone = tones[status];
+
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none",
-        styles[status],
+        "inline-flex items-center gap-1.5 text-[11px] font-medium leading-none",
+        tone.text,
         className,
       )}
     >
-      <span className={cn("size-1.5 rounded-full", dots[status])} />
+      <span className={cn("size-1.5 rounded-full", tone.dot)} aria-hidden="true" />
       {label}
     </span>
   );

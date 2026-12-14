@@ -245,7 +245,7 @@ export function ScientificCalculatorTool() {
                 className={cn(
                   "tabular grid h-10 place-items-center rounded-lg border text-[13px] font-medium transition",
                   key.accent
-                    ? "border-transparent bg-gradient-to-r from-accent to-accent-2 text-white hover:opacity-95"
+                    ? "border-transparent nx-primary"
                     : key.action
                       ? "border-line bg-main/[0.06] text-muted hover:text-main"
                       : "border-line bg-main/[0.02] text-main hover:border-line-strong hover:bg-main/[0.06]",

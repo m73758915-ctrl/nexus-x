@@ -1,7 +1,8 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
-
+/**
+ * Staggers a block of content in on first paint. The movement is a CSS
+ * animation and `--i` only sets its delay, so this costs no runtime, and
+ * `prefers-reduced-motion` (or nx-lite) removes it entirely.
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -11,18 +12,9 @@ export function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
-
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div className={className} style={{ "--i": Math.round(delay * 100) } as React.CSSProperties}>
       {children}
-    </motion.div>
+    </div>
   );
 }

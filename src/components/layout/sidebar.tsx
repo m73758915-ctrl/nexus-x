@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Sparkles, UserRound, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserRound, X } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
 import { toolCount, sectionCount } from "@/lib/site/counts";
@@ -37,8 +36,8 @@ export function SidebarContent({
   const { t, lang, formatNumber } = useI18n();
 
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
-      <div className={cn("flex items-center gap-2 px-1 pt-1", collapsed && "justify-center")}>
+    <div className="flex h-full flex-col gap-2 overflow-y-auto p-2.5">
+      <div className={cn("flex items-center gap-2 px-1.5 pt-1.5", collapsed && "justify-center")}>
         <Link href="/" onClick={onNavigate} aria-label="NEXUS X" className="min-w-0">
           <Logo compact={collapsed} />
         </Link>
@@ -55,17 +54,11 @@ export function SidebarContent({
       </div>
 
       {!collapsed ? (
-        <p className="px-1.5 text-[8.5px] font-semibold uppercase tracking-[0.3em] text-soft/60">MS12Broo</p>
+        <p className="nx-label px-2 pt-1 text-[0.6rem] tracking-[0.28em] text-soft/70">MS12Broo</p>
       ) : null}
 
-      <nav aria-label={t.nav.menu} className="flex flex-col gap-0.5">
-        {!collapsed ? (
-          <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">
-            {t.nav.workspace}
-          </p>
-        ) : (
-          <span className="my-1 h-px w-8 self-center bg-line" />
-        )}
+      <nav aria-label={t.nav.menu} className="mt-1 flex flex-col gap-px">
+        {!collapsed ? <p className="nx-label px-2 pb-1.5">{t.nav.workspace}</p> : <span className="my-1.5 h-px w-8 self-center bg-line" />}
         {sections.map((section) => {
           const active = isActive(pathname, section.href);
           const Icon = section.icon;
@@ -77,25 +70,24 @@ export function SidebarContent({
               title={collapsed ? sectionLabel(section, lang) : undefined}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] font-medium transition",
+                "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] font-medium transition-colors",
                 collapsed && "justify-center px-0",
-                active
-                  ? "bg-gradient-to-r from-accent/18 via-accent/10 to-transparent text-main"
-                  : "text-muted hover:bg-main/[0.04] hover:text-main",
+                active ? "bg-accent/[0.09] text-main" : "text-muted hover:bg-main/[0.04] hover:text-main",
               )}
             >
+              {/* the one active marker: a gold hairline on the leading edge */}
               {active ? (
-                <motion.span
-                  layoutId="nx-nav-active"
-                  className="absolute inset-y-1 start-0 w-[2.5px] rounded-full bg-gradient-to-b from-accent-3 to-accent-2"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-gold"
                 />
               ) : null}
               <Icon
                 className={cn(
-                  "size-[18px] shrink-0 transition",
+                  "size-[17px] shrink-0",
                   active ? "text-accent" : "text-soft group-hover:text-muted",
                 )}
+                strokeWidth={1.75}
               />
               {collapsed ? null : (
                 <>
@@ -116,28 +108,21 @@ export function SidebarContent({
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-3">
+      <div className="mt-auto flex flex-col gap-2">
         {collapsed ? (
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-1.5">
             <ThemeToggle />
             <LanguageToggle />
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <ThemeToggle withLabel className="flex-1 justify-center" />
-              <LanguageToggle className="justify-center px-3 py-2" />
+              <LanguageToggle className="justify-center px-2.5 py-2" />
             </div>
 
-            <div className="rounded-2xl border border-line bg-gradient-to-br from-accent/12 via-transparent to-accent-2/10 p-3">
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-main">
-                <Sparkles className="size-3.5 text-accent" />
-                {t.home.badge}
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-main/[0.08]">
-                <div className="h-full w-[10%] rounded-full bg-gradient-to-r from-accent-3 to-accent-2" />
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            <div className="rounded-xl border border-line bg-main/[0.02] p-3">
+              <p className="nx-xs font-medium text-muted">
                 {lang === "ar"
                   ? `${formatNumber(toolCount)} ${arCount(toolCount, counted.toolsLive)} · ${formatNumber(sectionCount)} ${arCount(sectionCount, counted.sectionsReady)} اليوم`
                   : `${formatNumber(toolCount)} ${enCount(toolCount, "tool", "tools")} live · all ${formatNumber(sectionCount)} ${enCount(sectionCount, "section", "sections")} work today`}
@@ -147,17 +132,15 @@ export function SidebarContent({
             <button
               type="button"
               onClick={onSignIn}
-              className="flex items-center gap-2.5 rounded-xl border border-line bg-main/[0.03] p-2.5 text-start transition hover:border-line-strong"
+              className="flex items-center gap-2.5 rounded-xl border border-line p-2.5 text-start transition hover:border-line-strong"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent/30 to-accent-2/30 text-accent">
-                <UserRound className="size-4" />
+              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line text-muted">
+                <UserRound className="size-3.5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium text-main">
-                  {t.topbar.accountsSoon}
-                </span>
-                <span className="block truncate text-[10.5px] text-soft">
-                  {lang === "ar" ? "كل ما هنا يعمل بدون حساب" : "Everything here works without one"}
+                <span className="nx-xs block truncate font-medium text-main">{t.topbar.accountsSoon}</span>
+                <span className="nx-xs block truncate text-soft">
+                  {lang === "ar" ? "الحساب اختياري، الآن غير موجود" : "Optional, and not built yet"}
                 </span>
               </span>
             </button>
@@ -169,7 +152,7 @@ export function SidebarContent({
             type="button"
             onClick={onToggleCollapsed}
             aria-label={t.topbar.toggleSidebar}
-            className="hidden items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-[11px] text-soft transition hover:text-main lg:flex"
+            className="nx-ghost hidden items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] lg:flex"
           >
             {collapsed ? (
               <ChevronLeft className="size-3.5 rtl:rotate-180" />

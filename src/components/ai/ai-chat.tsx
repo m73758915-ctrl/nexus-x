@@ -259,7 +259,7 @@ export function AiChat() {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
       <div className="flex min-h-[560px] flex-col rounded-2xl border border-line bg-panel backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-500 text-white">
+          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-500">
             <Bot className="size-4" />
           </span>
           <div className="min-w-0">
@@ -416,7 +416,7 @@ export function AiChat() {
                 type="button"
                 onClick={() => void send()}
                 disabled={!canChat || !input.trim()}
-                className="nx-btn-glow grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-r from-accent to-accent-2 text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+                className="grid size-10 shrink-0 place-items-center rounded-xl nx-primary transition disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={L.send}
               >
                 <Send className="size-4 rtl:-scale-x-100" />

@@ -17,7 +17,7 @@ export function NotFoundView() {
         <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{t.notFound.body}</p>
         <Link
           href="/"
-          className="mt-4 inline-flex rounded-xl bg-gradient-to-r from-accent to-accent-2 px-4 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex rounded-xl nx-primary px-4 py-2.5 text-sm font-semibold"
         >
           {t.notFound.back}
         </Link>

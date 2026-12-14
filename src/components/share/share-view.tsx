@@ -9,6 +9,9 @@ import { decodeShare, shareText, type SharePayload } from "@/lib/share/link";
 
 type State = { status: "loading" } | { status: "broken" } | { status: "ok"; payload: SharePayload };
 
+/** Arabic or Hebrew text in the first characters: lay that block out right to left. */
+const isRtl = (value: string) => /[\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC]/u.test(value.slice(0, 60));
+
 export function ShareView() {
   const { t, lang, formatNumber } = useI18n();
   const L = t.share;
@@ -82,7 +85,10 @@ export function ShareView() {
       </div>
 
       {payload.kind === "note" ? (
-        <article className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
+        <article
+          className="rounded-2xl border border-line bg-panel p-4 text-start backdrop-blur-xl"
+          dir={isRtl(`${payload.title} ${payload.body}`) ? "rtl" : "ltr"}
+        >
           {payload.title ? (
             <h1 className="text-[15px] font-semibold text-main" dir="auto">
               {payload.title}
@@ -103,7 +109,10 @@ export function ShareView() {
                 <span className="tabular mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-line text-[10px] text-soft">
                   {formatNumber(index + 1)}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div
+                  className="min-w-0 flex-1 text-start"
+                  dir={isRtl(`${card.f} ${card.b}`) ? "rtl" : "ltr"}
+                >
                   <p className="text-[10px] uppercase tracking-wide text-soft">{L.question}</p>
                   <p className="mt-0.5 break-words text-[13px] font-medium text-main" dir="auto">
                     {card.f}

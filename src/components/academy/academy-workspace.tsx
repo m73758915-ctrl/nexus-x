@@ -33,6 +33,8 @@ const text = {
     localNote: "البطاقات محفوظة في متصفحك فقط.",
     uploadTitle: "ارفع صورة أو PDF",
     uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الإنشاء.",
+    uploadPrivacy:
+      "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا يُخزَّن الملف ولا النص المستخرج.",
     limits:
       "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول ٦ صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
@@ -77,6 +79,8 @@ const text = {
     localNote: "Cards are stored in your browser only.",
     uploadTitle: "Upload an image or PDF",
     uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
+    uploadPrivacy:
+      "A file you choose here is uploaded to this site's server and sent to Google's Gemini to read its text. Neither the file nor the extracted text is stored.",
     limits:
       "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF, and only the first 6 pages of a PDF are read. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
@@ -264,6 +268,11 @@ export function AcademyWorkspace() {
           <div>
             <p className="text-[13px] font-semibold text-main">{L.buildTitle}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-soft">{L.buildSub}</p>
+
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
+              <Info className="mt-0.5 size-3 shrink-0 text-accent" />
+              {L.uploadPrivacy}
+            </p>
 
             <div
               role="button"

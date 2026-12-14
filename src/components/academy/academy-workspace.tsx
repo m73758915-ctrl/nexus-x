@@ -18,8 +18,8 @@ const text = {
     buildSub: "كل سطر بطاقة: المصطلح — التعريف. الفاصل شرطة أو Tab أو = أو نقطتان.",
     placeholder: "مثال:\nالتفاضل — دراسة معدل التغيّر\nالنهايات — القيمة التي يقترب منها التابع",
     generate: "أنشئ البطاقات",
-    skipped: "أسطر لم تُقرأ (بلا فاصل)",
-    saved: "بطاقة جاهزة",
+    skipped: "لم تُقرأ (بلا فاصل)",
+    saved: "جاهزة",
     clearAll: "حذف كل البطاقات",
     studyEmpty: "أضف بطاقات أولاً من تبويب «إنشاء البطاقات».",
     flip: "اقلب البطاقة",
@@ -82,8 +82,8 @@ const text = {
     buildSub: "One card per line: term — definition. Separated by a dash, tab, = or colon.",
     placeholder: "Example:\nDerivative — the rate of change\nLimit — the value a function approaches",
     generate: "Create cards",
-    skipped: "lines skipped (no separator)",
-    saved: "cards ready",
+    skipped: "skipped (no separator)",
+    saved: "ready",
     clearAll: "Delete all cards",
     studyEmpty: "Add cards first from the “Build cards” tab.",
     flip: "Flip card",
@@ -270,6 +270,11 @@ export function AcademyWorkspace() {
     lang === "ar"
       ? `${formatNumber(count)} ${arCount(count, counted.cards)}`
       : `${formatNumber(count)} ${enCount(count, "card", "cards")}`;
+
+  const linesPhrase = (count: number) =>
+    lang === "ar"
+      ? `${formatNumber(count)} ${arCount(count, counted.lines)}`
+      : `${formatNumber(count)} ${enCount(count, "line", "lines")}`;
 
   const questionsPhrase = (count: number) =>
     lang === "ar"
@@ -466,11 +471,11 @@ export function AcademyWorkspace() {
                 {L.generate}
               </button>
               <span className="tabular text-[11px] text-muted">
-                {formatNumber(parsed.cards.length)} {L.saved}
+                {cardsPhrase(parsed.cards.length)} {L.saved}
               </span>
               {parsed.skipped > 0 ? (
                 <span className="tabular text-[11px] text-warn">
-                  {formatNumber(parsed.skipped)} {L.skipped}
+                  {linesPhrase(parsed.skipped)} {L.skipped}
                 </span>
               ) : null}
               <button

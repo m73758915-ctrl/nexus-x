@@ -389,7 +389,7 @@ export function CommandCenter() {
               </div>
               <div className="text-end">
                 <p className="tabular text-sm font-semibold text-gold">
-                  {formatNumber(overview.xp.total)} {L.xpUnit}
+                  {formatNumber(overview.xp.total)} {L.xpUnit(overview.xp.total)}
                 </p>
                 {overview.xp.streakDays > 0 ? (
                   <p className="nx-xs mt-0.5 inline-flex items-center gap-1 text-muted">

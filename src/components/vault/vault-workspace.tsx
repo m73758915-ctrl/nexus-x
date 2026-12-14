@@ -57,11 +57,13 @@ const text = {
     noticeDownloaded: "بدأ تنزيل الملف.",
     noticeExported: (count: string) => `نُزّل ملف النسخة الاحتياطية وفيه ${count}.`,
     noticeRestored: (added: string, skipped: string) => `استُعيدت النسخة: ${added}، وتُخطّي ${skipped} موجودة مسبقاً.`,
-    exported: "تم تنزيل النسخة: ملف",
+    exported: (count: string) => `تم تنزيل النسخة الاحتياطية وفيه ${count}.`,
     restore: "استعادة من نسخة",
     restoring: "جارٍ الاستعادة…",
     restored: (added: string, skipped: string) =>
-      skipped === "0" ? `تمت استعادة ${added} ملفاً` : `تمت استعادة ${added} ملفاً، وتخطّي ${skipped} موجودة مسبقاً`,
+      skipped === "0"
+        ? `تمت استعادة ${added}.`
+        : `تمت استعادة ${added}، وتُخطّي ${skipped} موجودة مسبقاً.`,
     restoreBad: "هذا ليس ملف نسخة صالحاً من NEXUS X.",
   },
   en: {
@@ -94,11 +96,11 @@ const text = {
     noticeExported: (count: string) => `Backup downloaded, holding ${count}.`,
     noticeRestored: (added: string, skipped: string) =>
       `Backup restored: ${added}, skipped ${skipped} already there.`,
-    exported: "Backup downloaded, files:",
+    exported: (count: string) => `Backup downloaded, holding ${count}.`,
     restore: "Restore a backup",
     restoring: "Restoring…",
     restored: (added: string, skipped: string) =>
-      skipped === "0" ? `Restored ${added} files` : `Restored ${added} files, skipped ${skipped} already there`,
+      skipped === "0" ? `Restored ${added}.` : `Restored ${added}, skipped ${skipped} already there.`,
     restoreBad: "That is not a valid NEXUS X backup file.",
   },
 };
@@ -258,7 +260,7 @@ export function VaultWorkspace() {
       anchor.click();
       document.body.removeChild(anchor);
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setExportNote(`${L.exported} ${formatNumber(stored.length)}`);
+      setExportNote(L.exported(filesPhrase(stored.length)));
       notice(L.noticeExported(filesPhrase(stored.length)));
     } catch {
       setError(L.failed);
@@ -295,7 +297,7 @@ export function VaultWorkspace() {
         }));
       const result = await restoreFiles(entries);
       await refresh();
-      setExportNote(L.restored(formatNumber(result.added), formatNumber(result.skipped)));
+      setExportNote(L.restored(filesPhrase(result.added), filesPhrase(result.skipped)));
       notice(L.noticeRestored(filesPhrase(result.added), filesPhrase(result.skipped)));
     } catch {
       setError(L.restoreBad);
@@ -417,7 +419,7 @@ export function VaultWorkspace() {
           onChange={(event) => void restoreBackup(event.target.files?.[0])}
         />
         <span className="tabular text-[11px] text-soft">
-          {formatNumber(files.length)} {L.count} · {L.total} {formatBytes(totalSize)}
+          {filesPhrase(files.length)} · {L.total} {formatBytes(totalSize)}
         </span>
       </div>
 

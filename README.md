@@ -120,7 +120,7 @@ GEMINI_API_KEY = المفتاح من https://aistudio.google.com/apikey
 
 | الحقل | القيمة |
 | --- | --- |
-| المسار | `Request Path` **Equals** `/api/ai/chat` |
+| المسار | `Request Path` **Starts with** `/api/ai` — يغطّي `/api/ai/chat` و`/api/ai/extract` معاً |
 | الإجراء | **Rate Limit** |
 | الخوارزمية | Fixed Window (الوحيدة المتاحة على خطة Hobby) |
 | النافذة | `600` ثانية (الحد الأقصى المسموح) |
@@ -128,9 +128,11 @@ GEMINI_API_KEY = المفتاح من https://aistudio.google.com/apikey
 | المفتاح | **IP Address** |
 | عند التجاوز | **429 Too Many Requests** |
 
-**خطوات إعادة تطبيقها** (Vercel ← المشروع ← **Firewall** ← **Rules** ← Project rules ← **Add Rule**): ضع الاسم `AI chat rate limit`، ثم الشرط `Request Path` = `/api/ai/chat`، ثم الإجراء `Rate Limit` مع `600` ثانية و`20` طلباً والمفتاح `IP Address`، ثم `Add Rule`. التغيير يسري فوراً بلا إعادة نشر.
+**خطوات إعادة تطبيقها** (Vercel ← المشروع ← **Firewall** ← **Rules** ← Project rules ← **Add Rule**): ضع الاسم `AI chat rate limit`، ثم الشرط `Request Path` **Starts with** `/api/ai`، ثم الإجراء `Rate Limit` مع `600` ثانية و`20` طلباً والمفتاح `IP Address`، ثم `Add Rule`. التغيير يسري فوراً بلا إعادة نشر.
 
 **تنبيه:** هذه القاعدة **ليست في الكود** — تعيش في إعدادات مشروع Vercel. لو أُنشئ المشروع من جديد (أو نُقل إلى فريق آخر) يجب إعادة ضبطها يدوياً بهذه الخطوات.
+
+**التحقق (١٤ ديسمبر، بعد التعديل):** ٢٤ طلباً متتالياً إلى `/api/ai/extract` من نفس الـIP — أول ١٨ ردّها من التطبيق (`415 unsupported_type`)، ثم `429` من عدّاد التطبيق مع `Retry-After`، ثم من الطلب ٢١ `429` من حافة Vercel مع الترويسة `x-vercel-mitigated: deny`. وطلب واحد إلى `/api/ai/chat` في النافذة نفسها رجع `429` مع `x-vercel-mitigated: deny` أيضاً: قاعدة واحدة تغطّي المسارين.
 
 **قيد يجب معرفته:** عدّادات Vercel لكل منطقة على حدة، فمهاجم موزّع على عدة مناطق قد يتجاوز الإجمالي. كما أن خطة Hobby تسمح بقاعدة واحدة فقط لحد المعدل، ولذلك لا يمكن التعبير عن «٦٠ في اليوم» في القاعدة نفسها؛ هذا الحد يبقى في الكود. من يريد حداً عالمياً دقيقاً يحتاج عدّاداً مشتركاً (مثل Upstash Redis) — غير مضاف الآن.
 

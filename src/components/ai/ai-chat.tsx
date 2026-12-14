@@ -454,7 +454,7 @@ export function AiChat() {
               {statusError === "rate_limited" ? L.statusLimitedBody : L.statusUnknownBody}
             </p>
           </div>
-        ) : !configured ? (
+        ) : !checking && !configured ? (
           <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
             <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
               <KeyRound className="size-3.5" />

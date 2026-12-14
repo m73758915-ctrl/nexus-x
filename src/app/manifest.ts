@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     // Arabic first, like the page title; English stays as the alternate name.
-    name: "NEXUS X — كون الإنتاجية الرقمية",
+    name: "NEXUS X — ONE UNIVERSE",
     short_name: "NEXUS X",
     description:
       "منصة إنتاجية رقمية: أدوات نصوص وحاسبات ومحوّلات تعمل داخل متصفحك، بالعربية والإنجليزية.",
@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#05060f",
-    theme_color: "#05060f",
+    background_color: "#04100d",
+    theme_color: "#04100d",
     lang: "ar",
     dir: "rtl",
     categories: ["productivity", "utilities"],

@@ -12,8 +12,11 @@ export function Footer() {
           aria-hidden="true"
           className="absolute inset-x-0 top-0 mx-auto h-px w-24 bg-gradient-to-r from-transparent via-gold to-transparent"
         />
-        <p className="min-w-0">
-          <span className="font-semibold tracking-[0.16em] text-muted">NEXUS X</span> · {t.footer.note}
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="font-semibold tracking-[0.16em] text-muted">NEXUS X</span>
+          <span className="text-[9.5px] font-medium uppercase tracking-[0.24em] text-gold/90">One Universe</span>
+          <span className="text-soft">·</span>
+          <span className="text-soft">{t.footer.note}</span>
         </p>
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
           <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />

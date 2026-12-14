@@ -26,6 +26,7 @@ const text = {
     local: "الجدول محفوظ في متصفحك فقط.",
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     lessons: "حصة",
+    lessonOne: "حصة",
   },
   en: {
     form: "Add a session",
@@ -46,6 +47,7 @@ const text = {
     local: "The timetable is saved in this browser only.",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     lessons: "sessions",
+    lessonOne: "session",
   },
 };
 
@@ -220,7 +222,7 @@ export function StudyTimetableTool() {
               {totalMinutes % 60 ? ` ${formatNumber(totalMinutes % 60)} ${L.minutes}` : ""}
             </p>
             <p className="tabular mt-0.5 text-[10.5px] text-soft">
-              {formatNumber(sessions.length)} {L.lessons}
+              {formatNumber(sessions.length)} {sessions.length === 1 ? L.lessonOne : L.lessons}
             </p>
           </div>
           <p className="mt-3 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">{L.local}</p>

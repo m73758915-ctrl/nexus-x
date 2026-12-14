@@ -70,7 +70,7 @@ const en = {
     copyText: "Copy the text",
     close: "Close",
     from: "Shared from NEXUS X",
-    cardCount: (count: string) => `${count} cards`,
+    cardCount: (count: string) => `${count} card${count === "1" ? "" : "s"}`,
   },
   signIn: {
     title: "Accounts",

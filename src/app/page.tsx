@@ -4,7 +4,6 @@ import { Pillars } from "@/components/home/pillars";
 import { Traits } from "@/components/home/traits";
 import { SectionsGrid } from "@/components/home/sections-grid";
 import { StatsStrip } from "@/components/home/stats-strip";
-import { StatusCard } from "@/components/home/status-card";
 import { CtaBand } from "@/components/home/cta-band";
 
 export default function HomePage() {
@@ -16,7 +15,6 @@ export default function HomePage() {
       <Traits />
       <SectionsGrid />
       <StatsStrip />
-      <StatusCard />
       <CtaBand />
     </div>
   );

@@ -2,54 +2,107 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ---------- NEXUS X design tokens ---------- */
+/* =========================================================================
+   NEXUS X — design tokens, v2
+   One palette: deep teal ink, warm gold rules, paper light mode.
+   No neon, no coloured glow. Depth comes from spacing, hairlines and shadow.
+   ========================================================================= */
 :root {
-  --nx-bg: #f4f6fd;
-  --nx-bg-2: #e9edfa;
-  --nx-panel: rgba(255, 255, 255, 0.72);
+  color-scheme: light;
+
+  /* surfaces */
+  --nx-bg: #f6f3ea;
+  --nx-bg-2: #efe9dc;
+  --nx-panel: rgba(255, 255, 255, 0.68);
+  --nx-panel-solid: #fffdf7;
   --nx-panel-strong: #ffffff;
-  --nx-line: rgba(72, 61, 160, 0.14);
-  --nx-line-strong: rgba(72, 61, 160, 0.24);
-  --nx-text: #0c1030;
-  --nx-muted: #4d557a;
-  --nx-soft: #757e9e;
-  --nx-accent: #6d28d9;
-  --nx-accent-2: #0284c7;
-  --nx-accent-3: #9333ea;
-  --nx-glow: rgba(109, 40, 217, 0.16);
-  --nx-glow-2: rgba(2, 132, 199, 0.14);
-  --nx-ring: rgba(109, 40, 217, 0.35);
-  --nx-ok: #047857;
-  --nx-warn: #b45309;
-  --nx-danger: #be123c;
+  --nx-line: rgba(10, 52, 44, 0.13);
+  --nx-line-strong: rgba(10, 52, 44, 0.26);
+
+  /* ink */
+  --nx-text: #081a15;
+  --nx-muted: #3f564e;
+  --nx-soft: #5c7069;
+
+  /* accent: deep teal carries action, gold carries structure */
+  --nx-accent: #0b6a5b;
+  --nx-accent-2: #084f44;
+  --nx-accent-3: #8a6212;
+  --nx-gold: #8a6212;
+  --nx-fill: #0b6a5b;
+  --nx-fill-2: #084f44;
+  --nx-on-fill: #ffffff;
+  --nx-accent-soft: rgba(11, 106, 91, 0.1);
+  --nx-gold-soft: rgba(138, 98, 18, 0.1);
+  --nx-ring: rgba(11, 106, 91, 0.4);
+
+  --nx-ok: #0a6b52;
+  --nx-warn: #8a5a09;
+  --nx-danger: #a3183a;
+
+  /* light */
+  --nx-wash-a: rgba(11, 106, 91, 0.09);
+  --nx-wash-b: rgba(138, 98, 18, 0.07);
+  --nx-wash-c: rgba(11, 106, 91, 0.06);
+
+  /* depth */
+  --nx-shadow-1: 0 1px 1px rgba(8, 26, 21, 0.04), 0 8px 20px -18px rgba(8, 26, 21, 0.4);
+  --nx-shadow-2: 0 1px 2px rgba(8, 26, 21, 0.05), 0 28px 60px -46px rgba(8, 26, 21, 0.6);
+
+  /* type scale — one ramp, used everywhere */
+  --nx-fs-display: clamp(1.9rem, 3.4vw, 2.6rem);
+  --nx-fs-h1: clamp(1.45rem, 2.2vw, 1.8rem);
+  --nx-fs-h2: 1.2rem;
+  --nx-fs-h3: 1.0625rem;
+  --nx-fs-body: 0.9375rem;
+  --nx-fs-sm: 0.8125rem;
+  --nx-fs-xs: 0.75rem;
+  --nx-fs-label: 0.6875rem;
 }
 
 .dark {
-  --nx-bg: #05060f;
-  --nx-bg-2: #080b1c;
-  --nx-panel: rgba(16, 20, 40, 0.62);
-  --nx-panel-strong: #0b0f22;
-  --nx-line: rgba(148, 163, 255, 0.14);
-  --nx-line-strong: rgba(148, 163, 255, 0.26);
-  --nx-text: #eef1fb;
-  --nx-muted: #9aa4c9;
-  --nx-soft: #6d779c;
-  --nx-accent: #8b5cf6;
-  --nx-accent-2: #38bdf8;
-  --nx-accent-3: #c084fc;
-  --nx-glow: rgba(139, 92, 246, 0.28);
-  --nx-glow-2: rgba(56, 189, 248, 0.20);
-  --nx-ring: rgba(139, 92, 246, 0.45);
-  --nx-ok: #34d399;
-  --nx-warn: #fbbf24;
-  --nx-danger: #fb7185;
+  color-scheme: dark;
+
+  --nx-bg: #04100d;
+  --nx-bg-2: #071a15;
+  --nx-panel: rgba(9, 33, 27, 0.62);
+  --nx-panel-solid: #0a231d;
+  --nx-panel-strong: #0c2a23;
+  --nx-line: rgba(224, 190, 125, 0.16);
+  --nx-line-strong: rgba(224, 190, 125, 0.32);
+
+  --nx-text: #eef4ef;
+  --nx-muted: #a8b8b1;
+  --nx-soft: #7f958d;
+
+  --nx-accent: #57d3b8;
+  --nx-accent-2: #2ba892;
+  --nx-accent-3: #e0be7d;
+  --nx-gold: #e0be7d;
+  --nx-fill: #0d5f52;
+  --nx-fill-2: #0a4b41;
+  --nx-on-fill: #f4fffb;
+  --nx-accent-soft: rgba(87, 211, 184, 0.14);
+  --nx-gold-soft: rgba(224, 190, 125, 0.12);
+  --nx-ring: rgba(87, 211, 184, 0.45);
+
+  --nx-ok: #57d3b8;
+  --nx-warn: #e0be7d;
+  --nx-danger: #f08a9c;
+
+  --nx-wash-a: rgba(28, 132, 110, 0.2);
+  --nx-wash-b: rgba(224, 190, 125, 0.07);
+  --nx-wash-c: rgba(12, 96, 82, 0.22);
+
+  --nx-shadow-1: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -20px rgba(0, 0, 0, 0.9);
+  --nx-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 32px 70px -50px rgba(0, 0, 0, 0.95);
 }
 
 @theme inline {
   --color-base: var(--nx-bg);
   --color-elevated: var(--nx-bg-2);
   --color-panel: var(--nx-panel);
-  --color-panel-strong: var(--nx-panel-strong);
+  --color-panel-strong: var(--nx-panel-solid);
   --color-line: var(--nx-line);
   --color-line-strong: var(--nx-line-strong);
   --color-main: var(--nx-text);
@@ -58,6 +111,8 @@
   --color-accent: var(--nx-accent);
   --color-accent-2: var(--nx-accent-2);
   --color-accent-3: var(--nx-accent-3);
+  --color-gold: var(--nx-gold);
+  --color-fill: var(--nx-fill);
   --color-ok: var(--nx-ok);
   --color-warn: var(--nx-warn);
   --color-danger: var(--nx-danger);
@@ -65,11 +120,10 @@
   --font-sans: var(--font-inter), var(--font-plex-ar), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 
-  --radius-4xl: 1.75rem;
+  --radius-4xl: 1.5rem;
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -77,25 +131,131 @@ body {
   background-color: var(--nx-bg);
   color: var(--nx-text);
   font-family: var(--font-sans);
+  font-size: var(--nx-fs-body);
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100dvh;
   overflow-x: hidden;
 }
 
+/* Arabic sets a little larger and looser, and never carries Latin tracking. */
+html[lang="ar"] body {
+  --nx-fs-body: 0.975rem;
+  --nx-fs-sm: 0.85rem;
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+html[lang="ar"] .nx-label,
+html[lang="ar"] .nx-eyebrow {
+  letter-spacing: 0.02em;
+}
 
-/* ---- owner watermark: MS12Broo -------------------------------------------
-   One fixed layer, repeated diagonal signature, drawn as a mask so it takes
-   the theme's own text colour and never sits on top of content. */
+/* ---------- type ramp ------------------------------------------------ */
+.nx-display {
+  font-size: var(--nx-fs-display);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.nx-h1 {
+  font-size: var(--nx-fs-h1);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+.nx-h2 {
+  font-size: var(--nx-fs-h2);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+.nx-h3 {
+  font-size: var(--nx-fs-h3);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.nx-body { font-size: var(--nx-fs-body); }
+.nx-sm { font-size: var(--nx-fs-sm); }
+.nx-xs { font-size: var(--nx-fs-xs); }
+.nx-label {
+  font-size: var(--nx-fs-label);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nx-soft);
+}
+.nx-eyebrow {
+  font-size: var(--nx-fs-label);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--nx-gold);
+}
+.nx-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- background: CSS only, compositor-friendly ----------------- */
+.nx-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--nx-bg);
+}
+
+.nx-bg__layer {
+  position: absolute;
+  inset: -22%;
+  background-repeat: no-repeat;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.nx-bg__layer--a {
+  background-image:
+    radial-gradient(40rem 30rem at 24% 14%, var(--nx-wash-a), transparent 62%),
+    radial-gradient(34rem 26rem at 76% 26%, var(--nx-wash-b), transparent 60%);
+  animation: nx-drift-a 78s ease-in-out infinite alternate;
+}
+
+.nx-bg__layer--b {
+  background-image: radial-gradient(44rem 32rem at 62% 86%, var(--nx-wash-c), transparent 64%);
+  animation: nx-drift-b 104s ease-in-out infinite alternate;
+}
+
+@keyframes nx-drift-a {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+  to { transform: translate3d(1.5%, 1.5%, 0) scale(1.05); }
+}
+@keyframes nx-drift-b {
+  from { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
+  to { transform: translate3d(-1.5%, -1.5%, 0) scale(1); }
+}
+
+/* Static texture: a hairline grid, gold on dark, ink on paper. */
+.nx-bg__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--nx-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--nx-line) 1px, transparent 1px);
+  background-size: 92px 92px;
+  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
+  opacity: 0.6;
+}
+
+/* ---- owner watermark: MS12Broo (unchanged mark, quieter) ------------ */
 .nx-watermark {
   position: fixed;
   inset: -30%;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   user-select: none;
   transform: rotate(-30deg);
   background-color: var(--nx-text);
-  opacity: 0.042;
+  opacity: 0.03;
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
   -webkit-mask-size: 240px 120px;
@@ -103,97 +263,95 @@ body {
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
-
-.dark .nx-watermark {
-  opacity: 0.045;
-}
-
-:root:not(.dark) .nx-watermark {
-  opacity: 0.038;
-}
-
+.dark .nx-watermark { opacity: 0.035; }
 @media (max-width: 640px) {
-  .nx-watermark {
-    opacity: 0.035;
-    -webkit-mask-size: 180px 90px;
-    mask-size: 180px 90px;
-  }
-  .dark .nx-watermark {
-    opacity: 0.04;
-  }
+  .nx-watermark { opacity: 0.025; -webkit-mask-size: 180px 90px; mask-size: 180px 90px; }
 }
-
 @media (prefers-contrast: more) {
-  .nx-watermark {
-    display: none;
-  }
+  .nx-watermark { display: none; }
 }
 
-/* one ambient glow behind everything */
-.nx-aurora::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(58rem 42rem at 12% -8%, var(--nx-glow), transparent 62%),
-    radial-gradient(48rem 38rem at 92% 4%, var(--nx-glow-2), transparent 60%),
-    radial-gradient(52rem 40rem at 60% 108%, rgba(147, 51, 234, 0.12), transparent 64%);
-}
-
-.nx-aurora::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--nx-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--nx-line) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(circle at 50% 0%, black, transparent 70%);
-  opacity: 0.55;
-}
-
-.glass {
+/* ---------- surfaces ------------------------------------------------ */
+.nx-glass {
   background: var(--nx-panel);
   border: 1px solid var(--nx-line);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-radius: 1rem;
+  -webkit-backdrop-filter: blur(16px) saturate(122%);
+  backdrop-filter: blur(16px) saturate(122%);
+  box-shadow: var(--nx-shadow-1);
 }
 
-.glass-strong {
-  background: var(--nx-panel-strong);
+/* Anything without backdrop-filter gets a solid panel that looks deliberate. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nx-glass {
+    background: var(--nx-panel-solid);
+  }
+}
+
+.nx-glass--flat {
+  box-shadow: none;
+}
+
+.nx-panel {
+  background: var(--nx-panel-solid);
   border: 1px solid var(--nx-line);
+  border-radius: 1rem;
 }
 
-.text-gradient {
-  background: linear-gradient(100deg, var(--nx-accent-3), var(--nx-accent), var(--nx-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* A gold hairline over the top edge: the one repeated flourish. */
+.nx-rule-gold {
+  position: relative;
+}
+.nx-rule-gold::before {
+  content: "";
+  position: absolute;
+  inset-inline: 1rem;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--nx-gold), transparent);
+  opacity: 0.5;
+}
+
+/* ---------- controls ------------------------------------------------ */
+.nx-primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--nx-fill) 88%, white), var(--nx-fill-2));
+  color: var(--nx-on-fill);
+  border: 1px solid color-mix(in srgb, var(--nx-fill-2) 70%, black);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, var(--nx-shadow-1);
+}
+.nx-primary:hover { filter: brightness(1.06); }
+.nx-primary:disabled { opacity: 0.45; filter: none; }
+
+.nx-ghost {
+  border: 1px solid var(--nx-line);
+  color: var(--nx-muted);
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.nx-ghost:hover {
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
+  background-color: color-mix(in srgb, var(--nx-text) 4%, transparent);
 }
 
 .nx-btn-glow {
-  box-shadow: 0 10px 30px -12px var(--nx-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, var(--nx-shadow-1);
 }
 
 .nx-input {
   width: 100%;
-  border-radius: 0.9rem;
+  border-radius: 0.7rem;
   border: 1px solid var(--nx-line);
-  background: color-mix(in srgb, var(--nx-panel-strong) 55%, transparent);
-  padding: 0.7rem 0.9rem;
-  font-size: 0.925rem;
+  background: color-mix(in srgb, var(--nx-panel-solid) 88%, transparent);
+  padding: 0.6rem 0.8rem;
+  font-size: var(--nx-fs-sm);
   color: var(--nx-text);
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 .nx-input::placeholder { color: var(--nx-soft); }
 .nx-input:focus {
   border-color: var(--nx-ring);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nx-ring) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-ring) 20%, transparent);
 }
 
 .nx-textarea { min-height: 9rem; resize: vertical; line-height: 1.7; }
@@ -209,13 +367,50 @@ body {
 }
 html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--nx-line);
+  padding: 0.25rem 0.6rem;
+  font-size: var(--nx-fs-xs);
+  color: var(--nx-muted);
+  white-space: nowrap;
+}
+
+.text-gradient {
+  background: linear-gradient(96deg, var(--nx-gold), var(--nx-accent) 58%, var(--nx-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 * { scrollbar-width: thin; scrollbar-color: var(--nx-line-strong) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: var(--nx-line-strong); border-radius: 999px; }
 
 .tabular { font-variant-numeric: tabular-nums; }
 
+/* ---------- motion: two cheap patterns, both opt-out ------------------ */
+@keyframes nx-enter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.nx-enter {
+  animation: nx-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nx-rise {
+  animation: nx-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .nx-bg__layer { animation: none !important; }
+  .nx-enter,
+  .nx-rise { animation: none !important; opacity: 1; transform: none; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
@@ -223,3 +418,49 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- low-end / data-saver mode -------------------------------- */
+/* Set by the inline bootstrap when the device reports little memory, few
+   cores, Save-Data, or a 2G link. Everything continuous stops, glass turns
+   into a solid panel, shadows flatten. The layout is identical. */
+.nx-lite .nx-bg__layer { animation: none !important; }
+.nx-lite .nx-bg__layer--b { display: none; }
+.nx-lite .nx-watermark { display: none; }
+.nx-lite .nx-glass {
+  background: var(--nx-panel-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.nx-lite .nx-primary { background-image: none; background-color: var(--nx-fill); }
+.nx-lite * { transition-duration: 0.001ms !important; }
+
+/* Small screens: one drifting layer instead of two. */
+@media (max-width: 640px) {
+  .nx-bg__layer--b { display: none; }
+}
+
+/* ---------- legacy surface names, mapped onto the new tokens ---------- */
+.glass {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  -webkit-backdrop-filter: blur(16px) saturate(122%);
+  backdrop-filter: blur(16px) saturate(122%);
+}
+.glass-strong {
+  background: var(--nx-panel-solid);
+  border: 1px solid var(--nx-line);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--nx-panel-solid); }
+}
+.nx-lite .glass {
+  background: var(--nx-panel-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Arabic runs a touch larger at the smallest sizes, where it loses legibility first. */
+html[lang="ar"] .nx-xs { font-size: 0.8rem; }
+html[lang="ar"] .nx-label,
+html[lang="ar"] .nx-eyebrow { font-size: 0.72rem; }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { SidebarContent } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { Footer } from "@/components/layout/footer";
+import { Background } from "@/components/layout/background";
 import { GlobalSearch } from "@/components/search/global-search";
 import { SignInDialog } from "@/components/layout/sign-in-dialog";
 import { useI18n } from "@/components/providers/i18n-provider";
@@ -14,7 +14,6 @@ const COLLAPSE_KEY = "nexus-sidebar-collapsed";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { dir } = useI18n();
-  const offscreen = dir === "rtl" ? "100%" : "-100%";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -52,13 +51,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="nx-aurora min-h-dvh">
+    <div className="min-h-dvh">
+      <Background />
       <div className="nx-watermark" aria-hidden="true" />
-      {/* desktop sidebar */}
+
+      {/* desktop sidebar: opaque enough to stay legible over the drifting
+          background without a blur pass on every scroll frame */}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-40 hidden border-e border-line bg-[color-mix(in_srgb,var(--nx-bg)_82%,transparent)] backdrop-blur-xl transition-[width] duration-300 lg:block",
-          collapsed ? "w-[84px]" : "w-[272px]",
+          "fixed inset-y-0 start-0 z-40 hidden border-e border-line bg-[color-mix(in_srgb,var(--nx-bg)_88%,transparent)] lg:block",
+          collapsed ? "w-[76px]" : "w-[248px]",
         )}
       >
         <SidebarContent
@@ -69,43 +71,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* mobile drawer */}
-      <AnimatePresence>
-        {mobileOpen ? (
-          <>
-            <motion.div
-              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-              aria-hidden="true"
+      {mobileOpen ? (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/45 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="nx-enter fixed inset-y-0 start-0 z-50 w-[280px] border-e border-line bg-base lg:hidden">
+            <SidebarContent
+              collapsed={false}
+              onNavigate={() => setMobileOpen(false)}
+              onSignIn={() => {
+                setMobileOpen(false);
+                setSignInOpen(true);
+              }}
+              showClose
+              onClose={() => setMobileOpen(false)}
             />
-            <motion.aside
-              className="fixed inset-y-0 start-0 z-50 w-[280px] border-e border-line bg-elevated lg:hidden"
-              initial={{ x: offscreen }}
-              animate={{ x: 0 }}
-              exit={{ x: offscreen }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            >
-              <SidebarContent
-                collapsed={false}
-                onNavigate={() => setMobileOpen(false)}
-                onSignIn={() => {
-                  setMobileOpen(false);
-                  setSignInOpen(true);
-                }}
-                showClose
-                onClose={() => setMobileOpen(false)}
-              />
-            </motion.aside>
-          </>
-        ) : null}
-      </AnimatePresence>
+          </aside>
+        </>
+      ) : null}
 
       <div
         className={cn(
-          "flex min-h-dvh flex-col transition-[padding] duration-300",
-          collapsed ? "lg:ps-[84px]" : "lg:ps-[272px]",
+          "flex min-h-dvh flex-col",
+          collapsed ? "lg:ps-[76px]" : "lg:ps-[248px]",
         )}
       >
         <Topbar

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { ToolShell } from "@/components/ui/tool-shell";
+import { formatGradePoint } from "@/lib/tools/gpa";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -23,7 +24,7 @@ const text = {
     empty: "أضف مادة واحدة على الأقل.",
     invalid: "أدخل ساعات أكبر من صفر.",
     saved: "محفوظ في متصفحك فقط.",
-    presets: { four: "من ٤.٠", five: "من ٥.٠", hundred: "من ١٠٠" },
+    presets: { four: "من 4.0", five: "من 5.0", hundred: "من 100" },
     letter: "التقدير",
     points: "القيمة",
     remove: "حذف",
@@ -316,7 +317,7 @@ export function GpaTool() {
           <div className="rounded-2xl border border-line bg-panel p-4 text-center backdrop-blur-xl">
             <p className="text-[10.5px] uppercase tracking-wide text-soft">{L.result}</p>
             <p className="tabular mt-1 text-4xl font-semibold text-main">
-              {totals.gpa === null ? "—" : totals.gpa.toFixed(2)}
+              {formatGradePoint(totals.gpa)}
             </p>
             <p className="mt-1 text-[10.5px] text-soft">
               {L.weighted} · {preset === "hundred" ? L.presets.hundred : preset === "five" ? L.presets.five : L.presets.four}
@@ -341,7 +342,7 @@ export function GpaTool() {
               <div className="flex items-center justify-between">
                 <dt className="text-soft">{L.simple}</dt>
                 <dd className="tabular font-medium text-main">
-                  {totals.simple === null ? "—" : totals.simple.toFixed(2)}
+                  {formatGradePoint(totals.simple)}
                 </dd>
               </div>
             </dl>

@@ -91,6 +91,7 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: "NEXUS X — كون الإنتاجية الرقمية · The Universe of Digital Productivity",
       },
     ],
@@ -102,13 +103,19 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#05060f" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f6fd" },
+    { media: "(prefers-color-scheme: dark)", color: "#04100d" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f3ea" },
   ],
 };
 
-/** Applies the saved theme and language before first paint, so nothing flashes. */
-const bootstrapScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('nexus-theme');var l=localStorage.getItem('nexus-lang');if(t==='light'){d.classList.remove('dark');d.style.colorScheme='light';}else{d.classList.add('dark');d.style.colorScheme='dark';}if(l==='en'){d.lang='en';d.dir='ltr';}else{d.lang='ar';d.dir='rtl';}d.dataset.lang=l==='en'?'en':'ar';}catch(e){}})();`;
+/**
+ * Applies the saved theme and language before first paint, so nothing flashes,
+ * and marks the document `nx-lite` when the device says it would rather not
+ * pay for motion or blur: little memory, few cores, Save-Data, or a 2G link.
+ * The class is what globals.css keys the cheap rendering off, so the decision
+ * costs no extra request and no framework work.
+ */
+const bootstrapScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('nexus-theme');var l=localStorage.getItem('nexus-lang');if(t==='light'){d.classList.remove('dark');d.style.colorScheme='light';}else{d.classList.add('dark');d.style.colorScheme='dark';}if(l==='en'){d.lang='en';d.dir='ltr';}else{d.lang='ar';d.dir='rtl';}d.dataset.lang=l==='en'?'en':'ar';var n=navigator,c=n.connection||{};var lite=(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4)||c.saveData===true||/^(slow-2g|2g)$/.test(c.effectiveType||'');if(lite){d.classList.add('nx-lite');}}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The middleware mints one nonce per response and the CSP only lets scripts

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { newId, type LifeState, type LifeTask } from "@/lib/life/store";
+import { awardXp } from "@/lib/xp/store";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -69,13 +70,17 @@ export function TasksPanel({
     setTitle("");
   };
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    const target = state.tasks.find((task) => task.id === id);
     update((current) => ({
       ...current,
       tasks: current.tasks.map((task) =>
         task.id === id ? { ...task, done: !task.done, doneAt: task.done ? undefined : Date.now() } : task,
       ),
     }));
+    // XP is for finishing something, not for the tap: only closing a task earns it.
+    if (target && !target.done) awardXp("task");
+  };
 
   const remove = (id: string) =>
     update((current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }));
@@ -105,7 +110,7 @@ export function TasksPanel({
           type="button"
           onClick={add}
           disabled={!title.trim()}
-          className="nx-btn-glow inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 text-[12.5px] font-semibold text-white transition hover:opacity-95 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 text-[12.5px] font-semibold transition disabled:opacity-40"
         >
           <Plus className="size-4" />
           {L.add}

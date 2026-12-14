@@ -41,27 +41,27 @@ export function Traits() {
   ];
 
   return (
-    <section className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-[1240px] px-4 pb-4 sm:px-6 lg:px-8">
       <Reveal>
-        <div className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-accent/[0.08] via-panel to-accent-2/[0.06] p-5 backdrop-blur-xl sm:p-6">
+        <div className="rounded-xl border border-line bg-panel p-4 sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold text-main">{t.home.traitsTitle}</h2>
-            <p className="text-[11.5px] text-soft">{t.home.traitsSub}</p>
+            <h2 className="nx-h3 text-main">{t.home.traitsTitle}</h2>
+            <p className="nx-xs text-soft">{t.home.traitsSub}</p>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3.5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
             {items.map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.titleEn} className="flex gap-2.5">
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-main/[0.04] text-accent">
-                    <Icon className="size-4" />
+                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-line text-accent">
+                    <Icon className="size-3.5" strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold text-main">
+                    <p className="nx-sm font-semibold text-main">
                       {lang === "ar" ? item.titleAr : item.titleEn}
                     </p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-soft">
+                    <p className="nx-xs mt-0.5 leading-relaxed text-soft">
                       {lang === "ar" ? item.bodyAr : item.bodyEn}
                     </p>
                   </div>

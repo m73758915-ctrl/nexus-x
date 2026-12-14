@@ -27,7 +27,7 @@ const text = {
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     hintTitle: "كيف يعمل الجدول",
     hintBody:
-      "اكتب اسم المادة، واختر اليوم ووقت البداية والنهاية، ثم اضغط «أضف». تُرتّب الحصص على أيام الأسبوع، ويُحسب مجموع الساعات تلقائياً، ويُنبّهك عند تقاطع حصتين. مثال: «رياضيات — الاثنين، ٤:٠٠ إلى ٥:٠٠ مساءً».",
+      "اكتب اسم المادة، واختر اليوم ووقت البداية والنهاية، ثم اضغط «أضف». تُرتّب الحصص على أيام الأسبوع، ويُحسب مجموع الساعات تلقائياً، ويُنبّهك عند تقاطع حصتين. مثال: «رياضيات — الاثنين، 4:00 إلى 5:00 مساءً».",
     hintTry: "املأ المثال",
     hintHide: "إخفاء الشرح",
   },
@@ -245,7 +245,7 @@ export function StudyTimetableTool() {
             <button
               type="button"
               onClick={add}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:opacity-95"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[11.5px] font-semibold transition"
             >
               <Plus className="size-3.5" />
               {L.add}

@@ -170,7 +170,7 @@ export function DevWorkspace() {
               <button
                 type="button"
                 onClick={run}
-                className="nx-btn-glow inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:opacity-95"
+                className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-[12px] font-semibold transition"
               >
                 <Play className="size-3.5" />
                 {L.run}

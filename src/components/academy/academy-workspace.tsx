@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Info, Loader2, Plus, RotateCcw, Share2, Sparkles, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { ACADEMY_STORAGE_KEY, parseCards, type Flashcard } from "@/lib/academy/flashcards";
+import { awardXp } from "@/lib/xp/store";
 import { ShareDialog } from "@/components/share/share-dialog";
 import type { SharePayload } from "@/lib/share/link";
 import { cn } from "@/lib/utils/cn";
@@ -36,13 +37,13 @@ const text = {
     uploadPrivacy:
       "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا يُخزَّن الملف ولا النص المستخرج.",
     limits:
-      "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول ٦ صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
+      "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول 6 صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
     appended: "أُضيف النص إلى ما في الصندوق.",
     errors: {
-      too_large: "الملف أكبر من ٦ ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
+      too_large: "الملف أكبر من 6 ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
       unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
       no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
       rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
@@ -232,6 +233,7 @@ export function AcademyWorkspace() {
 
   const mark = (value: boolean) => {
     if (!current) return;
+    if (value && !current.known) awardXp("card");
     persist(cards.map((card) => (card.id === current.id ? { ...card, known: value } : card)));
     setFlipped(false);
     setIndex((currentIndex) => (currentIndex + 1 < cards.length ? currentIndex + 1 : 0));
@@ -344,7 +346,7 @@ export function AcademyWorkspace() {
                 type="button"
                 onClick={generate}
                 disabled={parsed.cards.length === 0}
-                className="nx-btn-glow inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:opacity-95 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-[12px] font-semibold transition disabled:opacity-40"
               >
                 <Plus className="size-3.5" />
                 {L.generate}
@@ -435,7 +437,7 @@ export function AcademyWorkspace() {
                     type="button"
                     onClick={() => setFlipped((value) => !value)}
                     className={cn(
-                      "mt-3 flex min-h-[190px] w-full flex-col justify-center rounded-2xl border p-5 text-center transition",
+                      "mx-auto mt-3 flex min-h-[132px] w-full max-w-[560px] flex-col justify-center rounded-xl border px-5 py-6 text-center transition",
                       flipped ? "border-accent/35 bg-accent/[0.09]" : "border-line bg-main/[0.02] hover:border-line-strong",
                     )}
                     aria-label={L.flip}

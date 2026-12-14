@@ -36,9 +36,9 @@ export function SectionHeader({ section }: { section: HeaderSection }) {
   const { title, sub } = copy[section][lang];
 
   return (
-    <header className="mb-4">
-      <h1 className="text-2xl font-semibold tracking-tight text-main sm:text-3xl">{title}</h1>
-      <p className="mt-1 text-[12.5px] text-muted">{sub}</p>
+    <header className="mb-4 border-b border-line pb-3.5">
+      <h1 className="nx-h1">{title}</h1>
+      <p className="nx-sm mt-1 text-muted">{sub}</p>
     </header>
   );
 }

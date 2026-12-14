@@ -50,7 +50,7 @@ export function ShareView() {
         <p className="text-[13px] font-semibold text-main">{L.broken}</p>
         <Link
           href="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 py-2 text-xs font-semibold text-white"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-xs font-semibold"
         >
           <ArrowLeft className="size-3.5 rtl:rotate-180" />
           {L.open}

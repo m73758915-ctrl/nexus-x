@@ -15,15 +15,9 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
-      {eyebrow ? (
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
-          {eyebrow}
-        </p>
-      ) : null}
-      <h2 className="text-balance text-2xl font-semibold tracking-tight text-main sm:text-[1.7rem]">
-        {title}
-      </h2>
-      {sub ? <p className="mt-2 text-pretty text-sm leading-relaxed text-muted">{sub}</p> : null}
+      {eyebrow ? <p className="nx-eyebrow">{eyebrow}</p> : null}
+      <h2 className="nx-h2 mt-1.5 text-balance">{title}</h2>
+      {sub ? <p className="nx-sm mt-1.5 text-pretty text-muted">{sub}</p> : null}
     </div>
   );
 }

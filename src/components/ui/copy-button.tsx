@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { noticeCopyFailed } from "@/lib/ui/notice";
 import { cn } from "@/lib/utils/cn";
 
 async function copyText(value: string): Promise<boolean> {
@@ -54,7 +55,10 @@ export function CopyButton({
   const onClick = useCallback(async () => {
     if (!value) return;
     const ok = await copyText(value);
-    if (!ok) return;
+    if (!ok) {
+      noticeCopyFailed();
+      return;
+    }
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1600);

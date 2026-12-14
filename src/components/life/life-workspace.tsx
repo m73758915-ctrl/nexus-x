@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckSquare, Info, NotebookPen, Timer } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { useLifeState } from "@/lib/life/store";
 import { TasksPanel } from "@/features/life/tasks-panel";
 import { NotesPanel } from "@/features/life/notes-panel";
@@ -27,7 +28,11 @@ type Tab = "tasks" | "notes" | "focus";
 export function LifeWorkspace() {
   const { lang } = useI18n();
   const L = text[lang];
-  const { state, loaded, update } = useLifeState();
+  const { state, loaded, update, saveError } = useLifeState();
+
+  useEffect(() => {
+    if (saveError) noticeStorageFailed();
+  }, [saveError]);
   const [tab, setTab] = useState<Tab>("tasks");
   // A search result links here as /life?find=<id>: open the tab that holds it.
   const [focusId, setFocusId] = useState<string | null>(null);

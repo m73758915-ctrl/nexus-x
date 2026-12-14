@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { dayKey, type LifeState } from "@/lib/life/store";
 import { awardXp } from "@/lib/xp/store";
 import { cn } from "@/lib/utils/cn";
@@ -20,6 +21,7 @@ const text = {
     idle: "اضغط ابدأ لجلسة تركيز.",
     running: "جارٍ الآن",
     paused: "متوقف مؤقتاً",
+    noticeDone: "انتهت جلسة التركيز، وحُسبت 25 دقيقة في متصفحك.",
   },
   en: {
     focus: "Focus 25 min",
@@ -33,6 +35,7 @@ const text = {
     idle: "Press start for a focus session.",
     running: "Running",
     paused: "Paused",
+    noticeDone: "Focus session finished, 25 minutes counted in your browser.",
   },
 };
 
@@ -78,8 +81,9 @@ export function FocusPanel({
         },
       }));
       awardXp("focus");
+      notice(L.noticeDone);
     }
-  }, [seconds, running, mode, update]);
+  }, [seconds, running, mode, update, L]);
 
   const switchMode = (next: Mode) => {
     setMode(next);

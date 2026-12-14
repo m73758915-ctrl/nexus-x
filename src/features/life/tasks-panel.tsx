@@ -3,8 +3,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { newId, type LifeState, type LifeTask } from "@/lib/life/store";
 import { awardXp } from "@/lib/xp/store";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -19,6 +21,11 @@ const text = {
     clearDone: "حذف المنجز",
     remaining: "متبقية",
     completed: "منجزة",
+    noticeAdded: "أُضيفت المهمة.",
+    noticeDone: "أُنجزت المهمة.",
+    noticeReopened: "أُعيدت المهمة إلى المفتوحة.",
+    noticeRemoved: "حُذفت المهمة.",
+    noticeCleared: (count: string) => `حُذفت ${count} منجزة.`,
   },
   en: {
     placeholder: "Add a task… then Enter",
@@ -31,6 +38,11 @@ const text = {
     clearDone: "Clear done",
     remaining: "left",
     completed: "done",
+    noticeAdded: "Task added.",
+    noticeDone: "Task marked done.",
+    noticeReopened: "Task moved back to open.",
+    noticeRemoved: "Task deleted.",
+    noticeCleared: (count: string) => `Deleted ${count} done.`,
   },
 };
 
@@ -68,6 +80,7 @@ export function TasksPanel({
     const task: LifeTask = { id: newId(), title: value.slice(0, 200), done: false, createdAt: Date.now() };
     update((current) => ({ ...current, tasks: [task, ...current.tasks] }));
     setTitle("");
+    notice(L.noticeAdded);
   };
 
   const toggle = (id: string) => {
@@ -80,13 +93,25 @@ export function TasksPanel({
     }));
     // XP is for finishing something, not for the tap: only closing a task earns it.
     if (target && !target.done) awardXp("task");
+    notice(target && !target.done ? L.noticeDone : L.noticeReopened);
   };
 
-  const remove = (id: string) =>
+  const remove = (id: string) => {
     update((current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== id) }));
+    notice(L.noticeRemoved);
+  };
 
-  const clearDone = () =>
+  const clearDone = () => {
+    const count = state.tasks.filter((task) => task.done).length;
     update((current) => ({ ...current, tasks: current.tasks.filter((task) => !task.done) }));
+    notice(
+      L.noticeCleared(
+        lang === "ar"
+          ? `${formatNumber(count)} ${arCount(count, counted.tasks)}`
+          : `${formatNumber(count)} ${enCount(count, "done task", "done tasks")}`,
+      ),
+    );
+  };
 
   return (
     <div>

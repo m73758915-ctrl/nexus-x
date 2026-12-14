@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { recordToolOpen } from "@/lib/tools/usage";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Reveal } from "@/components/ui/reveal";
 import { quickAccessTools, toolTitle, toolDesc } from "@/lib/tools/registry";
@@ -30,6 +31,7 @@ export function QuickAccess() {
             <Reveal key={tool.slug} delay={Math.min(index * 3, 18)}>
               <Link
                 href={`/tools/${tool.slug}`}
+                onClick={() => recordToolOpen(tool.slug)}
                 className="group flex h-full items-start gap-2.5 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-line-strong hover:bg-main/[0.03]"
               >
                 <span className="mt-px grid size-8 shrink-0 place-items-center rounded-lg border border-line text-accent">

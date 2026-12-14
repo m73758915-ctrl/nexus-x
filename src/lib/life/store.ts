@@ -72,6 +72,7 @@ function readState(): LifeState {
 export function useLifeState() {
   const [state, setState] = useState<LifeState>(emptyLifeState);
   const [loaded, setLoaded] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const skipSave = useRef(true);
 
   useEffect(() => {
@@ -87,8 +88,10 @@ export function useLifeState() {
     }
     try {
       window.localStorage.setItem(LIFE_STORAGE_KEY, JSON.stringify(state));
+      setSaveError(false);
     } catch {
       /* storage full or blocked: the UI keeps working in memory */
+      setSaveError(true);
     }
   }, [state, loaded]);
 
@@ -96,5 +99,5 @@ export function useLifeState() {
     setState((current) => updater(current));
   }, []);
 
-  return { state, loaded, update };
+  return { state, loaded, update, saveError };
 }

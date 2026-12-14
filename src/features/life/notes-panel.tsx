@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileText, Plus, Share2, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { newId, type LifeNote, type LifeState } from "@/lib/life/store";
 import { ShareDialog } from "@/components/share/share-dialog";
 import type { SharePayload } from "@/lib/share/link";
@@ -18,6 +19,8 @@ const text = {
     delete: "حذف",
     saved: "محفوظة",
     updated: "آخر تعديل",
+    noticeCreated: "أُنشئت ملاحظة جديدة.",
+    noticeRemoved: "حُذفت الملاحظة.",
   },
   en: {
     newNote: "New note",
@@ -28,6 +31,8 @@ const text = {
     delete: "Delete",
     saved: "Saved",
     updated: "Updated",
+    noticeCreated: "New note created.",
+    noticeRemoved: "Note deleted.",
   },
 };
 
@@ -67,6 +72,7 @@ export function NotesPanel({
     const note: LifeNote = { id: newId(), title: "", body: "", updatedAt: Date.now() };
     update((current) => ({ ...current, notes: [note, ...current.notes] }));
     setSelectedId(note.id);
+    notice(L.noticeCreated);
   };
 
   const patch = (id: string, changes: Partial<LifeNote>) =>
@@ -80,6 +86,7 @@ export function NotesPanel({
   const remove = (id: string) => {
     update((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== id) }));
     setSelectedId(null);
+    notice(L.noticeRemoved);
   };
 
   return (

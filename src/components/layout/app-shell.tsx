@@ -9,6 +9,7 @@ import { GlobalSearch } from "@/components/search/global-search";
 import { SignInDialog } from "@/components/layout/sign-in-dialog";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
+import { ActionNote } from "@/components/ui/action-note";
 import { playClick } from "@/lib/audio/click";
 
 const COLLAPSE_KEY = "nexus-sidebar-collapsed";
@@ -119,6 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Footer />
       </div>
 
+      <ActionNote />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SignInDialog open={signInOpen} onClose={() => setSignInOpen(false)} />
     </div>

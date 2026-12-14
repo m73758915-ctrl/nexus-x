@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Info, Plus, Save, Trash2, Workflow } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import {
   FLOW_STORAGE_KEY,
   runFlow,
@@ -28,6 +29,8 @@ const text = {
     namePrompt: "اسم السير",
     noSaved: "لا سير محفوظ بعد.",
     remove: "حذف",
+    noticeSaved: "حُفظ السير في هذا المتصفح.",
+    noticeRemoved: "حُذف السير المحفوظ.",
     up: "أعلى",
     down: "أسفل",
     failedAt: (index: number, label: string) => `فشلت الخطوة ${index + 1} (${label}) — تحقّق من المدخل.`,
@@ -52,6 +55,8 @@ const text = {
     namePrompt: "Flow name",
     noSaved: "No saved flows yet.",
     remove: "Remove",
+    noticeSaved: "Flow saved in this browser.",
+    noticeRemoved: "Saved flow deleted.",
     up: "Up",
     down: "Down",
     failedAt: (index: number, label: string) => `Step ${index + 1} (${label}) failed — check the input.`,
@@ -113,7 +118,7 @@ export function FlowWorkspace() {
     try {
       window.localStorage.setItem(FLOW_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* storage blocked */
+      noticeStorageFailed();
     }
   };
 
@@ -138,6 +143,7 @@ export function FlowWorkspace() {
       { id: `${Date.now()}`, name: name.slice(0, 60), steps, savedAt: Date.now() },
       ...saved,
     ].slice(0, 20));
+    notice(L.noticeSaved);
   };
 
   return (
@@ -312,7 +318,10 @@ export function FlowWorkspace() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => persist(saved.filter((item) => item.id !== flow.id))}
+                      onClick={() => {
+                        persist(saved.filter((item) => item.id !== flow.id));
+                        notice(L.noticeRemoved);
+                      }}
                       aria-label={L.remove}
                       className="shrink-0 rounded-md p-1 text-soft transition hover:text-danger"
                     >

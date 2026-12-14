@@ -40,7 +40,8 @@ const text = {
     statusLimitedBody:
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
-    notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حساباً.",
+    notSaved:
+      "ما تكتبه هنا يُرسل إلى Gemini من Google عبر خادم الموقع لتوليد الرد. لا يُخزَّن ولا يُحفظ سجل للمحادثة.",
     errors: {
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
       invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
@@ -86,7 +87,8 @@ const text = {
     statusLimitedBody:
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
-    notSaved: "Conversations are not saved yet — saving history needs an account.",
+    notSaved:
+      "What you type here goes to Google's Gemini through this site's server to generate the reply. Nothing is stored and no history is kept.",
     errors: {
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
       invalid_key: "Chat could not start just now. Try again in a moment.",

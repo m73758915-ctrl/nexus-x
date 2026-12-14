@@ -59,4 +59,9 @@ export const counted = {
   tasks: { one: "مهمة", two: "مهمتان", few: "مهام", many: "مهمة" },
   files: { one: "ملف", two: "ملفان", few: "ملفات", many: "ملفاً" },
   questions: { one: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالاً" },
+  points: { one: "نقطة", two: "نقطتان", few: "نقاط", many: "نقطة" },
+  times: { one: "مرة", two: "مرتان", few: "مرات", many: "مرة" },
+  courses: { one: "مساق", two: "مساقان", few: "مساقات", many: "مساقاً" },
+  lines: { one: "سطر", two: "سطران", few: "أسطر", many: "سطراً" },
+  daysInARow: { one: "يوم واحد متتالٍ", two: "يومان متتاليان", few: "أيام متتالية", many: "يوماً متتالياً" },
 } satisfies Record<string, CountedForms>;

@@ -9,6 +9,7 @@ import { GlobalSearch } from "@/components/search/global-search";
 import { SignInDialog } from "@/components/layout/sign-in-dialog";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
+import { playClick } from "@/lib/audio/click";
 
 const COLLAPSE_KEY = "nexus-sidebar-collapsed";
 
@@ -37,6 +38,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
+  }, []);
+
+  // One delegated listener: a real interaction gets a tick, nothing else does.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("button, a, [role=tab], input[type=checkbox], summary")) playClick();
+    };
+    document.addEventListener("click", onClick, { passive: true });
+    return () => document.removeEventListener("click", onClick);
   }, []);
 
   useEffect(() => {

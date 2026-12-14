@@ -1,0 +1,57 @@
+/**
+ * One soft click, synthesised. No audio file, no request, no bytes.
+ *
+ * The AudioContext is created on the first real interaction (browsers refuse
+ * to start audio before a gesture), and every call is a 75ms triangle with a
+ * fast envelope, so it lands with the tap instead of after it.
+ */
+let context: AudioContext | null = null;
+
+function ensureContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (!context) {
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      context = new Ctor();
+    }
+    if (context.state === "suspended") void context.resume();
+    return context;
+  } catch {
+    return null;
+  }
+}
+
+export function soundEnabled(): boolean {
+  try {
+    return window.localStorage.getItem("nexus-sound") !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** A short tick. Silent when the person has switched sound off. */
+export function playClick(): void {
+  if (!soundEnabled()) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(430, now + 0.05);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } catch {
+    /* no audio output: the interface carries on silently */
+  }
+}

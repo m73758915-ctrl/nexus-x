@@ -469,3 +469,27 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 html[lang="ar"] .nx-xs { font-size: 0.8rem; }
 html[lang="ar"] .nx-label,
 html[lang="ar"] .nx-eyebrow { font-size: 0.72rem; }
+
+
+/* ---------- the person's own motion choice ------------------------- */
+/* Reduced: one slow layer, no interaction transitions. Off: nothing moves.
+   prefers-reduced-motion above still wins over "on", by design. */
+.nx-motion-reduced .nx-bg__layer--b { display: none; }
+.nx-motion-reduced .nx-bg__layer--a { animation-duration: 240s; }
+.nx-motion-reduced * { transition-duration: 0.001ms !important; }
+.nx-motion-off .nx-bg__layer { animation: none !important; }
+.nx-motion-off *,
+.nx-motion-off *::before,
+.nx-motion-off *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------- the mark, once, on first paint -------------------------- */
+@keyframes nx-mark-in {
+  from { opacity: 0; transform: rotate(-40deg) scale(0.86); }
+  to { opacity: 1; transform: none; }
+}
+.nx-logo-mark {
+  animation: nx-mark-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

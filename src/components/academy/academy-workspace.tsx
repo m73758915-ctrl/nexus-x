@@ -34,7 +34,7 @@ const text = {
     uploadTitle: "ارفع صورة أو PDF",
     uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الإنشاء.",
     limits:
-      "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
+      "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول ٦ صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
@@ -78,7 +78,7 @@ const text = {
     uploadTitle: "Upload an image or PDF",
     uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
     limits:
-      "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
+      "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF, and only the first 6 pages of a PDF are read. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
     pagesRead: "Pages read",
     onePage: "One page read",

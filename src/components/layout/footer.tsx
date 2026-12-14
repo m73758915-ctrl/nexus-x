@@ -18,6 +18,14 @@ export function Footer() {
         </span>
         <p className="tabular">{t.footer.madeWith}</p>
       </div>
+
+      <p
+        dir="ltr"
+        className="mt-3.5 text-center text-[10.5px] leading-relaxed tracking-[0.02em] text-soft"
+      >
+        Designed &amp; developed by{" "}
+        <span className="font-medium text-muted">Mohammed Saeed Shahada (Broo)</span>
+      </p>
     </footer>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 export function Field({
@@ -141,6 +142,62 @@ export function ResultBox({
       )}
     >
       {children}
+    </div>
+  );
+}
+
+/**
+ * The first-run card a tool shows before anything has been added.
+ *
+ * It is deliberately loud: a two-pixel accent border, the tool's own icon and a
+ * filled button that fills a real example in, so an empty tool explains itself
+ * instead of looking broken.
+ */
+export function FirstRunCard({
+  icon: Icon,
+  title,
+  body,
+  actionLabel,
+  onAction,
+  dismissLabel,
+  onDismiss,
+}: {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+  actionLabel: string;
+  onAction: () => void;
+  dismissLabel: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="rounded-2xl border-2 border-accent/45 bg-gradient-to-br from-accent/[0.16] via-panel to-accent-2/[0.10] p-4 shadow-[0_28px_70px_-52px_var(--nx-glow)]">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/45 bg-accent/15 text-accent">
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold text-main">{title}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-muted">{body}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onAction}
+              className="nx-btn-glow inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent to-accent-2 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:opacity-95"
+            >
+              <Sparkles className="size-3.5" />
+              {actionLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-soft transition hover:text-main"
+            >
+              {dismissLabel}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

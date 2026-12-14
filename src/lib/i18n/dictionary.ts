@@ -130,6 +130,7 @@ const en = {
     relatedTitle: "Other tools",
   },
   footer: {
+    builtBy: "by",
     note: "Built in the open, phase by phase. Everything unfinished is labelled.",
     madeWith: "Next.js · TypeScript · Tailwind · Framer Motion",
   },
@@ -269,6 +270,7 @@ const ar: Dictionary = {
     relatedTitle: "أدوات أخرى",
   },
   footer: {
+    builtBy: "من إنشاء",
     note: "يُبنى علناً، مرحلة بعد مرحلة. وكل ما لم يكتمل مكتوب عليه ذلك.",
     madeWith: "Next.js · TypeScript · Tailwind · Framer Motion",
   },

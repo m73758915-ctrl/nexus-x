@@ -32,6 +32,12 @@ const text = {
     keyMissing: "المفتاح غير مضبوط",
     keyMissingBody:
       "بدون مفتاح لا يمكن للمحادثة أن تعمل، ولن نتظاهر بأنها تعمل. المطلوب متغيّر بيئة واحد على الخادم:",
+    statusUnknown: "تعذّر التحقق من حالة الاتصال",
+    statusLimited: "الخادم يستقبل طلبات كثيرة الآن",
+    statusUnknownBody:
+      "لم نستطع قراءة حالة الخادم هذه اللحظة، وهذا لا يعني أن المفتاح ناقص. جرّب الإرسال، وإن فشل فأعد تحميل الصفحة.",
+    statusLimitedBody:
+      "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     keyHint: "أضفه في Vercel ← Settings ← Environment Variables، ثم أعد النشر. المفتاح لا يظهر في المتصفح أبداً.",
     notSaved: "المحادثة لا تُحفظ بعد — حفظ السجل يحتاج حساباً.",
     errors: {
@@ -72,6 +78,12 @@ const text = {
     keyMissing: "No key set",
     keyMissingBody:
       "Without a key the chat cannot work, and we will not pretend it does. It needs one environment variable on the server:",
+    statusUnknown: "Couldn't check the connection",
+    statusLimited: "The server is rate limiting right now",
+    statusUnknownBody:
+      "We could not read the server status just now, which does not mean the key is missing. Try sending; if that fails, reload the page.",
+    statusLimitedBody:
+      "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     keyHint: "Add it in Vercel → Settings → Environment Variables, then redeploy. The key never reaches the browser.",
     notSaved: "Conversations are not saved yet — saving history needs an account.",
     errors: {
@@ -108,6 +120,8 @@ export function AiChat() {
   const { lang } = useI18n();
   const L = text[lang];
   const [status, setStatus] = useState<Status | null>(null);
+  // A failed status check is not the same as "no key": keep the two apart.
+  const [statusError, setStatusError] = useState<"rate_limited" | "unreachable" | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -119,13 +133,22 @@ export function AiChat() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/ai/chat")
-      .then((response) => response.json())
-      .then((data: Status) => {
-        if (alive) setStatus(data);
+    fetch("/api/ai/chat", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) {
+          // 429 is the platform's rate limit, not a missing key; anything else
+          // is a failed check. Neither may be reported as "no key set".
+          if (alive) setStatusError(response.status === 429 ? "rate_limited" : "unreachable");
+          return;
+        }
+        const data = (await response.json()) as Status;
+        if (alive) {
+          setStatus(data);
+          setStatusError(null);
+        }
       })
       .catch(() => {
-        if (alive) setStatus({ configured: false, model: "—", provider: "gemini" });
+        if (alive) setStatusError("unreachable");
       });
     return () => {
       alive = false;
@@ -221,6 +244,9 @@ export function AiChat() {
   };
 
   const configured = status?.configured ?? false;
+  // If the check failed we do not know: let the composer work and let the send
+  // report the real outcome, instead of locking the chat on a guess.
+  const canChat = statusError !== null ? true : configured;
   const showEmpty = messages.length === 0;
   const errorText = useMemo(() => (error ? (L.errors[error] ?? L.errors.upstream) : null), [error, L]);
 
@@ -241,11 +267,19 @@ export function AiChat() {
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium",
-                configured ? "border-ok/30 bg-ok/10 text-ok" : "border-warn/30 bg-warn/10 text-warn",
+                configured && !statusError
+                  ? "border-ok/30 bg-ok/10 text-ok"
+                  : "border-warn/30 bg-warn/10 text-warn",
               )}
             >
-              <span className={cn("size-1.5 rounded-full", configured ? "bg-ok" : "bg-warn")} />
-              {configured ? L.keyReady : L.keyMissing}
+              <span className={cn("size-1.5 rounded-full", configured && !statusError ? "bg-ok" : "bg-warn")} />
+              {statusError === "rate_limited"
+                ? L.statusLimited
+                : statusError
+                  ? L.statusUnknown
+                  : configured
+                    ? L.keyReady
+                    : L.keyMissing}
             </span>
             {messages.length > 0 ? (
               <button
@@ -349,8 +383,8 @@ export function AiChat() {
                 }
               }}
               rows={2}
-              placeholder={configured ? L.placeholder : L.keyMissing}
-              disabled={!configured || streaming}
+              placeholder={canChat ? L.placeholder : L.keyMissing}
+              disabled={!canChat || streaming}
               dir="auto"
               className="nx-input max-h-40 min-h-[2.75rem] flex-1 resize-none py-2.5 text-[13px] disabled:opacity-60"
             />
@@ -367,7 +401,7 @@ export function AiChat() {
               <button
                 type="button"
                 onClick={() => void send()}
-                disabled={!configured || !input.trim()}
+                disabled={!canChat || !input.trim()}
                 className="nx-btn-glow grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-r from-accent to-accent-2 text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={L.send}
               >
@@ -398,7 +432,17 @@ export function AiChat() {
           </dl>
         </div>
 
-        {!configured ? (
+        {statusError ? (
+          <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
+              <KeyRound className="size-3.5" />
+              {statusError === "rate_limited" ? L.statusLimited : L.statusUnknown}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              {statusError === "rate_limited" ? L.statusLimitedBody : L.statusUnknownBody}
+            </p>
+          </div>
+        ) : !configured ? (
           <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
             <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
               <KeyRound className="size-3.5" />

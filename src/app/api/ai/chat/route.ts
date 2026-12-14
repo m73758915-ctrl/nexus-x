@@ -24,6 +24,8 @@ interface IncomingMessage {
 
 /** How long we wait for the first piece of text before giving up on a reply. */
 const PRIME_TIMEOUT_MS = 25_000;
+/** Largest request body we will even look at: a few long messages, nothing more. */
+const MAX_BODY_BYTES = 64 * 1024;
 /** How much of the raw upstream body we keep for diagnostics. */
 const RAW_KEEP = 200_000;
 const RAW_SAMPLE = 600;
@@ -138,20 +140,16 @@ function textFromJsonBody(body: string, meta: UpstreamMeta): string {
   return "";
 }
 
-function fail(
-  status: number,
-  code: string,
-  meta?: Partial<UpstreamMeta>,
-  message?: string,
-): Response {
-  const body: Record<string, unknown> = { error: code, model: AI_MODEL, provider: AI_PROVIDER };
-  if (message) body.message = redact(message);
-  if (meta?.finishReason) body.finishReason = meta.finishReason;
-  if (meta?.blockReason) body.blockReason = meta.blockReason;
-  if (meta?.status) body.upstreamStatus = meta.status;
-  if (meta?.contentType) body.upstreamContentType = meta.contentType;
-  if (meta?.sample) body.upstreamSample = redact(meta.sample);
-  return Response.json(body, { status });
+/**
+ * A failure leaves the server as one classified code and nothing else.
+ *
+ * Upstream status, content type, finish reason, raw samples and Google's own
+ * error text all stay in the server log: they help whoever is probing the
+ * route more than they help the visitor, and the chat UI already has a clear
+ * message for every code.
+ */
+function fail(status: number, code: string): Response {
+  return Response.json({ error: code }, { status });
 }
 
 export async function POST(request: NextRequest) {
@@ -177,9 +175,20 @@ export async function POST(request: NextRequest) {
   }
 
   // 3. Input is re-validated here: the client is never trusted.
+  //    Oversized bodies are refused before they are parsed, so a huge payload
+  //    never reaches the JSON parser or the provider.
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return Response.json({ error: "bad_request" }, { status: 413 });
+  }
+
   let payload: unknown;
   try {
-    payload = await request.json();
+    const body = await request.text();
+    if (body.length > MAX_BODY_BYTES) {
+      return Response.json({ error: "bad_request" }, { status: 413 });
+    }
+    payload = JSON.parse(body);
   } catch {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
@@ -233,7 +242,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[ai] upstream fetch failed", String(error));
-    return fail(502, "upstream", undefined, String(error));
+    return fail(502, "upstream");
   }
 
   const contentType = upstream.headers.get("content-type") ?? "";
@@ -247,7 +256,7 @@ export async function POST(request: NextRequest) {
       /* body unavailable */
     }
     console.error("[ai] upstream rejected", upstream.status, contentType, detail.slice(0, RAW_SAMPLE));
-    return fail(502, friendlyStatus(upstream.status), { ...meta, sample: detail }, detail);
+    return fail(502, friendlyStatus(upstream.status));
   }
 
   const reader = upstream.body.getReader();
@@ -307,10 +316,10 @@ export async function POST(request: NextRequest) {
       }),
     );
 
-    if (meta.upstreamError) return fail(502, "upstream", { ...meta, sample }, meta.upstreamError);
-    if (meta.blockReason) return fail(502, "blocked", { ...meta, sample }, `promptFeedback.blockReason=${meta.blockReason}`);
-    if (meta.finishReason) return fail(502, "empty_reply", { ...meta, sample }, `finishReason=${meta.finishReason} with no text`);
-    return fail(502, "empty_reply", { ...meta, sample }, sample ? `unparsed upstream body: ${sample.slice(0, 200)}` : "upstream sent no body");
+    if (meta.upstreamError) return fail(502, "upstream");
+    if (meta.blockReason) return fail(502, "blocked");
+    if (meta.finishReason) return fail(502, "empty_reply");
+    return fail(502, "empty_reply");
   }
 
   // Text arrived: stream it, then keep streaming the rest of the reply.

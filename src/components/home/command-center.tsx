@@ -24,7 +24,6 @@ import { formatBytes } from "@/lib/vault/db";
 import { formatGradePoint, splitMinutes } from "@/lib/tools/gpa";
 import { arCount, counted } from "@/lib/i18n/plural";
 import { dashboardCopy } from "@/lib/i18n/dashboard";
-import { tools, toolTitle } from "@/lib/tools/registry";
 import { cn } from "@/lib/utils/cn";
 
 /** The dial: gold hairlines, teal inner ring, the time at its centre. */
@@ -340,7 +339,7 @@ export function CommandCenter() {
                         {shortDate(exam.date)} · {exam.time}
                       </span>
                     </span>
-                    <span className="nx-xs shrink-0 text-muted">{daysText(exam.daysLeft)}</span>
+
                   </li>
                 ))}
               </ul>
@@ -448,19 +447,6 @@ export function CommandCenter() {
             )}
           </Panel>
 
-          <Panel title={L.toolsTitle} icon={Layers} href="/tools" hrefLabel={L.allTools} index={2}>
-            <div className="flex flex-wrap gap-1.5">
-              {tools.slice(0, 6).map((tool) => (
-                <Link
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className="nx-chip transition hover:border-line-strong hover:text-main"
-                >
-                  {toolTitle(tool, lang)}
-                </Link>
-              ))}
-            </div>
-          </Panel>
         </div>
       </div>
 

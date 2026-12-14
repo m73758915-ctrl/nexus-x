@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Info, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Info, Loader2, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { ACADEMY_STORAGE_KEY, parseCards, type Flashcard } from "@/lib/academy/flashcards";
 import { cn } from "@/lib/utils/cn";
@@ -28,6 +28,25 @@ const text = {
     front: "السؤال",
     back: "الجواب",
     localNote: "البطاقات محفوظة في متصفحك فقط.",
+    uploadTitle: "ارفع صورة أو PDF",
+    uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الإنشاء.",
+    extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
+    pagesRead: "قُرئت الصفحات",
+    onePage: "قُرئت صفحة واحدة",
+    appended: "أُضيف النص إلى ما في الصندوق.",
+    errors: {
+      too_large: "الملف أكبر من ٦ ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
+      unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
+      no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
+      rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
+      not_configured: "الخادم لا يملك مفتاح Gemini بعد، فلا يمكن الاستخراج.",
+      blocked: "رُفض الملف من فلتر المحتوى.",
+      upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
+      empty_reply: "وصل رد فارغ من Gemini. أعد المحاولة.",
+      network: "انقطع الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+      forbidden: "هذا الطلب لم يأتِ من الموقع نفسه، فتم رفضه.",
+      bad_request: "تعذّر قراءة الملف. أعد اختياره.",
+    } as Record<string, string>,
   },
   en: {
     tabs: { build: "Build cards", study: "Study" },
@@ -50,6 +69,25 @@ const text = {
     front: "Question",
     back: "Answer",
     localNote: "Cards are stored in your browser only.",
+    uploadTitle: "Upload an image or PDF",
+    uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
+    extracting: "Extracting the text… this can take half a minute.",
+    pagesRead: "Pages read",
+    onePage: "One page read",
+    appended: "The text was added to what was already in the box.",
+    errors: {
+      too_large: "That file is over 6 MB. Trim it or upload a single page.",
+      unsupported_type: "Unsupported type. Use an image (JPG, PNG, WEBP) or a PDF.",
+      no_text: "No readable text was found in that file. Try a clearer image.",
+      rate_limited: "Too many requests in a row. Wait a minute and try again.",
+      not_configured: "The server has no Gemini key yet, so extraction cannot run.",
+      blocked: "The file was refused by the content filter.",
+      upstream: "Could not reach Gemini right now. Try again shortly.",
+      empty_reply: "Gemini sent an empty reply. Try again.",
+      network: "The connection dropped. Check your network and try again.",
+      forbidden: "That request did not come from this site, so it was rejected.",
+      bad_request: "That file could not be read. Choose it again.",
+    } as Record<string, string>,
   },
 };
 
@@ -64,6 +102,74 @@ export function AcademyWorkspace() {
   const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
+  const [extractNote, setExtractNote] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"];
+  const MAX_BYTES = 6 * 1024 * 1024;
+
+  const extractFromFile = useCallback(
+    async (file: File) => {
+      setExtractError(null);
+      setExtractNote(null);
+
+      if (!ACCEPTED.includes(file.type)) {
+        setExtractError(L.errors.unsupported_type);
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        setExtractError(L.errors.too_large);
+        return;
+      }
+
+      setExtracting(true);
+      try {
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result ?? ""));
+          reader.onerror = () => reject(new Error("read"));
+          reader.readAsDataURL(file);
+        });
+
+        const response = await fetch("/api/ai/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileName: file.name, mimeType: file.type, data }),
+        });
+
+        const payload = (await response.json().catch(() => ({}))) as {
+          text?: string;
+          pagesRead?: string | null;
+          totalPages?: number | null;
+          error?: string;
+          message?: string;
+        };
+
+        if (!response.ok || !payload.text) {
+          setExtractError(L.errors[payload.error ?? "upstream"] ?? L.errors.upstream);
+          return;
+        }
+
+        const clean = payload.text.trim();
+        setSource((current) => (current.trim() ? `${current.trimEnd()}\n\n${clean}` : clean));
+        setExtractNote(
+          payload.pagesRead
+            ? payload.totalPages
+              ? `${L.pagesRead}: ${payload.pagesRead} / ${payload.totalPages}`
+              : `${L.pagesRead}: ${payload.pagesRead}`
+            : L.onePage,
+        );
+      } catch {
+        setExtractError(L.errors.network);
+      } finally {
+        setExtracting(false);
+      }
+    },
+    [L],
+  );
 
   useEffect(() => {
     try {
@@ -137,6 +243,59 @@ export function AcademyWorkspace() {
           <div>
             <p className="text-[13px] font-semibold text-main">{L.buildTitle}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-soft">{L.buildSub}</p>
+
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={L.uploadTitle}
+              onClick={() => fileRef.current?.click()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") fileRef.current?.click();
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                const file = event.dataTransfer.files?.[0];
+                if (file) void extractFromFile(file);
+              }}
+              className={cn(
+                "mt-2 cursor-pointer rounded-xl border border-dashed p-3 text-center transition",
+                dragging ? "border-accent/60 bg-accent/[0.06]" : "border-line-strong bg-main/[0.02] hover:border-accent/50",
+                extracting && "pointer-events-none opacity-70",
+              )}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void extractFromFile(file);
+                }}
+              />
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-main">
+                {extracting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                {extracting ? L.extracting : L.uploadTitle}
+              </span>
+              <span className="mt-0.5 block text-[10.5px] leading-relaxed text-soft">{L.uploadHint}</span>
+            </div>
+
+            {extractError ? (
+              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-danger">
+                {extractError}
+              </p>
+            ) : null}
+            {extractNote && !extractError ? (
+              <p className="mt-2 text-[10.5px] text-soft">{extractNote}</p>
+            ) : null}
+
             <textarea
               value={source}
               onChange={(event) => setSource(event.target.value)}

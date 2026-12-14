@@ -1,11 +1,21 @@
 /* NEXUS X — offline app.
    On install every page is fetched and cached together with the JS and CSS it
    needs, so the whole app works with no connection, not only the pages that
-   happened to be visited. Navigations go network-first and fall back to the
-   cached copy; if even that is missing the user gets /offline instead of a
-   browser error. API calls are never cached: they need the network. */
+   happened to be visited.
 
-const VERSION = "v2";
+   A document is ALWAYS fetched from the network when there is a network: the
+   request is made with `cache: "no-store"`, so neither the HTTP cache nor this
+   worker's cache can answer it. Only a failed network falls back to the cached
+   copy, and only then to /offline. That is the rule that stops a returning
+   visitor from being served last deploy's page.
+
+   Hashed build output under /_next/static/ is immutable, so it stays
+   cache-first: a new build has new filenames, and a cached one can never be
+   the wrong content. Everything else, including this worker's own script and
+   images that keep their name, is network-first with a cache fallback.
+   API calls are never cached: they need the network. */
+
+const VERSION = "v3";
 const CACHE = `nexus-x-${VERSION}`;
 const OFFLINE = "/offline";
 
@@ -101,7 +111,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store", redirect: "follow" })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -123,21 +133,42 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Immutable build output: the filename changes with the content.
+  const immutable = url.pathname.startsWith("/_next/static/");
+
+  if (immutable) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      }),
+    );
+    return;
+  }
+
+  // Anything that keeps its name (icons, manifest, this script, og.png) must
+  // be revalidated, or a change would never reach a returning visitor.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
+    fetch(request, { cache: "no-store" })
+      .then((response) => {
         if (
           response.ok &&
-          (url.pathname.startsWith("/_next/") ||
-            url.pathname.startsWith("/icons/") ||
-            url.pathname === "/manifest.webmanifest")
+          (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest")
         ) {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy));
         }
         return response;
-      });
-    }),
+      })
+      .catch(async () => {
+        const cache = await caches.open(CACHE);
+        return (await cache.match(request)) || Response.error();
+      }),
   );
 });

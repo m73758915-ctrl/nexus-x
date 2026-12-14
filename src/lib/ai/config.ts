@@ -17,10 +17,31 @@ export const AI_ENV_VAR = "GEMINI_API_KEY";
 /** Optional override, so a model change never needs a code change. */
 export const AI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
 
-export const AI_MAX_INPUT_CHARS = 8000;
-export const AI_MAX_TURNS = 20;
+/** Input limits: enforced again in the route, never trusted from the client. */
+export const AI_MAX_TURNS = 16;
+export const AI_MAX_MESSAGE_CHARS = 4000;
+export const AI_MAX_TOTAL_CHARS = 12000;
+export const AI_MAX_OUTPUT_TOKENS = 1024;
 
-export type AiProviderError = "not_configured" | "invalid_key" | "rate_limited" | "upstream" | "bad_request";
+/** Per-IP sliding window. Per server instance — see the README note. */
+export const AI_RATE_LIMIT_PER_MINUTE = 10;
+export const AI_RATE_LIMIT_PER_DAY = 60;
+
+/**
+ * Optional comma-separated host allow-list for the browser origin check,
+ * e.g. "nexus-x.vercel.app,nexus-x-git-main-ms12broo.vercel.app".
+ * The request's own Host header is always allowed too, so a deployment works
+ * without configuration.
+ */
+export const AI_ALLOWED_HOSTS_ENV = "NEXUS_ALLOWED_HOSTS";
+
+export type AiProviderError =
+  | "not_configured"
+  | "invalid_key"
+  | "rate_limited"
+  | "upstream"
+  | "bad_request"
+  | "forbidden";
 
 export function getApiKey(): string | null {
   const key = process.env[AI_ENV_VAR];

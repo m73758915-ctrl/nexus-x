@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import {
-  AI_MAX_INPUT_CHARS,
+  AI_MAX_MESSAGE_CHARS,
+  AI_MAX_OUTPUT_TOKENS,
+  AI_MAX_TOTAL_CHARS,
   AI_MAX_TURNS,
   AI_MODEL,
   AI_PROVIDER,
@@ -8,6 +10,7 @@ import {
   getApiKey,
   isAiConfigured,
 } from "@/lib/ai/config";
+import { checkRateLimit, clientIp, isAllowedOrigin } from "@/lib/ai/guards";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,11 +36,28 @@ function friendlyStatus(status: number): string {
 }
 
 export async function POST(request: NextRequest) {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    return Response.json({ error: "not_configured" }, { status: 503 });
+  // 1. Only this site may call the route.
+  if (!isAllowedOrigin(request)) {
+    return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
+  // 2. Per-IP sliding window, before anything expensive happens.
+  const verdict = checkRateLimit(clientIp(request));
+  if (!verdict.allowed) {
+    return Response.json(
+      {
+        error: "rate_limited",
+        limit: verdict.limit,
+        message:
+          verdict.limit === "day"
+            ? "وصلت للحد اليومي المجاني للمحادثة. جرّب غداً، أو استخدم الأدوات المحلية."
+            : "أرسلت طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
+      },
+      { status: 429, headers: { "Retry-After": String(verdict.retryAfterSeconds) } },
+    );
+  }
+
+  // 3. Input is re-validated here: the client is never trusted.
   let payload: unknown;
   try {
     payload = await request.json();
@@ -46,26 +66,35 @@ export async function POST(request: NextRequest) {
   }
 
   const rawMessages = (payload as { messages?: IncomingMessage[] } | null)?.messages;
-  if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+  if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > AI_MAX_TURNS * 2) {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
 
-  const contents = rawMessages
-    .filter(
-      (message) =>
-        (message?.role === "user" || message?.role === "assistant") &&
-        typeof message?.content === "string" &&
-        message.content.trim().length > 0,
-    )
-    .slice(-AI_MAX_TURNS)
-    .map((message) => ({
-      role: message.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(message.content).slice(0, AI_MAX_INPUT_CHARS) }],
-    }));
+  const usable = rawMessages.filter(
+    (message) =>
+      (message?.role === "user" || message?.role === "assistant") &&
+      typeof message?.content === "string" &&
+      message.content.trim().length > 0 &&
+      message.content.length <= AI_MAX_MESSAGE_CHARS,
+  );
 
-  if (contents.length === 0) {
+  const trimmed = usable.slice(-AI_MAX_TURNS);
+  const totalChars = trimmed.reduce((sum, message) => sum + String(message.content).length, 0);
+
+  if (trimmed.length === 0 || totalChars > AI_MAX_TOTAL_CHARS) {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
+
+  // 4. The key lives on the server only.
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    return Response.json({ error: "not_configured" }, { status: 503 });
+  }
+
+  const contents = trimmed.map((message) => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: String(message.content) }],
+  }));
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,
@@ -79,7 +108,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         contents,
         systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
-        generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+        generationConfig: { temperature: 0.7, maxOutputTokens: AI_MAX_OUTPUT_TOKENS },
       }),
       signal: request.signal,
     });
@@ -88,7 +117,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!upstream.ok || !upstream.body) {
-    // The provider's message can contain request details; keep only the status.
+    // Only a mapped code goes back to the client — never the provider's text,
+    // which can echo request details.
     return Response.json({ error: friendlyStatus(upstream.status) }, { status: 502 });
   }
 
@@ -131,7 +161,7 @@ export async function POST(request: NextRequest) {
                   controller.enqueue(encoder.encode("\n\n[blocked]"));
                 }
               } catch {
-                /* a partial or non-JSON keepalive line: ignore it */
+                /* partial or non-JSON keepalive line */
               }
             }
           }

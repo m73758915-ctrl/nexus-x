@@ -9,7 +9,7 @@ import { LiveClock } from "@/components/home/live-clock";
 import { toolCount, sectionCount, languageCount } from "@/lib/site/counts";
 
 export function Hero() {
-  const { t, lang } = useI18n();
+  const { t, lang, formatNumber } = useI18n();
   const reduce = useReducedMotion();
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
 
@@ -75,19 +75,19 @@ export function Hero() {
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-ok" aria-hidden="true" />
               <dd className="text-muted">
-                <span className="tabular font-semibold text-main">{toolCount}</span> {t.home.liveToolsCount}
+                <span className="tabular font-semibold text-main">{formatNumber(toolCount)}</span> {t.home.liveToolsCount(toolCount)}
               </dd>
             </div>
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-accent-2" aria-hidden="true" />
               <dd className="text-muted">
-                <span className="tabular font-semibold text-main">{sectionCount}</span> {t.home.sectionsCount}
+                <span className="tabular font-semibold text-main">{formatNumber(sectionCount)}</span> {t.home.sectionsCount(sectionCount)}
               </dd>
             </div>
             <div className="flex items-center gap-1.5">
               <dt className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
               <dd className="text-muted">
-                <span className="tabular font-semibold text-main">{languageCount}</span> {t.home.languagesCount}
+                <span className="tabular font-semibold text-main">{formatNumber(languageCount)}</span> {t.home.languagesCount(languageCount)}
               </dd>
             </div>
           </motion.dl>
@@ -102,7 +102,7 @@ export function Hero() {
             <LiveClock compact />
             <p className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-[10.5px] text-soft">
               <span className="size-1.5 rounded-full bg-ok" />
-              {lang === "ar" ? `${toolCount} أدوات جاهزة الآن` : `${toolCount} tools ready now`}
+              {formatNumber(toolCount)} {t.home.readyNow(toolCount)}
             </p>
           </motion.div>
         </div>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, CircleStop, KeyRound, Send, Sparkles, Trash2, UserRound } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { CopyButton } from "@/components/ui/copy-button";
+import { ChatMarkdown } from "@/components/ai/chat-markdown";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -299,14 +300,20 @@ export function AiChat() {
                   <div className={cn("min-w-0 max-w-[85%]", isUser && "text-end")}>
                     <div
                       className={cn(
-                        "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
+                        "break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
                         isUser
-                          ? "bg-gradient-to-br from-accent/22 to-accent-2/18 text-main"
+                          ? "whitespace-pre-wrap bg-gradient-to-br from-accent/22 to-accent-2/18 text-main"
                           : "border border-line bg-main/[0.02] text-main",
                       )}
                       dir="auto"
                     >
-                      {message.content || (streaming ? <span className="text-soft">{L.thinking}</span> : "")}
+                      {isUser ? (
+                        message.content
+                      ) : message.content ? (
+                        <ChatMarkdown text={message.content} />
+                      ) : streaming ? (
+                        <span className="text-soft">{L.thinking}</span>
+                      ) : null}
                     </div>
                     {!isUser && message.content ? (
                       <CopyButton value={message.content} className="mt-1 border-0 px-1.5 py-0.5 text-[10px]" />

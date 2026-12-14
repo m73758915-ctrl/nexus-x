@@ -47,7 +47,7 @@ const text = {
     privacyTitle: "ما لا نجمعه عنك",
     privacy: [
       "لا حساب ولا تسجيل دخول، فلا نخزّن اسماً ولا بريداً.",
-      "كل الأدوات تعمل داخل متصفحك: ما تكتبه لا يصل إلى خادم.",
+      "أداتا هذه الصفحة تعملان داخل متصفحك: الرابط وكلمة المرور لا يصلان إلى أي خادم.",
       "لا تتبّع ولا تحليلات ولا إعلانات في هذه النسخة.",
       "مفتاح الذكاء الاصطناعي يبقى على الخادم، ولا يُرسل إلى المتصفح.",
     ],
@@ -91,7 +91,7 @@ const text = {
     privacyTitle: "What we do not collect",
     privacy: [
       "No account and no sign-in, so no name or email is stored.",
-      "Every tool runs in your browser: what you type never reaches a server.",
+      "Both tools on this page run in your browser: the link and the password never reach a server.",
       "No tracking, no analytics, no ads in this build.",
       "The AI key stays on the server and is never sent to the browser.",
     ],

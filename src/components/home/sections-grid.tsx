@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { StatusPill } from "@/components/ui/status-pill";
 import { Reveal } from "@/components/ui/reveal";
 import { platformSections, sectionLabel } from "@/lib/sections";
 import { sectionCount } from "@/lib/site/counts";
@@ -38,9 +37,6 @@ export function SectionsGrid() {
                 <p className="mt-0.5 text-[11px] leading-relaxed text-soft">
                   {lang === "ar" ? section.tagAr : section.tagEn}
                 </p>
-                <div className="mt-auto pt-3">
-                  <StatusPill status={section.status} short />
-                </div>
               </Link>
             </Reveal>
           );

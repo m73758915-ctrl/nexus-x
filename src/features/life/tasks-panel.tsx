@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { newId, type LifeState, type LifeTask } from "@/lib/life/store";
@@ -38,14 +38,18 @@ type Filter = "all" | "open" | "done";
 export function TasksPanel({
   state,
   update,
+  highlightId = null,
 }: {
   state: LifeState;
   update: (updater: (current: LifeState) => LifeState) => void;
+  /** task to mark when the page was reached from a search result */
+  highlightId?: string | null;
 }) {
   const { lang, formatNumber } = useI18n();
   const L = text[lang];
   const [title, setTitle] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const scrolledToHit = useRef(false);
 
   const tasks = state.tasks;
   const openCount = tasks.filter((task) => !task.done).length;
@@ -148,7 +152,20 @@ export function TasksPanel({
           visible.map((task) => (
             <li
               key={task.id}
-              className="group flex items-center gap-2.5 rounded-xl border border-line bg-main/[0.02] px-3 py-2"
+              ref={
+                task.id === highlightId
+                  ? (element) => {
+                      if (element && !scrolledToHit.current) {
+                        scrolledToHit.current = true;
+                        element.scrollIntoView({ block: "center" });
+                      }
+                    }
+                  : undefined
+              }
+              className={cn(
+                "group flex items-center gap-2.5 rounded-xl border bg-main/[0.02] px-3 py-2",
+                task.id === highlightId ? "border-accent/60 ring-1 ring-accent/40" : "border-line",
+              )}
             >
               <button
                 type="button"

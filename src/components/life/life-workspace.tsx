@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckSquare, Info, NotebookPen, Timer } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useLifeState } from "@/lib/life/store";
@@ -29,6 +29,18 @@ export function LifeWorkspace() {
   const L = text[lang];
   const { state, loaded, update } = useLifeState();
   const [tab, setTab] = useState<Tab>("tasks");
+  // A search result links here as /life?find=<id>: open the tab that holds it.
+  const [focusId, setFocusId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFocusId(new URLSearchParams(window.location.search).get("find"));
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || !focusId) return;
+    if (state.notes.some((note) => note.id === focusId)) setTab("notes");
+    else if (state.tasks.some((task) => task.id === focusId)) setTab("tasks");
+  }, [loaded, focusId, state.notes, state.tasks]);
 
   const openTasks = state.tasks.filter((task) => !task.done).length;
   const icons = { tasks: CheckSquare, notes: NotebookPen, focus: Timer };
@@ -77,9 +89,9 @@ export function LifeWorkspace() {
         {!loaded ? (
           <p className="py-10 text-center text-[12px] text-soft">{L.loading}</p>
         ) : tab === "tasks" ? (
-          <TasksPanel state={state} update={update} />
+          <TasksPanel state={state} update={update} highlightId={focusId} />
         ) : tab === "notes" ? (
-          <NotesPanel state={state} update={update} />
+          <NotesPanel state={state} update={update} initialId={focusId} />
         ) : (
           <FocusPanel state={state} update={update} />
         )}

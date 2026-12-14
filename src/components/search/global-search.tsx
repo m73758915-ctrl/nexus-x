@@ -3,79 +3,142 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { CornerDownLeft, Search } from "lucide-react";
+import { CheckSquare, CornerDownLeft, FileText, Layers, NotebookPen, Search, Workflow } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { tools, toolTitle, toolDesc } from "@/lib/tools/registry";
 import { sections, sectionLabel } from "@/lib/sections";
 import { StatusPill } from "@/components/ui/status-pill";
+import { normalizeSearch, readLocalIndex, type LocalHit, type LocalKind } from "@/lib/search/local-index";
 import { cn } from "@/lib/utils/cn";
 
 interface Hit {
-  id: string;
+  key: string;
   href: string;
   title: string;
   sub: string;
-  kind: "tool" | "section";
-  status: "live" | "partial" | "soon";
   icon: React.ComponentType<{ className?: string }>;
+  /** kind chip for items saved in this browser */
+  badge?: string;
+  status?: "live" | "partial" | "soon";
 }
+
+const localIcons: Record<LocalKind, React.ComponentType<{ className?: string }>> = {
+  card: Layers,
+  note: NotebookPen,
+  task: CheckSquare,
+  flow: Workflow,
+  file: FileText,
+};
 
 export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
+  const [local, setLocal] = useState<LocalHit[]>([]);
+  const [localReady, setLocalReady] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const index = useMemo<Hit[]>(() => {
     const toolHits: Hit[] = tools.map((tool) => ({
-      id: `tool-${tool.slug}`,
+      key: `tool-${tool.slug}`,
       href: `/tools/${tool.slug}`,
       title: toolTitle(tool, lang),
       sub: toolDesc(tool, lang),
-      kind: "tool",
-      status: "live",
       icon: tool.icon,
+      status: "live",
     }));
     const sectionHits: Hit[] = sections.map((section) => ({
-      id: `section-${section.key}`,
+      key: `section-${section.key}`,
       href: section.href,
       title: sectionLabel(section, lang),
       sub: lang === "ar" ? section.tagAr : section.tagEn,
-      kind: "section",
-      status: section.status,
       icon: section.icon,
+      status: section.status,
     }));
     return [...toolHits, ...sectionHits];
   }, [lang]);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  // Everything saved in this browser is read when the palette opens, so the
+  // search covers cards, notes, tasks, flows and files as well as the platform.
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLocalReady(false);
+    readLocalIndex()
+      .then((hits) => {
+        if (alive) setLocal(hits);
+      })
+      .catch(() => {
+        if (alive) setLocal([]);
+      })
+      .finally(() => {
+        if (alive) setLocalReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  const localMatched = useMemo(() => {
+    const q = normalizeSearch(query);
+    if (!q) return [];
+    return local.filter((hit) => hit.haystack.includes(q)).slice(0, 5);
+  }, [local, query]);
+
+  const staticMatched = useMemo(() => {
+    const q = normalizeSearch(query);
     if (!q) return index.slice(0, 7);
     const scored = index
       .map((hit) => {
-        const haystack = [
-          hit.title,
-          hit.sub,
-          ...(hit.kind === "tool"
-            ? (tools.find((tool) => `tool-${tool.slug}` === hit.id)?.keywords ?? [])
-            : (() => {
-                const section = sections.find((item) => `section-${item.key}` === hit.id);
-                return section
-                  ? [section.nameAr, section.nameEn, section.tagAr, section.tagEn, ...section.featuresAr, ...section.featuresEn]
-                  : [];
-              })()),
-        ]
-          .join(" ")
-          .toLowerCase();
+        const haystack = normalizeSearch(
+          [
+            hit.title,
+            hit.sub,
+            ...(hit.key.startsWith("tool-")
+              ? (tools.find((tool) => `tool-${tool.slug}` === hit.key)?.keywords ?? [])
+              : (() => {
+                  const section = sections.find((item) => `section-${item.key}` === hit.key);
+                  return section
+                    ? [
+                        section.nameAr,
+                        section.nameEn,
+                        section.tagAr,
+                        section.tagEn,
+                        ...section.featuresAr,
+                        ...section.featuresEn,
+                      ]
+                    : [];
+                })()),
+          ].join(" "),
+        );
         if (!haystack.includes(q)) return null;
-        const startsWith = hit.title.toLowerCase().startsWith(q);
-        return { hit, score: (startsWith ? 2 : 1) + (hit.kind === "tool" ? 0.5 : 0) };
+        const startsWith = normalizeSearch(hit.title).startsWith(q);
+        return { hit, score: (startsWith ? 2 : 1) + (hit.key.startsWith("tool-") ? 0.5 : 0) };
       })
       .filter((entry): entry is { hit: Hit; score: number } => entry !== null)
       .sort((a, b) => b.score - a.score);
-    return scored.slice(0, 8).map((entry) => entry.hit);
+    return scored.slice(0, query.trim() ? 6 : 7).map((entry) => entry.hit);
   }, [index, query]);
+
+  const results = useMemo<Hit[]>(() => {
+    const localRows = localMatched.map((hit) => ({
+      key: hit.key,
+      href: hit.href,
+      title: hit.title,
+      sub:
+        hit.kind === "task"
+          ? hit.done
+            ? t.search.taskDone
+            : t.search.taskOpen
+          : hit.kind === "flow"
+            ? `${hit.detail} ${t.search.steps}`
+            : hit.detail,
+      icon: localIcons[hit.kind],
+      badge: t.search.kinds[hit.kind],
+    }));
+    return [...localRows, ...staticMatched];
+  }, [localMatched, staticMatched, t]);
 
   useEffect(() => {
     setCursor(0);
@@ -114,6 +177,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
     return () => window.removeEventListener("keydown", onKey);
   }, [open, results, cursor, router, onClose]);
 
+  const typed = query.trim().length > 0;
+
   return (
     <AnimatePresence>
       {open ? (
@@ -146,6 +211,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t.search.placeholder}
+                dir="auto"
                 className="h-14 w-full bg-transparent text-sm text-main outline-none placeholder:text-soft"
                 aria-label={t.search.title}
               />
@@ -156,14 +222,16 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
             <div className="max-h-[52vh] overflow-y-auto p-2">
               {results.length === 0 ? (
-                <p className="px-3 py-8 text-center text-sm text-muted">{t.search.empty}</p>
+                <p className="px-3 py-8 text-center text-sm text-muted">
+                  {typed && !localReady ? t.search.scanning : t.search.empty}
+                </p>
               ) : (
                 results.map((hit, position) => {
                   const Icon = hit.icon;
                   const active = position === cursor;
                   return (
                     <button
-                      key={hit.id}
+                      key={hit.key}
                       type="button"
                       onMouseEnter={() => setCursor(position)}
                       onClick={() => {
@@ -184,14 +252,23 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                         <Icon className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-main">{hit.title}</span>
-                        <span className="block truncate text-xs text-soft">{hit.sub}</span>
+                        <span className="block truncate text-sm font-medium text-main" dir="auto">
+                          {hit.title}
+                        </span>
+                        {hit.sub ? (
+                          <span className="block truncate text-xs text-soft" dir="auto">
+                            {hit.sub}
+                          </span>
+                        ) : null}
                       </span>
-                      {active ? (
-                        <CornerDownLeft className="size-3.5 shrink-0 text-soft" />
-                      ) : (
-                        <StatusPill status={hit.status} short className="shrink-0" />
+                      {hit.badge ? (
+                        <span className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[10px] text-soft">
+                          {hit.badge}
+                        </span>
+                      ) : active ? null : (
+                        <StatusPill status={hit.status ?? "live"} short className="shrink-0" />
                       )}
+                      {active ? <CornerDownLeft className="size-3.5 shrink-0 text-soft" /> : null}
                     </button>
                   );
                 })

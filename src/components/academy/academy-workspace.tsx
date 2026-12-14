@@ -172,14 +172,26 @@ export function AcademyWorkspace() {
   );
 
   useEffect(() => {
+    let stored: Flashcard[] | null = null;
     try {
       const raw = window.localStorage.getItem(ACADEMY_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Flashcard[];
-        if (Array.isArray(parsed)) setCards(parsed);
+        if (Array.isArray(parsed)) stored = parsed;
       }
     } catch {
       /* ignore corrupt storage */
+    }
+    if (stored) setCards(stored);
+
+    // A search result links here as /academy?find=<card id>: open that card.
+    const find = new URLSearchParams(window.location.search).get("find");
+    if (find && stored) {
+      const at = stored.findIndex((card) => card.id === find);
+      if (at >= 0) {
+        setIndex(at);
+        setTab("study");
+      }
     }
     setLoaded(true);
   }, []);

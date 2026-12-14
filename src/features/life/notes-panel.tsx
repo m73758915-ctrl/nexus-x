@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FileText, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { newId, type LifeNote, type LifeState } from "@/lib/life/store";
@@ -32,14 +32,21 @@ const text = {
 export function NotesPanel({
   state,
   update,
+  initialId = null,
 }: {
   state: LifeState;
   update: (updater: (current: LifeState) => LifeState) => void;
+  /** note to open when the page was reached from a search result */
+  initialId?: string | null;
 }) {
   const { lang } = useI18n();
   const L = text[lang];
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId);
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (initialId) setSelectedId(initialId);
+  }, [initialId]);
 
   const notes = useMemo(() => {
     const sorted = [...state.notes].sort((a, b) => b.updatedAt - a.updatedAt);

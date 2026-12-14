@@ -91,6 +91,14 @@ export function VaultWorkspace() {
   const [sort, setSort] = useState<Sort>("newest");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A search result links here as /vault?find=<file id>: mark that file.
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const scrolledToHit = useRef(false);
+
+  useEffect(() => {
+    const find = new URLSearchParams(window.location.search).get("find");
+    if (find) setHighlight(find);
+  }, []);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -248,7 +256,20 @@ export function VaultWorkspace() {
               return (
                 <li
                   key={file.id}
-                  className="group flex items-center gap-2.5 rounded-xl border border-line bg-main/[0.02] px-3 py-2"
+                  ref={
+                    file.id === highlight
+                      ? (element) => {
+                          if (element && !scrolledToHit.current) {
+                            scrolledToHit.current = true;
+                            element.scrollIntoView({ block: "center" });
+                          }
+                        }
+                      : undefined
+                  }
+                  className={cn(
+                    "group flex items-center gap-2.5 rounded-xl border bg-main/[0.02] px-3 py-2",
+                    file.id === highlight ? "border-accent/60 ring-1 ring-accent/40" : "border-line",
+                  )}
                 >
                   {kind === "image" ? (
                     // eslint-disable-next-line @next/next/no-img-element

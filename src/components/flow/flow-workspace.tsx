@@ -86,14 +86,23 @@ export function FlowWorkspace() {
   const [nextOp, setNextOp] = useState<StepOp>("collapse");
 
   useEffect(() => {
+    let stored: SavedFlow[] | null = null;
     try {
       const raw = window.localStorage.getItem(FLOW_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as SavedFlow[];
-        if (Array.isArray(parsed)) setSaved(parsed);
+        if (Array.isArray(parsed)) stored = parsed;
       }
     } catch {
       /* ignore */
+    }
+    if (stored) setSaved(stored);
+
+    // A search result links here as /flow?find=<flow id>: load that flow's steps.
+    const find = new URLSearchParams(window.location.search).get("find");
+    if (find && stored) {
+      const flow = stored.find((item) => item.id === find);
+      if (flow && flow.steps.length > 0) setSteps(flow.steps);
     }
   }, []);
 

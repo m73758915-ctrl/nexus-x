@@ -15,7 +15,7 @@ export const AI_PROVIDER = "gemini" as const;
 export const AI_ENV_VAR = "GEMINI_API_KEY";
 
 /** Optional override, so a model change never needs a code change. */
-export const AI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+export const AI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
 /** Input limits: enforced again in the route, never trusted from the client. */
 export const AI_MAX_TURNS = 16;

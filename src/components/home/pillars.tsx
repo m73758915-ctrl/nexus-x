@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { StatusPill } from "@/components/ui/status-pill";
 import { Reveal } from "@/components/ui/reveal";
 import { pillars, sectionLabel } from "@/lib/sections";
 import { pillarCount } from "@/lib/site/counts";
@@ -31,7 +30,6 @@ export function Pillars() {
                   >
                     <Icon className="size-[18px]" />
                   </span>
-                  <StatusPill status={pillar.status} short />
                 </div>
                 <p className="mt-3 text-sm font-semibold text-main">{sectionLabel(pillar, lang)}</p>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-soft">

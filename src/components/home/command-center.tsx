@@ -439,7 +439,7 @@ export function CommandCenter() {
                         <span className="tabular mt-1 text-lg font-semibold leading-none text-main">
                           {tile.value}
                         </span>
-                        <span className="nx-xs mt-1 truncate text-soft">{tile.note}</span>
+                        <span className="nx-xs mt-1 text-soft">{tile.note}</span>
                       </Link>
                     </li>
                   );

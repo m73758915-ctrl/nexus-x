@@ -83,6 +83,52 @@ body {
   overflow-x: hidden;
 }
 
+
+/* ---- owner watermark: MS12Broo -------------------------------------------
+   One fixed layer, repeated diagonal signature, drawn as a mask so it takes
+   the theme's own text colour and never sits on top of content. */
+.nx-watermark {
+  position: fixed;
+  inset: -30%;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  transform: rotate(-30deg);
+  background-color: var(--nx-text);
+  opacity: 0.042;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 240px 120px;
+  mask-size: 240px 120px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+.dark .nx-watermark {
+  opacity: 0.045;
+}
+
+:root:not(.dark) .nx-watermark {
+  opacity: 0.038;
+}
+
+@media (max-width: 640px) {
+  .nx-watermark {
+    opacity: 0.035;
+    -webkit-mask-size: 180px 90px;
+    mask-size: 180px 90px;
+  }
+  .dark .nx-watermark {
+    opacity: 0.04;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .nx-watermark {
+    display: none;
+  }
+}
+
 /* one ambient glow behind everything */
 .nx-aurora::before {
   content: "";

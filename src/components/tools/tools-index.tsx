@@ -21,7 +21,7 @@ export function ToolsIndex() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-ok/30 bg-ok/10 px-2.5 py-1 text-[11px] font-medium text-ok">
             <span className="size-1.5 rounded-full bg-ok" />
-            <span className="tabular">{formatNumber(tools.length)}</span> {t.toolsPage.count}
+            <span className="tabular">{formatNumber(tools.length)}</span> {t.toolsPage.count(tools.length)}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11px] text-muted">
             <ShieldCheck className="size-3.5 text-accent" />

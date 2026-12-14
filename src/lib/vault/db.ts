@@ -105,3 +105,45 @@ export function fileKind(type: string, name: string): "image" | "pdf" | "text" |
   if (type.startsWith("video/")) return "video";
   return "other";
 }
+
+export interface RestoreEntry {
+  name: string;
+  type: string;
+  size: number;
+  addedAt: number;
+  favorite: boolean;
+  blob: Blob;
+}
+
+/**
+ * Puts a backup's files back. Each one keeps its name, type, size, date and
+ * favourite flag, so the kind filters and the favourites view show it in the
+ * same place it was before. A file already present (same name, size and date)
+ * is skipped, so restoring the same backup twice does not double the library.
+ */
+export async function restoreFiles(entries: RestoreEntry[]): Promise<{ added: number; skipped: number }> {
+  const existing = await listFiles();
+  const seen = new Set(existing.map((file) => `${file.name}|${file.size}|${file.addedAt}`));
+  const fresh = entries.filter((entry) => !seen.has(`${entry.name}|${entry.size}|${entry.addedAt}`));
+  if (fresh.length === 0) return { added: 0, skipped: entries.length };
+
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(STORE, "readwrite");
+    const store = transaction.objectStore(STORE);
+    fresh.forEach((entry, index) =>
+      store.put({
+        id: `r${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+        name: entry.name,
+        type: entry.type,
+        size: entry.size,
+        addedAt: entry.addedAt,
+        favorite: entry.favorite,
+        blob: entry.blob,
+      }),
+    );
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("restore-failed"));
+  });
+  return { added: fresh.length, skipped: entries.length - fresh.length };
+}

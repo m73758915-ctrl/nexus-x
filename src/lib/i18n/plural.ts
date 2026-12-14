@@ -56,4 +56,7 @@ export const counted = {
   hours: { one: "ساعة", two: "ساعتان", few: "ساعات", many: "ساعة" },
   minutes: { one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" },
   seconds: { one: "ثانية", two: "ثانيتان", few: "ثوان", many: "ثانية" },
+  tasks: { one: "مهمة", two: "مهمتان", few: "مهام", many: "مهمة" },
+  files: { one: "ملف", two: "ملفان", few: "ملفات", many: "ملفاً" },
+  questions: { one: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالاً" },
 } satisfies Record<string, CountedForms>;

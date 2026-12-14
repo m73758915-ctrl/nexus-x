@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { noticeStorageFailed } from "@/lib/ui/notice";
 import { FirstRunCard } from "@/components/ui/controls";
 import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { ToolShell } from "@/components/ui/tool-shell";
@@ -153,7 +154,8 @@ export function StudyTimetableTool() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
     } catch {
-      /* storage blocked: keep working in memory */
+      /* storage blocked: keep working in memory, but say so once */
+      noticeStorageFailed();
     }
   }, [loaded, sessions]);
 

@@ -7,11 +7,13 @@ import { ACADEMY_STORAGE_KEY, parseCards, type Flashcard } from "@/lib/academy/f
 import { awardXp } from "@/lib/xp/store";
 import { ShareDialog } from "@/components/share/share-dialog";
 import type { SharePayload } from "@/lib/share/link";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    tabs: { build: "إنشاء البطاقات", study: "مراجعة" },
+    tabs: { build: "إنشاء البطاقات", study: "مراجعة", assist: "أسئلة وملخص" },
     buildTitle: "الصق مادة المذاكرة",
     buildSub: "كل سطر بطاقة: المصطلح — التعريف. الفاصل شرطة أو Tab أو = أو نقطتان.",
     placeholder: "مثال:\nالتفاضل — دراسة معدل التغيّر\nالنهايات — القيمة التي يقترب منها التابع",
@@ -42,6 +44,24 @@ const text = {
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
     appended: "أُضيف النص إلى ما في الصندوق.",
+    assistTitle: "أسئلة وملخص من نفس المادة",
+    assistSub: "يقرأ النص الذي في الصندوق ويكتب ملخصاً قصيراً وأسئلة مراجعة من المادة نفسها.",
+    assistPrivacy:
+      "نص المادة في الصندوق يُرسل إلى Gemini من Google عبر خادم الموقع لتوليد الأسئلة والملخص. لا يُخزَّن النص ولا النتيجة.",
+    assistRun: "أنشئ الأسئلة والملخص",
+    assistRunning: "جارٍ التوليد… قد يأخذ نصف دقيقة.",
+    assistEmpty: "الصق مادة في تبويب «إنشاء البطاقات» أولاً، أو ارفع صورة أو PDF هناك. هذا التبويب يقرأ نفس النص.",
+    assistSummary: "الملخص",
+    assistQuestions: "أسئلة المراجعة",
+    assistAddCards: "أضف الأسئلة كبطاقات",
+    assistShow: "أظهر الجواب",
+    assistHide: "أخفِ الجواب",
+    assistFailed: "تعذّر توليد الأسئلة الآن. المادة باقية كما هي، وإنشاء البطاقات من النص يعمل بدون اتصال.",
+    assistOffline: "لا اتصال الآن. توليد الأسئلة يحتاج اتصالاً، وإنشاء البطاقات من النص يعمل بدون اتصال.",
+    noticeCreated: (cards: string) => `أُنشئت ${cards} وحُفظت في متصفحك.`,
+    noticeReset: "أُعيد تقدّم المجموعة إلى البداية.",
+    noticeCleared: "حُذفت كل البطاقات والمادة من هذا المتصفح.",
+    noticeQuestions: (questions: string) => `أُضيفت ${questions} كأسئلة مراجعة.`,
     errors: {
       too_large: "الملف أكبر من 6 ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
       unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
@@ -57,7 +77,7 @@ const text = {
     } as Record<string, string>,
   },
   en: {
-    tabs: { build: "Build cards", study: "Study" },
+    tabs: { build: "Build cards", study: "Study", assist: "Questions & summary" },
     buildTitle: "Paste your study material",
     buildSub: "One card per line: term — definition. Separated by a dash, tab, = or colon.",
     placeholder: "Example:\nDerivative — the rate of change\nLimit — the value a function approaches",
@@ -88,6 +108,24 @@ const text = {
     pagesRead: "Pages read",
     onePage: "One page read",
     appended: "The text was added to what was already in the box.",
+    assistTitle: "Questions and a summary from the same material",
+    assistSub: "Reads the text in the box and writes a short summary and review questions from that material.",
+    assistPrivacy:
+      "The material in the box is sent to Google's Gemini through this site's server to generate the questions and summary. Neither the text nor the result is stored.",
+    assistRun: "Generate questions and summary",
+    assistRunning: "Generating… this can take half a minute.",
+    assistEmpty: "Paste material in the “Build cards” tab first, or upload an image or PDF there. This tab reads the same text.",
+    assistSummary: "Summary",
+    assistQuestions: "Review questions",
+    assistAddCards: "Add the questions as cards",
+    assistShow: "Show answer",
+    assistHide: "Hide answer",
+    assistFailed: "The questions could not be generated right now. Your material is untouched, and building cards from the text works offline.",
+    assistOffline: "No connection right now. Generating questions needs one; building cards from the text works offline.",
+    noticeCreated: (cards: string) => `Created ${cards}, saved in your browser.`,
+    noticeReset: "Deck progress reset to the first card.",
+    noticeCleared: "All cards and the material were deleted from this browser.",
+    noticeQuestions: (questions: string) => `Added ${questions} as review cards.`,
     errors: {
       too_large: "That file is over 6 MB. Trim it or upload a single page.",
       unsupported_type: "Unsupported type. Use an image (JPG, PNG, WEBP) or a PDF.",
@@ -104,7 +142,7 @@ const text = {
   },
 };
 
-type Tab = "build" | "study";
+type Tab = "build" | "study" | "assist";
 
 export function AcademyWorkspace() {
   const { lang, formatNumber } = useI18n();
@@ -121,6 +159,10 @@ export function AcademyWorkspace() {
   const [extractNote, setExtractNote] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [assist, setAssist] = useState<{ summary: string; questions: { q: string; a: string }[] } | null>(null);
+  const [assistBusy, setAssistBusy] = useState(false);
+  const [assistError, setAssistError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<number[]>([]);
 
   const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"];
   const MAX_BYTES = 6 * 1024 * 1024;
@@ -215,7 +257,8 @@ export function AcademyWorkspace() {
     try {
       window.localStorage.setItem(ACADEMY_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      /* storage blocked: keep working in memory */
+      /* storage blocked: keep working in memory, but say so */
+      noticeStorageFailed();
     }
   }, []);
 
@@ -223,12 +266,83 @@ export function AcademyWorkspace() {
   const current = cards[index] ?? null;
   const known = cards.filter((card) => card.known).length;
 
+  const cardsPhrase = (count: number) =>
+    lang === "ar"
+      ? `${formatNumber(count)} ${arCount(count, counted.cards)}`
+      : `${formatNumber(count)} ${enCount(count, "card", "cards")}`;
+
+  const questionsPhrase = (count: number) =>
+    lang === "ar"
+      ? `${formatNumber(count)} ${arCount(count, counted.questions)}`
+      : `${formatNumber(count)} ${enCount(count, "question", "questions")}`;
+
+  /** Asks for a summary and review questions built only from the text in the box. */
+  const runAssist = async () => {
+    const material = source.trim();
+    if (material.length < 40) {
+      setAssistError(L.assistEmpty);
+      return;
+    }
+    setAssistBusy(true);
+    setAssistError(null);
+    try {
+      const response = await fetch("/api/ai/study", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: material, lang }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        summary?: string;
+        questions?: { q?: string; a?: string }[];
+        error?: string;
+      };
+      const questions = Array.isArray(payload.questions)
+        ? payload.questions
+            .map((row) => ({ q: String(row?.q ?? "").trim(), a: String(row?.a ?? "").trim() }))
+            .filter((row) => row.q.length > 0)
+        : [];
+      if (!response.ok || (!payload.summary && questions.length === 0)) {
+        // Only the two codes with a wording of their own are reused here: the
+        // extraction messages talk about uploading a file, which is the other tab.
+        const code = payload.error ?? "";
+        setAssistError(
+          code === "rate_limited" ? L.errors.rate_limited : code === "forbidden" ? L.errors.forbidden : L.assistFailed,
+        );
+        return;
+      }
+      setAssist({ summary: String(payload.summary ?? "").trim(), questions });
+      setRevealed([]);
+    } catch {
+      setAssistError(L.assistOffline);
+    } finally {
+      setAssistBusy(false);
+    }
+  };
+
+  /** The generated questions join the deck; the card flow itself is untouched. */
+  const addQuestionsAsCards = () => {
+    if (!assist || assist.questions.length === 0) return;
+    const stamp = Date.now().toString(36);
+    const added = assist.questions.map((row, position) => ({
+      id: `q${stamp}-${position}`,
+      front: row.q.slice(0, 300),
+      back: row.a.slice(0, 600),
+      known: false,
+    }));
+    persist([...cards, ...added]);
+    setIndex(cards.length);
+    setFlipped(false);
+    setTab("study");
+    notice(L.noticeQuestions(questionsPhrase(added.length)));
+  };
+
   const generate = () => {
     if (parsed.cards.length === 0) return;
     persist(parsed.cards);
     setIndex(0);
     setFlipped(false);
     setTab("study");
+    notice(L.noticeCreated(cardsPhrase(parsed.cards.length)));
   };
 
   const mark = (value: boolean) => {
@@ -243,7 +357,7 @@ export function AcademyWorkspace() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="inline-flex gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
-          {(["build", "study"] as Tab[]).map((value) => (
+          {(["build", "study", "assist"] as Tab[]).map((value) => (
             <button
               key={value}
               type="button"
@@ -371,7 +485,7 @@ export function AcademyWorkspace() {
               </button>
             </div>
           </div>
-        ) : (
+        ) : tab === "study" ? (
           <div>
             {!loaded ? null : cards.length === 0 ? (
               <p className="py-10 text-center text-[12px] text-soft">{L.studyEmpty}</p>
@@ -405,6 +519,7 @@ export function AcademyWorkspace() {
                       persist(cards.map((card) => ({ ...card, known: false })));
                       setIndex(0);
                       setFlipped(false);
+                      notice(L.noticeReset);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
                   >
@@ -417,6 +532,7 @@ export function AcademyWorkspace() {
                       persist([]);
                       setSource("");
                       setIndex(0);
+                      notice(L.noticeCleared);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-danger"
                   >
@@ -495,6 +611,100 @@ export function AcademyWorkspace() {
                 </div>
               </>
             )}
+          </div>
+        ) : (
+          <div>
+            <p className="text-[13px] font-semibold text-main">{L.assistTitle}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-soft">{L.assistSub}</p>
+
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
+              <Info className="mt-0.5 size-3 shrink-0 text-accent" />
+              {L.assistPrivacy}
+            </p>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void runAssist()}
+                disabled={assistBusy || source.trim().length < 40}
+                className="inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-[12px] font-semibold transition disabled:opacity-40"
+              >
+                {assistBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+                {assistBusy ? L.assistRunning : L.assistRun}
+              </button>
+              {assist && assist.questions.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={addQuestionsAsCards}
+                  className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[11.5px] text-muted transition hover:border-line-strong hover:text-main"
+                >
+                  <Plus className="size-3.5" />
+                  {L.assistAddCards}
+                </button>
+              ) : null}
+            </div>
+
+            {assistError ? (
+              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-danger">
+                {assistError}
+              </p>
+            ) : null}
+
+            {assist ? (
+              <div className="mt-3 flex flex-col gap-2">
+                {assist.summary ? (
+                  <div className="rounded-xl border border-line bg-main/[0.02] px-3 py-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">{L.assistSummary}</p>
+                    <p className="mt-1.5 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-main" dir="auto">
+                      {assist.summary}
+                    </p>
+                  </div>
+                ) : null}
+                {assist.questions.length > 0 ? (
+                  <>
+                    <p className="tabular text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">
+                      {L.assistQuestions} · {formatNumber(assist.questions.length)}
+                    </p>
+                    <ol className="flex flex-col gap-1.5">
+                      {assist.questions.map((item, position) => {
+                        const open = revealed.includes(position);
+                        return (
+                          <li key={`${position}-${item.q.slice(0, 12)}`} className="rounded-xl border border-line bg-main/[0.02] px-3 py-2">
+                            <p className="text-[12.5px] leading-relaxed text-main" dir="auto">
+                              {item.q}
+                            </p>
+                            {open && item.a ? (
+                              <p className="mt-1.5 border-t border-line pt-1.5 text-[12px] leading-relaxed text-muted" dir="auto">
+                                {item.a}
+                              </p>
+                            ) : null}
+                            {item.a ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealed((current) =>
+                                    current.includes(position)
+                                      ? current.filter((value) => value !== position)
+                                      : [...current, position],
+                                  )
+                                }
+                                className="mt-1.5 rounded-lg border border-line px-2 py-0.5 text-[10.5px] text-soft transition hover:border-line-strong hover:text-main"
+                              >
+                                {open ? L.assistHide : L.assistShow}
+                              </button>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </>
+                ) : null}
+              </div>
+            ) : source.trim().length < 40 ? (
+              <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-6 text-center text-[12px] text-soft">
+                {L.assistEmpty}
+              </p>
+            ) : null}
           </div>
         )}
       </div>

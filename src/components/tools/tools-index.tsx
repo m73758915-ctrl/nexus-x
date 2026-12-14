@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { recordToolOpen } from "@/lib/tools/usage";
 import { Reveal } from "@/components/ui/reveal";
 import { tools, groupLabels, toolTitle, toolDesc, type ToolGroup } from "@/lib/tools/registry";
 
@@ -50,6 +51,7 @@ export function ToolsIndex() {
                     <Reveal key={tool.slug} delay={Math.min(index * 2, 12)}>
                       <Link
                         href={`/tools/${tool.slug}`}
+                        onClick={() => recordToolOpen(tool.slug)}
                         className="group flex h-full flex-col rounded-xl border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-main/[0.03]"
                       >
                         <div className="flex items-start justify-between">

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { noticeStorageFailed } from "@/lib/ui/notice";
 import { ToolShell } from "@/components/ui/tool-shell";
 import { formatGradePoint } from "@/lib/tools/gpa";
 import { cn } from "@/lib/utils/cn";
@@ -153,7 +154,8 @@ export function GpaTool() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ preset, scale, courses }));
     } catch {
-      /* storage blocked: keep working in memory */
+      /* storage blocked: keep working in memory, but say so once */
+      noticeStorageFailed();
     }
   }, [loaded, preset, scale, courses]);
 

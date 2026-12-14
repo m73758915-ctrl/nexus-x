@@ -13,15 +13,18 @@ import {
   Upload,
 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import {
   addFiles,
   deleteFile,
   fileKind,
   formatBytes,
   listFiles,
+  restoreFiles,
   toggleFavorite,
   type VaultFile,
 } from "@/lib/vault/db";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -47,7 +50,19 @@ const text = {
     export: "تصدير نسخة احتياطية",
     exporting: "جارٍ التصدير…",
     exportNote: "نزّل ملفاً واحداً (JSON) فيه كل ملفات المكتبة، واحفظه خارج المتصفح.",
+    noticeAdded: (count: string) => `أُضيف ${count} إلى المكتبة.`,
+    noticeRemoved: "حُذف الملف من المكتبة.",
+    noticeFavoriteOn: "أُضيف الملف إلى المفضلة.",
+    noticeFavoriteOff: "أُزيل الملف من المفضلة.",
+    noticeDownloaded: "بدأ تنزيل الملف.",
+    noticeExported: (count: string) => `نُزّل ملف النسخة الاحتياطية وفيه ${count}.`,
+    noticeRestored: (added: string, skipped: string) => `استُعيدت النسخة: ${added}، وتُخطّي ${skipped} موجودة مسبقاً.`,
     exported: "تم تنزيل النسخة: ملف",
+    restore: "استعادة من نسخة",
+    restoring: "جارٍ الاستعادة…",
+    restored: (added: string, skipped: string) =>
+      skipped === "0" ? `تمت استعادة ${added} ملفاً` : `تمت استعادة ${added} ملفاً، وتخطّي ${skipped} موجودة مسبقاً`,
+    restoreBad: "هذا ليس ملف نسخة صالحاً من NEXUS X.",
   },
   en: {
     drop: "Drop files here or click to choose",
@@ -71,7 +86,20 @@ const text = {
     export: "Export a backup",
     exporting: "Exporting…",
     exportNote: "Downloads one JSON file holding every file in the library. Keep it outside the browser.",
+    noticeAdded: (count: string) => `Added ${count} to the library.`,
+    noticeRemoved: "File deleted from the library.",
+    noticeFavoriteOn: "File added to favourites.",
+    noticeFavoriteOff: "File removed from favourites.",
+    noticeDownloaded: "The download started.",
+    noticeExported: (count: string) => `Backup downloaded, holding ${count}.`,
+    noticeRestored: (added: string, skipped: string) =>
+      `Backup restored: ${added}, skipped ${skipped} already there.`,
     exported: "Backup downloaded, files:",
+    restore: "Restore a backup",
+    restoring: "Restoring…",
+    restored: (added: string, skipped: string) =>
+      skipped === "0" ? `Restored ${added} files` : `Restored ${added} files, skipped ${skipped} already there`,
+    restoreBad: "That is not a valid NEXUS X backup file.",
   },
 };
 
@@ -81,6 +109,13 @@ type Sort = "newest" | "size" | "name";
 const MAX_BYTES = 50 * 1024 * 1024;
 
 /** Reads a stored blob back as base64 so one JSON file can carry the bytes. */
+function base64ToBlob(data: string, type: string): Blob {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return new Blob([bytes], { type: type || "application/octet-stream" });
+}
+
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -124,6 +159,8 @@ export function VaultWorkspace() {
     if (find) setHighlight(find);
   }, []);
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLInputElement>(null);
+  const [restoring, setRestoring] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -153,6 +190,7 @@ export function VaultWorkspace() {
     try {
       await addFiles(chosen);
       await refresh();
+      notice(L.noticeAdded(filesPhrase(chosen.length)));
     } catch {
       setError(L.failed);
     } finally {
@@ -178,6 +216,11 @@ export function VaultWorkspace() {
   }, [files, query, filter, sort]);
 
   const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+
+  const filesPhrase = (count: number) =>
+    lang === "ar"
+      ? `${formatNumber(count)} ${arCount(count, counted.files)}`
+      : `${formatNumber(count)} ${enCount(count, "file", "files")}`;
 
   /** One file holding every stored file, so the library survives a cleared browser. */
   const exportBackup = async () => {
@@ -216,10 +259,50 @@ export function VaultWorkspace() {
       document.body.removeChild(anchor);
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       setExportNote(`${L.exported} ${formatNumber(stored.length)}`);
+      notice(L.noticeExported(filesPhrase(stored.length)));
     } catch {
       setError(L.failed);
     } finally {
       setExporting(false);
+    }
+  };
+
+  /** Puts a backup file back: names, kinds, dates and favourites included. */
+  const restoreBackup = async (incoming: File | undefined) => {
+    if (!incoming) return;
+    setError(null);
+    setExportNote(null);
+    setRestoring(true);
+    try {
+      const parsed = JSON.parse(await incoming.text()) as {
+        kind?: string;
+        files?: { name?: string; type?: string; size?: number; addedAt?: number; favorite?: boolean; data?: string }[];
+      };
+      if (parsed.kind !== "library-backup" || !Array.isArray(parsed.files)) {
+        setError(L.restoreBad);
+        notice(L.restoreBad, "error");
+        return;
+      }
+      const entries = parsed.files
+        .filter((row) => row && typeof row.name === "string" && typeof row.data === "string")
+        .map((row) => ({
+          name: row.name as string,
+          type: typeof row.type === "string" ? row.type : "application/octet-stream",
+          size: typeof row.size === "number" ? row.size : 0,
+          addedAt: typeof row.addedAt === "number" ? row.addedAt : Date.now(),
+          favorite: row.favorite === true,
+          blob: base64ToBlob(row.data as string, typeof row.type === "string" ? row.type : ""),
+        }));
+      const result = await restoreFiles(entries);
+      await refresh();
+      setExportNote(L.restored(formatNumber(result.added), formatNumber(result.skipped)));
+      notice(L.noticeRestored(filesPhrase(result.added), filesPhrase(result.skipped)));
+    } catch {
+      setError(L.restoreBad);
+      notice(L.restoreBad, "error");
+    } finally {
+      setRestoring(false);
+      if (restoreRef.current) restoreRef.current.value = "";
     }
   };
 
@@ -232,6 +315,7 @@ export function VaultWorkspace() {
     anchor.click();
     document.body.removeChild(anchor);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
+    notice(L.noticeDownloaded);
   };
 
   return (
@@ -316,6 +400,22 @@ export function VaultWorkspace() {
           <Download className="size-3.5" />
           {exporting ? L.exporting : L.export}
         </button>
+        <button
+          type="button"
+          onClick={() => restoreRef.current?.click()}
+          disabled={restoring}
+          className="nx-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-semibold disabled:opacity-40"
+        >
+          <Upload className="size-3.5" />
+          {restoring ? L.restoring : L.restore}
+        </button>
+        <input
+          ref={restoreRef}
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          onChange={(event) => void restoreBackup(event.target.files?.[0])}
+        />
         <span className="tabular text-[11px] text-soft">
           {formatNumber(files.length)} {L.count} · {L.total} {formatBytes(totalSize)}
         </span>
@@ -380,8 +480,10 @@ export function VaultWorkspace() {
                   <button
                     type="button"
                     onClick={async () => {
+                      const wasFavorite = file.favorite;
                       await toggleFavorite(file);
                       await refresh();
+                      notice(wasFavorite ? L.noticeFavoriteOff : L.noticeFavoriteOn);
                     }}
                     aria-label={L.favorite}
                     aria-pressed={file.favorite}
@@ -405,6 +507,7 @@ export function VaultWorkspace() {
                     onClick={async () => {
                       await deleteFile(file.id);
                       await refresh();
+                      notice(L.noticeRemoved);
                     }}
                     aria-label={L.remove}
                     className="shrink-0 rounded-md p-1.5 text-soft transition hover:text-danger"

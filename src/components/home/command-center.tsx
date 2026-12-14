@@ -22,6 +22,8 @@ import { useOverview } from "@/lib/dashboard/overview";
 import { awardXp } from "@/lib/xp/store";
 import { formatBytes } from "@/lib/vault/db";
 import { formatGradePoint, splitMinutes } from "@/lib/tools/gpa";
+import { readUsage, type ToolUsage } from "@/lib/tools/usage";
+import { tools, toolTitle } from "@/lib/tools/registry";
 import { arCount, counted } from "@/lib/i18n/plural";
 import { dashboardCopy } from "@/lib/i18n/dashboard";
 import { cn } from "@/lib/utils/cn";
@@ -126,6 +128,11 @@ export function CommandCenter() {
   const { update } = useLifeState();
   const [now, setNow] = useState<Date | null>(null);
   const [draft, setDraft] = useState("");
+  const [usage, setUsage] = useState<ToolUsage[]>([]);
+
+  useEffect(() => {
+    setUsage(readUsage().slice(0, 4));
+  }, []);
 
   useEffect(() => {
     setNow(new Date());
@@ -449,6 +456,30 @@ export function CommandCenter() {
 
         </div>
       </div>
+
+      {usage.length > 0 ? (
+        <section className="mt-4">
+          <p className="nx-label">{L.mostUsed}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {usage.map((row) => {
+              const tool = tools.find((item) => item.slug === row.slug);
+              if (!tool) return null;
+              const Icon = tool.icon;
+              return (
+                <Link
+                  key={row.slug}
+                  href={`/tools/${row.slug}`}
+                  className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] text-main transition-colors hover:border-line-strong"
+                >
+                  <Icon className="size-3.5 text-accent" strokeWidth={1.75} />
+                  <span>{toolTitle(tool, lang)}</span>
+                  <span className="tabular text-[10.5px] text-soft">{L.mostUsedTimes(formatNumber(row.count))}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <p className="nx-xs mt-4 text-soft">{L.libraryNote}</p>
     </div>

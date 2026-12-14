@@ -1,0 +1,59 @@
+/**
+ * Counted nouns.
+ *
+ * Arabic agrees the noun with the number: one form for 1, a dual for 2, a
+ * plural from 3 to 10, and the singular again from 11 up. English only needs a
+ * singular and a plural. Both live here, so a count that is worked out from the
+ * code is never pasted next to a noun that was typed by hand: "13 أدوات" cannot
+ * happen again.
+ */
+
+export interface CountedForms {
+  /** wording for 1 */
+  one: string;
+  /** wording for 2 */
+  two: string;
+  /** wording for 3 to 10 */
+  few: string;
+  /** wording for 11 and above */
+  many: string;
+}
+
+/** Arabic noun agreement: 1، 2، 3–10، 11+. */
+export function arCount(count: number, forms: CountedForms): string {
+  const n = Math.abs(Math.trunc(count));
+  if (n === 1) return forms.one;
+  if (n === 2) return forms.two;
+  const tail = n % 100;
+  if (tail >= 3 && tail <= 10) return forms.few;
+  return forms.many;
+}
+
+/** English agreement: singular only for exactly one. */
+export function enCount(count: number, one: string, other: string): string {
+  return Math.abs(count) === 1 ? one : other;
+}
+
+/** The counted phrases the site uses, so two pages cannot word them differently. */
+export const counted = {
+  toolsNoun: { one: "أداة", two: "أداتان", few: "أدوات", many: "أداة" },
+  toolsLive: { one: "أداة تعمل", two: "أداتان تعملان", few: "أدوات تعمل", many: "أداة تعمل" },
+  toolsReady: { one: "أداة جاهزة", two: "أداتان جاهزتان", few: "أدوات جاهزة", many: "أداة جاهزة" },
+  toolsReadyNow: {
+    one: "أداة جاهزة الآن",
+    two: "أداتان جاهزتان الآن",
+    few: "أدوات جاهزة الآن",
+    many: "أداة جاهزة الآن",
+  },
+  sectionsNoun: { one: "قسم", two: "قسمان", few: "أقسام", many: "قسم" },
+  sectionsLive: { one: "قسم يعمل", two: "قسمان يعملان", few: "أقسام تعمل", many: "قسم يعمل" },
+  sectionsReady: { one: "قسم جاهز", two: "قسمان جاهزان", few: "أقسام جاهزة", many: "قسم جاهز" },
+  pillars: { one: "ركيزة", two: "ركيزتان", few: "ركائز", many: "ركيزة" },
+  languages: { one: "لغة كاملة", two: "لغتان كاملتان", few: "لغات كاملة", many: "لغة كاملة" },
+  cards: { one: "بطاقة", two: "بطاقتان", few: "بطاقات", many: "بطاقة" },
+  sessions: { one: "حصة", two: "حصتان", few: "حصص", many: "حصة" },
+  days: { one: "يوم", two: "يومان", few: "أيام", many: "يوماً" },
+  hours: { one: "ساعة", two: "ساعتان", few: "ساعات", many: "ساعة" },
+  minutes: { one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" },
+  seconds: { one: "ثانية", two: "ثانيتان", few: "ثوان", many: "ثانية" },
+} satisfies Record<string, CountedForms>;

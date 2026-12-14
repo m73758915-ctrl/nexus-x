@@ -131,7 +131,7 @@ const en = {
   },
   footer: {
     builtBy: "by",
-    note: "Built in the open, phase by phase. Everything unfinished is labelled.",
+    note: "Built before you with care, step by step. Made with love.",
     madeWith: "Next.js · TypeScript · Tailwind · Framer Motion",
   },
 } ;
@@ -271,7 +271,7 @@ const ar: Dictionary = {
   },
   footer: {
     builtBy: "من إنشاء",
-    note: "يُبنى علناً، مرحلة بعد مرحلة. وكل ما لم يكتمل مكتوب عليه ذلك.",
+    note: "يُبنى أمامك بإتقان، خطوة بخطوة. صُنع بكل حب.",
     madeWith: "Next.js · TypeScript · Tailwind · Framer Motion",
   },
 };

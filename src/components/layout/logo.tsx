@@ -4,7 +4,7 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "relative grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent-3 via-accent to-accent-2 p-px shadow-[0_12px_30px_-16px_var(--nx-glow)]",
+        "nx-logo-mark relative grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent-3 via-accent to-accent-2 p-px shadow-[0_12px_30px_-16px_var(--nx-glow)]",
         className,
       )}
     >

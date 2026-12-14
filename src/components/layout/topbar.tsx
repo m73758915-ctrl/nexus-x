@@ -8,6 +8,7 @@ import { sections, sectionLabel } from "@/lib/sections";
 import { toolBySlug, toolTitle } from "@/lib/tools/registry";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
+import { SettingsMenu } from "@/components/layout/settings-menu";
 
 function usePageTitle() {
   const pathname = usePathname();
@@ -70,6 +71,7 @@ export function Topbar({
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
           <LanguageToggle />
           <ThemeToggle />
+          <SettingsMenu />
           <button
             type="button"
             onClick={onSignIn}

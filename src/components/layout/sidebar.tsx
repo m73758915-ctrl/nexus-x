@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Sparkles, UserRound, X } from "lucide-react"
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
 import { toolCount, sectionCount } from "@/lib/site/counts";
+import { arCount, counted, enCount } from "@/lib/i18n/plural";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
@@ -33,7 +34,7 @@ export function SidebarContent({
   onClose?: () => void;
 }) {
   const pathname = usePathname();
-  const { t, lang } = useI18n();
+  const { t, lang, formatNumber } = useI18n();
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
@@ -138,8 +139,8 @@ export function SidebarContent({
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
                 {lang === "ar"
-                  ? `${toolCount} أدوات تعمل · ${sectionCount} أقسام جاهزة اليوم`
-                  : `${toolCount} tools live · all ${sectionCount} sections work today`}
+                  ? `${formatNumber(toolCount)} ${arCount(toolCount, counted.toolsLive)} · ${formatNumber(sectionCount)} ${arCount(sectionCount, counted.sectionsReady)} اليوم`
+                  : `${formatNumber(toolCount)} ${enCount(toolCount, "tool", "tools")} live · all ${formatNumber(sectionCount)} ${enCount(sectionCount, "section", "sections")} work today`}
               </p>
             </div>
 

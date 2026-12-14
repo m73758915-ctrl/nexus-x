@@ -12,14 +12,17 @@ import {
   GraduationCap,
   ImageIcon,
   Layers,
+  Plus,
   Target,
   Timer,
 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
-import { useLifeState } from "@/lib/life/store";
+import { newId, useLifeState } from "@/lib/life/store";
 import { useOverview } from "@/lib/dashboard/overview";
 import { awardXp } from "@/lib/xp/store";
 import { formatBytes } from "@/lib/vault/db";
+import { formatGradePoint, splitMinutes } from "@/lib/tools/gpa";
+import { arCount, counted } from "@/lib/i18n/plural";
 import { dashboardCopy } from "@/lib/i18n/dashboard";
 import { tools, toolTitle } from "@/lib/tools/registry";
 import { cn } from "@/lib/utils/cn";
@@ -123,6 +126,7 @@ export function CommandCenter() {
   const { overview } = useOverview();
   const { update } = useLifeState();
   const [now, setNow] = useState<Date | null>(null);
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     setNow(new Date());
@@ -150,6 +154,16 @@ export function CommandCenter() {
   const daysText = (days: number) =>
     days === 0 ? L.examsToday : days === 1 ? L.examsTomorrow : L.examsInDays(days);
 
+  const addTask = () => {
+    const value = draft.trim();
+    if (!value) return;
+    update((current) => ({
+      ...current,
+      tasks: [{ id: newId(), title: value.slice(0, 200), done: false, createdAt: Date.now() }, ...current.tasks],
+    }));
+    setDraft("");
+  };
+
   const completeTask = (id: string) => {
     update((current) => ({
       ...current,
@@ -160,11 +174,13 @@ export function CommandCenter() {
     awardXp("task");
   };
 
+  const week = splitMinutes(overview.study.timetableMinutes);
+
   const studyTiles = [
     {
       key: "gpa",
       label: L.studyGpa,
-      value: overview.study.gpa === null ? "—" : formatNumber(overview.study.gpa, { maximumFractionDigits: 2 }),
+      value: formatGradePoint(overview.study.gpa),
       note: L.studyGpaNote(overview.study.gpaCourses),
       href: "/tools/gpa-calculator",
       icon: GraduationCap,
@@ -188,8 +204,11 @@ export function CommandCenter() {
     {
       key: "week",
       label: L.studyWeek,
-      value: formatNumber(overview.study.timetableHours, { maximumFractionDigits: 1 }),
-      note: L.studyWeekNote(overview.study.timetableSessions),
+      value: `${formatNumber(week.hours)}${lang === "ar" ? " س" : "h"}`,
+      note:
+        week.minutes > 0
+          ? `${formatNumber(week.minutes)}${lang === "ar" ? " د" : "m"} · ${L.studyWeekNote(overview.study.timetableSessions)}`
+          : L.studyWeekNote(overview.study.timetableSessions),
       href: "/tools/study-timetable",
       icon: CalendarClock,
     },
@@ -262,9 +281,34 @@ export function CommandCenter() {
                       </button>
                     </li>
                   ))}
-                  {overview.tasksOpen.length === 0 ? <li className="nx-sm text-ok">✓ {L.tasksProgress(overview.tasksDone, overview.tasksTotal)}</li> : null}
+                  {overview.tasksOpen.length === 0 ? <li className="nx-sm text-ok">✓ {L.tasksProgress(formatNumber(overview.tasksDone), formatNumber(overview.tasksTotal))}</li> : null}
                 </ul>
-                <p className="nx-xs mt-2 text-soft">{L.tasksProgress(overview.tasksDone, overview.tasksTotal)}</p>
+                <p className="nx-xs mt-2 text-soft">{L.tasksProgress(formatNumber(overview.tasksDone), formatNumber(overview.tasksTotal))}</p>
+                <form
+                  className="mt-2 flex gap-1.5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    addTask();
+                  }}
+                >
+                  <input
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    placeholder={L.taskAdd}
+                    maxLength={200}
+                    dir="auto"
+                    aria-label={L.taskAdd}
+                    className="nx-input"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!draft.trim()}
+                    aria-label={L.taskAdd}
+                    className="nx-primary grid size-9 shrink-0 place-items-center rounded-lg disabled:opacity-40"
+                  >
+                    <Plus className="size-4" strokeWidth={2} />
+                  </button>
+                </form>
               </>
             )}
           </Panel>

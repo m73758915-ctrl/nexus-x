@@ -29,7 +29,7 @@ const text = {
     past: "مواعيد سابقة",
     hintTitle: "كيف يعمل العدّاد",
     hintBody:
-      "اكتب اسم الاختبار وتاريخه ووقته، ثم اضغط «أضف موعداً». يظهر العدّاد فوراً، ويبقى محفوظاً في متصفحك حتى بعد إغلاق الصفحة. مثال: «فيزياء ١٠١ — ٢٠ ديسمبر ٢٠٢٦، الساعة ٩:٠٠ صباحاً».",
+      "اكتب اسم الاختبار وتاريخه ووقته، ثم اضغط «أضف موعداً». يظهر العدّاد فوراً، ويبقى محفوظاً في متصفحك حتى بعد إغلاق الصفحة. مثال: «فيزياء 101 — 20 ديسمبر 2026، الساعة 9:00 صباحاً».",
     hintTry: "املأ المثال",
     hintHide: "إخفاء الشرح",
   },
@@ -121,10 +121,10 @@ export function ExamCountdownTool() {
     week.setDate(week.getDate() + 7);
     setDraft({
       id: "",
-      name: lang === "ar" ? "فيزياء ١٠١" : "Physics 101",
+      name: lang === "ar" ? "فيزياء 101" : "Physics 101",
       date: `${week.getFullYear()}-${String(week.getMonth() + 1).padStart(2, "0")}-${String(week.getDate()).padStart(2, "0")}`,
       time: "09:00",
-      note: lang === "ar" ? "القاعة ٢" : "Room 2",
+      note: lang === "ar" ? "القاعة 2" : "Room 2",
     });
     setError(null);
   };

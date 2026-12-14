@@ -41,7 +41,7 @@ function duration(
   formatNumber: (value: number) => string,
 ): string {
   // The same formatter as every other number on the site, so a zero here is a
-  // Latin 0 and not an Eastern Arabic ٠ in the middle of a Latin page.
+  // Latin digits everywhere: the site formats every number with the shared formatter.
   const total = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(total / 60);
   const rest = total % 60;

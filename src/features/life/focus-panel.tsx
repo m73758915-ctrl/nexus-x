@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    focus: "تركيز ٢٥ دقيقة",
-    break: "راحة ٥ دقائق",
+    focus: "تركيز 25 دقيقة",
+    break: "راحة 5 دقائق",
     start: "ابدأ",
     pause: "إيقاف مؤقت",
     reset: "تصفير",

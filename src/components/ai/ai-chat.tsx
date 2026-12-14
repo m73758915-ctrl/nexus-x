@@ -257,9 +257,9 @@ export function AiChat() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
-      <div className="flex min-h-[560px] flex-col rounded-2xl border border-line bg-panel backdrop-blur-xl">
+      <div className="nx-glass flex min-h-[460px] flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-500">
+          <span className="grid size-8 place-items-center rounded-lg border border-line bg-accent/10 text-accent">
             <Bot className="size-4" />
           </span>
           <div className="min-w-0">

@@ -37,13 +37,13 @@ const text = {
     uploadPrivacy:
       "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا يُخزَّن الملف ولا النص المستخرج.",
     limits:
-      "الحد الأقصى للملف ٦ ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول ٦ صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
+      "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول 6 صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
     appended: "أُضيف النص إلى ما في الصندوق.",
     errors: {
-      too_large: "الملف أكبر من ٦ ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
+      too_large: "الملف أكبر من 6 ميغابايت. اختصر الملف أو ارفع صفحة واحدة.",
       unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
       no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
       rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
@@ -437,7 +437,7 @@ export function AcademyWorkspace() {
                     type="button"
                     onClick={() => setFlipped((value) => !value)}
                     className={cn(
-                      "mt-3 flex min-h-[190px] w-full flex-col justify-center rounded-2xl border p-5 text-center transition",
+                      "mx-auto mt-3 flex min-h-[132px] w-full max-w-[560px] flex-col justify-center rounded-xl border px-5 py-6 text-center transition",
                       flipped ? "border-accent/35 bg-accent/[0.09]" : "border-line bg-main/[0.02] hover:border-line-strong",
                     )}
                     aria-label={L.flip}

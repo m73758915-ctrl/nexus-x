@@ -38,7 +38,7 @@ export interface StudySnapshot {
   cardsTotal: number;
   focusToday: number;
   focusMinutes: number;
-  timetableHours: number;
+  timetableMinutes: number;
   timetableSessions: number;
 }
 
@@ -62,7 +62,7 @@ const EMPTY_STUDY: StudySnapshot = {
   cardsTotal: 0,
   focusToday: 0,
   focusMinutes: 0,
-  timetableHours: 0,
+  timetableMinutes: 0,
   timetableSessions: 0,
 };
 
@@ -147,7 +147,7 @@ function readStudy(): StudySnapshot {
       const span = eh * 60 + em - (sh * 60 + sm);
       if (Number.isFinite(span) && span > 0) minutes += span;
     }
-    study.timetableHours = minutes / 60;
+    study.timetableMinutes = minutes;
     study.timetableSessions = sessions.length;
   }
 

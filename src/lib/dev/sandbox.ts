@@ -19,13 +19,15 @@ function consoleStyle(theme: "dark" | "light"): string {
 `;
 }
 
-export function buildRunnerHtml(code: string, theme: "dark" | "light" = "dark"): string {
-  const safeCode = code.replace(/<\/script>/giu, "<\\/script>");
+export function buildRunnerHtml(code: string, theme: "dark" | "light" = "dark", nonce = "", lang: "ar" | "en" = "ar"): string {
+  const safeCode = code.replace(/<\/script/giu, "<\\/script");
+  const safeNonce = /^[a-zA-Z0-9+/_=-]+$/.test(nonce) ? nonce : "";
+  const done = lang === "ar" ? "انتهى التنفيذ." : "Finished.";
 
   return `<!doctype html>
-<html><head><meta charset="utf-8"><style>${consoleStyle(theme)}</style></head>
+<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${safeNonce}'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><style>${consoleStyle(theme)}</style></head>
 <body>
-<script>
+<script nonce="${safeNonce}">
   (function () {
     var body = document.body;
     var print = function (level, args) {
@@ -54,7 +56,7 @@ export function buildRunnerHtml(code: string, theme: "dark" | "light" = "dark"):
     });
     try {
       ${safeCode}
-      print("done", ["— انتهى التنفيذ —"]);
+      print("done", [${JSON.stringify(done)}]);
     } catch (error) {
       print("error", [error && error.name ? error.name + ": " + error.message : String(error)]);
     }
@@ -65,5 +67,5 @@ export function buildRunnerHtml(code: string, theme: "dark" | "light" = "dark"):
 
 export function buildPreviewHtml(html: string, theme: "dark" | "light" = "dark"): string {
   const bg = theme === "dark" ? "#0b0f22" : "#ffffff";
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:${bg}}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;background:${bg}}</style></head><body>${html}</body></html>`;
 }

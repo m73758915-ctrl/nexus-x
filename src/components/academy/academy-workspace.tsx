@@ -67,6 +67,8 @@ const text = {
       unsupported_type: "النوع غير مدعوم. المقبول: صورة (JPG أو PNG أو WEBP) أو PDF.",
       no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
       rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
+      daily_limit: "وصلت إلى الحد اليومي للطلبات. جرّب لاحقاً أو استخدم الأدوات المحلية.",
+      provider_quota: "وصل Gemini إلى حد الاستخدام. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       not_configured: "استخراج النص من الملفات غير متاح الآن. الصق النص في الصندوق بدلاً من ذلك.",
       blocked: "رُفض الملف من فلتر المحتوى.",
       upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
@@ -131,6 +133,8 @@ const text = {
       unsupported_type: "Unsupported type. Use an image (JPG, PNG, WEBP) or a PDF.",
       no_text: "No readable text was found in that file. Try a clearer image.",
       rate_limited: "Too many requests in a row. Wait a minute and try again.",
+      daily_limit: "You reached the daily request limit. Try later or use the local tools.",
+      provider_quota: "Gemini reached its usage limit. Try again later; local tools are unaffected.",
       not_configured: "Reading text from files is unavailable right now. Paste the text into the box instead.",
       blocked: "The file was refused by the content filter.",
       upstream: "Could not reach Gemini right now. Try again shortly.",
@@ -311,7 +315,7 @@ export function AcademyWorkspace() {
         // extraction messages talk about uploading a file, which is the other tab.
         const code = payload.error ?? "";
         setAssistError(
-          code === "rate_limited" ? L.errors.rate_limited : code === "forbidden" ? L.errors.forbidden : L.assistFailed,
+          ["rate_limited", "daily_limit", "provider_quota", "forbidden"].includes(code) ? L.errors[code] : L.assistFailed,
         );
         return;
       }

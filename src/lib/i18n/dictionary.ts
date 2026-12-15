@@ -4,7 +4,6 @@ const en = {
   brand: {
     name: "NEXUS X",
     tagline: "The Universe of Digital Productivity",
-    position: "Tools that work today, no account.",
   },
   nav: {
     home: "Home",
@@ -152,7 +151,6 @@ const en = {
   },
   footer: {
     builtBy: "by",
-    note: "Tools that work today, no account. Made with love.",
     madeWith: "Next.js · TypeScript · Tailwind",
   },
 } ;
@@ -163,7 +161,6 @@ const ar: Dictionary = {
   brand: {
     name: "NEXUS X",
     tagline: "كون الإنتاجية الرقمية",
-    position: "أدوات تعمل اليوم، بلا حساب.",
   },
   nav: {
     home: "الرئيسية",
@@ -311,7 +308,6 @@ const ar: Dictionary = {
   },
   footer: {
     builtBy: "من إنشاء",
-    note: "أدوات تعمل اليوم، بلا حساب. صُنع بكل حب.",
     madeWith: "Next.js · TypeScript · Tailwind",
   },
 };

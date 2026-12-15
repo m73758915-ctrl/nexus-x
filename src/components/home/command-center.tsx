@@ -122,7 +122,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function CommandCenter() {
-  const { t, lang, formatNumber } = useI18n();
+  const { lang, formatNumber } = useI18n();
   const L = dashboardCopy[lang];
   const { overview } = useOverview();
   const { update } = useLifeState();
@@ -238,7 +238,6 @@ export function CommandCenter() {
             <span className="text-soft"> · </span>
             <span className="text-accent">NEXUS X</span>
           </h1>
-          <p className="nx-h3 mt-2 text-gold">{t.brand.position}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="nx-chip border-gold/40 bg-gold/10 text-gold">

@@ -1,3 +1,4 @@
+import { AI_ENV_VAR, AI_MODEL, isAiConfigured } from "@/lib/ai/config";
 import { openRouterChatModels } from "@/lib/ai/models";
 
 /** Text-only alternatives. Uploads remain on the primary extraction route. */
@@ -64,6 +65,37 @@ export function openRouterChoice(id: string) {
 
 export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
+}
+
+export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini";
+
+/** One row of the chain the Auto route walks, ready for the UI. */
+export interface ProviderStatus {
+  id: ProviderId;
+  name: string;
+  /** True when this deployment can actually call it right now. */
+  ready: boolean;
+  model: string | null;
+  keyVar: string;
+}
+
+/**
+ * The chain in the exact order `POST /api/ai/chat` tries it in Auto mode, with
+ * what this server can reach today. Only `ready` crosses to the browser; the
+ * keys stay here.
+ */
+export function providerChain(): ProviderStatus[] {
+  const pool = configured();
+  const pick = (id: ProviderId) => pool.find((p) => p.id === id);
+  const openrouter = pick("openrouter");
+  const groq = pick("groq");
+  const cloudflare = pick("cloudflare");
+  return [
+    { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY" },
+    { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
+    { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY" },
+    { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
+  ];
 }
 
 /** Cloudflare reports the machine reason in errors[].code; keep it for the server log. */

@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, providerChain, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -47,6 +47,9 @@ export async function GET(request: NextRequest) {
     model: routerActive ? process.env.OPENROUTER_MODEL?.trim() : groq ?? cloudflare ?? AI_MODEL,
     configured: isAiConfigured() || hasTextFallbacks(),
     models: candidates,
+    // The whole chain in the order Auto walks it, so the page can show all four
+    // providers and which of them this deployment can reach.
+    providers: providerChain(),
   }));
 }
 

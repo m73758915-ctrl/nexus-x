@@ -31,8 +31,6 @@ const en = {
   topbar: {
     search: "Search everything",
     searchShort: "Search",
-    signIn: "Sign in",
-    accountsSoon: "Accounts: soon",
     start: "Get started",
     theme: "Theme",
     dark: "Dark",
@@ -74,11 +72,6 @@ const en = {
     close: "Close",
     from: "Shared from NEXUS X",
     cardCount: (count: string) => enNumbered(Number(count), "card", "cards"),
-  },
-  signIn: {
-    title: "Accounts — coming soon",
-    body: "Accounts are not built yet: sign-in, saved files and synced settings are planned. Everything on the site today works inside this browser.",
-    close: "Got it",
   },
   home: {
     badge: "Live build",
@@ -187,8 +180,6 @@ const ar: Dictionary = {
   topbar: {
     search: "ابحث في كل شيء",
     searchShort: "بحث",
-    signIn: "تسجيل الدخول",
-    accountsSoon: "الحسابات: قريباً",
     start: "ابدأ الآن",
     theme: "المظهر",
     dark: "داكن",
@@ -230,11 +221,6 @@ const ar: Dictionary = {
     close: "إغلاق",
     from: "مُشاركة من NEXUS X",
     cardCount: (count: string) => arNumbered(Number(count), counted.cards),
-  },
-  signIn: {
-    title: "الحسابات — قريباً",
-    body: "الحسابات غير مبنية بعد: تسجيل الدخول وحفظ الملفات ومزامنة الإعدادات مخطّطة. كل ما تراه اليوم يعمل داخل هذا المتصفح.",
-    close: "فهمت",
   },
   home: {
     badge: "نسخة حيّة",

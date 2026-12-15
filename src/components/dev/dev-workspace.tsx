@@ -6,6 +6,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { buildPreviewHtml, buildRunnerHtml } from "@/lib/dev/sandbox";
 import { PythonRunner } from "@/components/dev/python-runner";
+import { useAutoGrow } from "@/lib/ui/autogrow";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -18,7 +19,7 @@ const text = {
     emptyOutput: "اضغط «شغّل» لتنفيذ الكود.",
     sandboxNote:
       "الكود يعمل داخل إطار معزول (sandbox) لا يصل إلى هذا الموقع ولا إلى بياناتك. تجنّب الحلقات اللانهائية، فقد تتجمّد الصفحة.",
-    htmlNote: "اكتب HTML/CSS وشاهد النتيجة مباشرة في إطار معزول.",
+    htmlNote: "اكتب HTML/CSS وشاهد النتيجة مباشرة في إطار معزول. المعاينة تحت تعرض هذا الكود نفسه وتتحدّث مع كل تعديل.",
     regexPattern: "النمط",
     regexFlags: "الأعلام (g i m s u y)",
     regexText: "النص للاختبار",
@@ -36,7 +37,7 @@ const text = {
     emptyOutput: "Press “Run” to execute the code.",
     sandboxNote:
       "Code runs inside an isolated sandbox frame with no access to this site or your data. Avoid infinite loops, which may freeze the page.",
-    htmlNote: "Write HTML/CSS and see the result live in an isolated frame.",
+    htmlNote: "Write HTML/CSS and see the result live in an isolated frame. The preview below shows this exact code and updates on every change.",
     regexPattern: "Pattern",
     regexFlags: "Flags (g i m s u y)",
     regexText: "Test text",
@@ -91,6 +92,10 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
     setHtml(HTML_EXAMPLE[lang]);
     setSample(lang === "ar" ? "أحمد 95\nسارة 88\nليان 91" : "Ahmed 95\nSara 88\nLayan 91");
   }, [lang]);
+
+  // Both code boxes grow with their content, so no sample is cut off mid-tag.
+  const codeRef = useAutoGrow(code);
+  const htmlRef = useAutoGrow(html);
 
   const [pattern, setPattern] = useState("(\\p{L}+)\\s+(\\d+)");
   const [flags, setFlags] = useState("gu");
@@ -163,11 +168,12 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
               </button>
             </div>
             <textarea
+              ref={codeRef}
               value={code}
               onChange={(event) => setCode(event.target.value)}
               spellCheck={false}
               dir="ltr"
-              className="nx-input nx-textarea min-h-[260px] font-mono text-[12px]"
+              className="nx-input nx-textarea min-h-[220px] resize-none font-mono text-[12px]"
               aria-label="JavaScript"
             />
             <div className="mt-2 flex items-center gap-2">
@@ -229,12 +235,14 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
               </button>
             </div>
             <textarea
+              ref={htmlRef}
               value={html}
               onChange={(event) => setHtml(event.target.value)}
               spellCheck={false}
               dir="ltr"
-              className="nx-input nx-textarea min-h-[280px] font-mono text-[12px]"
+              className="nx-input nx-textarea min-h-[220px] resize-none font-mono text-[12px]"
               aria-label="HTML"
+              data-dev-html-editor
             />
           </div>
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">

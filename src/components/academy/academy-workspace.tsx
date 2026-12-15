@@ -37,7 +37,7 @@ const text = {
     uploadTitle: "ارفع صورة أو PDF",
     uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الإنشاء.",
     uploadPrivacy:
-      "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا يُخزَّن الملف ولا النص المستخرج.",
+      "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا نخزّن الملف ولا النص المستخرج عندنا، وGoogle قد تحتفظ بالطلب مدة تحددها سياستها الخاصة.",
     limits:
       "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول 6 صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
@@ -47,7 +47,7 @@ const text = {
     assistTitle: "أسئلة وملخص من نفس المادة",
     assistSub: "يقرأ النص الذي في الصندوق ويكتب ملخصاً قصيراً وأسئلة مراجعة من المادة نفسها.",
     assistPrivacy:
-      "نص المادة في الصندوق يذهب عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ النص أو النتيجة؛ لكل مزوّد سياسة بياناته.",
+      "نص المادة في الصندوق يذهب عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ النص أو النتيجة، والمزوّد الذي يرد قد يحتفظ بالطلب مدة تحددها سياسته الخاصة.",
     assistRun: "أنشئ الأسئلة والملخص",
     assistRunning: "جارٍ التوليد… قد يأخذ نصف دقيقة.",
     assistEmpty: "الصق مادة في تبويب «إنشاء البطاقات» أولاً، أو ارفع صورة أو PDF هناك. هذا التبويب يقرأ نفس النص.",
@@ -104,7 +104,7 @@ const text = {
     uploadTitle: "Upload an image or PDF",
     uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
     uploadPrivacy:
-      "A file you choose here is uploaded to this site's server and sent to Google's Gemini to read its text. Neither the file nor the extracted text is stored.",
+      "A file you choose here is uploaded to this site's server and sent to Google's Gemini to read its text. We keep neither the file nor the extracted text, and Google may keep the request for as long as its own policy allows.",
     limits:
       "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF, and only the first 6 pages of a PDF are read. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
@@ -114,7 +114,7 @@ const text = {
     assistTitle: "Questions and a summary from the same material",
     assistSub: "Reads the text in the box and writes a short summary and review questions from that material.",
     assistPrivacy:
-      "The text in the box goes through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. This site does not save the text or result; providers have their own data policies.",
+      "The text in the box goes through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. This site saves neither the text nor the result, and the provider that answers may keep the request for as long as its own policy allows.",
     assistRun: "Generate questions and summary",
     assistRunning: "Generating… this can take half a minute.",
     assistEmpty: "Paste material in the “Build cards” tab first, or upload an image or PDF there. This tab reads the same text.",

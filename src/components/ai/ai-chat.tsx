@@ -27,6 +27,12 @@ const text = {
       "صحّح الجملة الإنجليزية التالية واشرح الخطأ: ",
     ],
     statusTitle: "حالة الاتصال",
+    providersTitle: "المزوّدون وترتيب التحويل الاحتياطي",
+    providersNote:
+      "الوضع التلقائي يجرّب من الأعلى إلى الأسفل: إذا لم يرد مزوّد انتقل إلى الذي بعده، وأول رد يصل هو ما تراه. المزوّد الذي رد فعلًا يُعلَّم بالأسفل.",
+    providerReady: "مفعّل",
+    providerOff: "غير مفعّل",
+    providerUnknown: "غير معروف الآن",
     provider: "أول مزوّد في الوضع التلقائي",
     model: "الموديل الأول",
     keyReady: "المحادثة جاهزة",
@@ -42,12 +48,12 @@ const text = {
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved:
-      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
+      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ سجل المحادثة، والمزوّد الذي يرد قد يحتفظ بالطلب مدة تحددها سياسته الخاصة.",
     modelChoice: "موديل المحادثة",
     auto: "تلقائي",
     freeModel: "مجاني",
     answeredBy: "آخر رد من",
-    chosenDisclosure: (provider: string) => `النص وسياق المحادثة يُرسلان إلى ${provider} فقط عبر خادم الموقع. الموقع لا يحفظ المحادثة؛ للمزوّد سياسة بياناته.`,
+    chosenDisclosure: (provider: string) => `النص وسياق المحادثة يُرسلان إلى ${provider} فقط عبر خادم الموقع. الموقع لا يحفظ المحادثة، وقد يحتفظ المزوّد بالطلب مدة تحددها سياسته.`,
     errors: {
       provider_unavailable: "الموديل المختار غير متاح الآن. اختر تلقائي أو جرّب لاحقاً.",
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
@@ -83,6 +89,12 @@ const text = {
       "Correct this English sentence and explain the mistake: ",
     ],
     statusTitle: "Connection status",
+    providersTitle: "Providers and fallback order",
+    providersNote:
+      "Auto tries them from the top down: if a provider does not answer, the next one takes over, and the first reply that arrives is what you see. The provider that answered is marked below.",
+    providerReady: "Enabled",
+    providerOff: "Not enabled",
+    providerUnknown: "Unknown right now",
     provider: "First provider in Auto",
     model: "First model",
     keyReady: "Chat is ready",
@@ -98,12 +110,12 @@ const text = {
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
     notSaved:
-      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. The site does not save your chat; providers have their own data policies.",
+      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. The site does not save your chat, and the provider that answers may keep the request for as long as its own policy allows.",
     modelChoice: "Chat model",
     auto: "Auto",
     freeModel: "free",
     answeredBy: "Last answer from",
-    chosenDisclosure: (provider: string) => `Your text and recent chat are sent only to ${provider} through this site. The site does not save the chat; the provider has its own data policy.`,
+    chosenDisclosure: (provider: string) => `Your text and recent chat are sent only to ${provider} through this site. The site does not save the chat, and the provider may keep the request for as long as its own policy allows.`,
     errors: {
       provider_unavailable: "The selected model is unavailable. Choose Auto or try again later.",
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
@@ -134,7 +146,17 @@ interface Status {
   model: string;
   provider: string;
   models?: ChatModel[];
+  providers?: { id: string; name: string; ready: boolean; model: string | null }[];
 }
+
+/** The chain as the route walks it, so all four show even before the status call answers. */
+const PROVIDER_ORDER = ["openrouter", "groq", "cloudflare", "gemini"] as const;
+const PROVIDER_NAMES: Record<string, string> = {
+  openrouter: "OpenRouter",
+  groq: "Groq",
+  cloudflare: "Cloudflare Workers AI",
+  gemini: "Gemini",
+};
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -270,6 +292,21 @@ export function AiChat() {
   };
 
   const configured = status?.configured ?? false;
+  // Readiness is the only thing the server tells us; an unknown one says so
+  // rather than guessing.
+  const providerRows = useMemo(
+    () =>
+      PROVIDER_ORDER.map((id) => {
+        const hit = status?.providers?.find((provider) => provider.id === id);
+        return {
+          id,
+          name: hit?.name ?? PROVIDER_NAMES[id],
+          ready: typeof hit?.ready === "boolean" ? hit.ready : null,
+          model: hit?.model ?? null,
+        };
+      }),
+    [status],
+  );
   // Until the status check answers we know nothing, and a page must not tell a
   // visitor the service is off before it has asked. So: checking, then ready,
   // then unavailable. A failed check is not a "no" either; the composer stays
@@ -464,21 +501,45 @@ export function AiChat() {
 
       <aside className="flex flex-col gap-3">
         <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.statusTitle}</p>
-          <dl className="mt-2.5 flex flex-col gap-1.5 text-[12px]">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-soft">{L.provider}</dt>
-              <dd className="font-medium text-main" dir="ltr">
-                {status?.provider ?? "gemini"}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-soft">{L.model}</dt>
-              <dd className="font-medium text-main" dir="ltr">
-                {status?.model ?? "—"}
-              </dd>
-            </div>
-          </dl>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.providersTitle}</p>
+          <ol className="mt-2.5 flex flex-col gap-1.5 text-[12px]">
+            {providerRows.map((provider, position) => (
+              <li
+                key={provider.id}
+                data-provider={provider.id}
+                className={cn(
+                  "flex items-center gap-2 rounded-lg border px-2 py-1.5",
+                  lastProvider === provider.id ? "border-ok/45 bg-ok/10" : "border-line bg-main/[0.02]",
+                )}
+              >
+                <span className="tabular grid size-4 shrink-0 place-items-center rounded-full border border-line text-[10px] text-soft">
+                  {position + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-main" dir="ltr">{provider.name}</span>
+                <span
+                  className={cn(
+                    "shrink-0 text-[11px]",
+                    provider.ready === true ? "text-ok" : provider.ready === false ? "text-soft" : "text-warn",
+                  )}
+                >
+                  {provider.ready === true ? L.providerReady : provider.ready === false ? L.providerOff : L.providerUnknown}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-[12px] leading-relaxed text-soft">{L.providersNote}</p>
+          {lastProvider ? (
+            <p
+              data-answered-by={lastProvider}
+              className="mt-2 rounded-lg border border-ok/35 bg-ok/10 px-2 py-1.5 text-[12px] font-medium text-ok"
+            >
+              {L.answeredBy}: <bdi dir="ltr">{lastProvider}</bdi>
+            </p>
+          ) : null}
+          <p className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2 text-[12px]">
+            <span className="text-soft">{L.model}</span>
+            <span className="min-w-0 truncate font-medium text-main" dir="ltr">{status?.model ?? "—"}</span>
+          </p>
         </div>
 
         {statusError ? (

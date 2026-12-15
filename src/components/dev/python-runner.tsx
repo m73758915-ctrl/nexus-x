@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { useAutoGrow } from "@/lib/ui/autogrow";
 
 const examples = {
   ar: 'from math import sqrt\n\nvalues = [4, 9, 16]\nprint("الجذور:")\nprint([sqrt(n) for n in values])\nprint("المجموع:", sum(values))',
@@ -32,6 +33,7 @@ export function PythonRunner() {
   const L = copy[lang];
   const [draft, setDraft] = useState<string | null>(null);
   const code = draft ?? examples[lang];
+  const codeRef = useAutoGrow(code, 420);
   const [status, setStatus] = useState<Status>("empty");
   const [output, setOutput] = useState("");
   const [clipped, setClipped] = useState(false);
@@ -83,7 +85,7 @@ export function PythonRunner() {
           <label htmlFor="nexus-python-code" className="nx-xs text-muted">Python 3</label>
           <button type="button" className="nx-ghost rounded-lg px-2 py-1 nx-xs" onClick={() => setDraft(null)}>{L.example}</button>
         </div>
-        <textarea id="nexus-python-code" value={code} onChange={(event) => setDraft(event.target.value)} maxLength={16000} spellCheck={false} dir="ltr" className="nx-input nx-textarea min-h-[180px] font-mono text-[12px]" />
+        <textarea ref={codeRef} id="nexus-python-code" value={code} onChange={(event) => setDraft(event.target.value)} maxLength={16000} spellCheck={false} dir="ltr" className="nx-input nx-textarea min-h-[180px] resize-none font-mono text-[12px]" />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" disabled={busy || !code.trim()} onClick={run} className="nx-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 nx-xs disabled:opacity-50"><Play className="size-4" />{L.run}</button>
           {busy ? <button type="button" onClick={() => { clean(); setStatus("stopped"); }} className="nx-ghost inline-flex items-center gap-1.5 rounded-lg px-3 py-2 nx-xs"><Square className="size-3" />{L.stop}</button> : null}

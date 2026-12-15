@@ -40,10 +40,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         <span className="flex flex-col leading-none">
           <span className="flex items-baseline gap-1 text-[15px] font-semibold tracking-[0.14em] text-main">
             NEXUS
-            <span className="text-gradient text-[17px] tracking-normal">X</span>
-          </span>
-          <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.22em] text-soft">
-            One Universe
+            <span className="text-[17px] tracking-normal text-gold">X</span>
           </span>
         </span>
       )}

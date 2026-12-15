@@ -71,7 +71,7 @@ export function CaseConverterTool() {
     <ToolShell slug="case-converter">
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-          <p className="mb-2 text-[11.5px] font-medium text-muted">{L.placeholder}</p>
+          <p className="mb-2 text-[12px] font-medium text-muted">{L.placeholder}</p>
           <textarea
             value={value}
             onChange={(event) => setValue(event.target.value)}
@@ -84,7 +84,7 @@ export function CaseConverterTool() {
 
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11.5px] font-medium text-muted">{L.result}</p>
+            <p className="text-[12px] font-medium text-muted">{L.result}</p>
             <CopyButton value={output} label={L.copy} />
           </div>
           <div
@@ -105,8 +105,8 @@ export function CaseConverterTool() {
             aria-pressed={mode === item}
             className={
               mode === item
-                ? "rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-[11.5px] font-medium text-main"
-                : "rounded-lg border border-line px-2.5 py-1.5 text-[11.5px] font-medium text-muted transition hover:border-line-strong hover:text-main"
+                ? "rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 text-[12px] font-medium text-main"
+                : "rounded-lg border border-line px-2.5 py-1.5 text-[12px] font-medium text-muted transition hover:border-line-strong hover:text-main"
             }
           >
             {L.modes[item]}

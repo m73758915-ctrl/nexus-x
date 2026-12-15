@@ -340,7 +340,7 @@ export function VaultWorkspace() {
           <Upload className="size-5" />
         </span>
         <p className="mt-2.5 text-[13px] font-semibold text-main">{L.drop}</p>
-        <p className="mt-0.5 text-[11px] text-soft">{L.dropHint}</p>
+        <p className="mt-0.5 text-[12px] text-soft">{L.dropHint}</p>
         <input
           ref={inputRef}
           type="file"
@@ -354,7 +354,7 @@ export function VaultWorkspace() {
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] text-danger">{error}</p>
+        <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">{error}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -363,7 +363,7 @@ export function VaultWorkspace() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={L.search}
           dir="auto"
-          className="nx-input w-full max-w-[220px] py-1.5 text-[11.5px]"
+          className="nx-input w-full max-w-[220px] py-1.5 text-[12px]"
           aria-label={L.search}
         />
         <div className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
@@ -374,7 +374,7 @@ export function VaultWorkspace() {
               onClick={() => setFilter(value)}
               aria-pressed={filter === value}
               className={cn(
-                "rounded-lg px-2 py-1 text-[10.5px] font-medium transition",
+                "rounded-lg px-2 py-1 text-[12px] font-medium transition",
                 filter === value ? "bg-accent/20 text-main" : "text-muted hover:text-main",
               )}
             >
@@ -385,7 +385,7 @@ export function VaultWorkspace() {
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value as Sort)}
-          className="nx-input nx-select w-auto py-1.5 text-[11px]"
+          className="nx-input nx-select w-auto py-1.5 text-[12px]"
           aria-label="sort"
         >
           <option value="newest">{L.sort.newest}</option>
@@ -397,7 +397,7 @@ export function VaultWorkspace() {
           onClick={() => void exportBackup()}
           disabled={exporting}
           title={L.exportNote}
-          className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-accent/45 bg-accent/[0.12] px-3 py-2 text-[11.5px] font-semibold text-accent transition hover:bg-accent/[0.18] disabled:opacity-40"
+          className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-accent/45 bg-accent/[0.12] px-3 py-2 text-[12px] font-semibold text-accent transition hover:bg-accent/[0.18] disabled:opacity-40"
         >
           <Download className="size-3.5" />
           {exporting ? L.exporting : L.export}
@@ -406,7 +406,7 @@ export function VaultWorkspace() {
           type="button"
           onClick={() => restoreRef.current?.click()}
           disabled={restoring}
-          className="nx-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-semibold disabled:opacity-40"
+          className="nx-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-semibold disabled:opacity-40"
         >
           <Upload className="size-3.5" />
           {restoring ? L.restoring : L.restore}
@@ -418,13 +418,13 @@ export function VaultWorkspace() {
           className="sr-only"
           onChange={(event) => void restoreBackup(event.target.files?.[0])}
         />
-        <span className="tabular text-[11px] text-soft">
+        <span className="tabular text-[12px] text-soft">
           {filesPhrase(files.length)} · {L.total} {formatBytes(totalSize)}
         </span>
       </div>
 
       {exportNote ? (
-        <p className="rounded-xl border border-ok/30 bg-ok/10 px-3 py-2 text-[11px] text-ok">{exportNote}</p>
+        <p className="rounded-xl border border-ok/30 bg-ok/10 px-3 py-2 text-[12px] text-ok">{exportNote}</p>
       ) : null}
 
       <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
@@ -472,7 +472,7 @@ export function VaultWorkspace() {
                     <span className="block truncate text-[12.5px] font-medium text-main" dir="auto">
                       {file.name}
                     </span>
-                    <span className="tabular block text-[10px] text-soft">
+                    <span className="tabular block text-[12px] text-soft">
                       {L.kinds[kind]} · {formatBytes(file.size)} ·{" "}
                       {new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-US", {
                         dateStyle: "short",
@@ -523,7 +523,7 @@ export function VaultWorkspace() {
         )}
       </div>
 
-      <p className="flex items-start gap-1.5 rounded-xl border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[10.5px] leading-relaxed text-warn">
+      <p className="flex items-start gap-1.5 rounded-xl border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[12px] leading-relaxed text-warn">
         <Info className="mt-0.5 size-3 shrink-0" />
         {L.localWarning}
       </p>

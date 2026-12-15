@@ -16,7 +16,6 @@ export function ToolsIndex() {
     <div className="mx-auto w-full max-w-[1240px] px-4 py-7 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
-          <p className="nx-eyebrow">{t.nav.tools}</p>
           <h1 className="nx-h1 mt-1.5">{t.toolsPage.title}</h1>
           <p className="nx-sm mt-1.5 max-w-xl text-muted">{t.toolsPage.sub}</p>
         </div>
@@ -40,7 +39,7 @@ export function ToolsIndex() {
             <section key={group}>
               <div className="flex items-center gap-2.5">
                 <h2 className="nx-label text-muted">{lang === "ar" ? groupLabels[group].ar : groupLabels[group].en}</h2>
-                <span className="tabular text-[10.5px] text-soft">{formatNumber(items.length)}</span>
+                <span className="tabular text-[12px] text-soft">{formatNumber(items.length)}</span>
                 <span className="h-px flex-1 bg-line" />
               </div>
 

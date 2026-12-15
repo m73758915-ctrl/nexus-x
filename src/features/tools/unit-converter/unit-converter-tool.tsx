@@ -86,7 +86,7 @@ export function UnitConverterTool() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
           <div>
-            <label className="mb-1.5 block text-[11.5px] font-medium text-muted" htmlFor="unit-value">
+            <label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="unit-value">
               {L.value}
             </label>
             <input
@@ -122,7 +122,7 @@ export function UnitConverterTool() {
           </button>
 
           <div>
-            <p className="mb-1.5 text-[11.5px] font-medium text-muted">{L.result}</p>
+            <p className="mb-1.5 text-[12px] font-medium text-muted">{L.result}</p>
             <div className="rounded-xl border border-line bg-gradient-to-br from-accent/12 via-transparent to-accent-2/10 px-3 py-2.5">
               <p className="tabular truncate text-lg font-semibold text-main" dir="ltr">
                 {display}
@@ -155,7 +155,7 @@ export function UnitConverterTool() {
       </div>
 
       <div className="mt-4 rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.all}</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.all}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {category.units
             .filter((unit) => unit.id !== fromId)
@@ -166,18 +166,18 @@ export function UnitConverterTool() {
                   key={unit.id}
                   className="flex items-center justify-between gap-2 rounded-xl border border-line bg-main/[0.02] px-3 py-2"
                 >
-                  <span className="truncate text-[11.5px] text-muted">
+                  <span className="truncate text-[12px] text-muted">
                     {lang === "ar" ? unit.ar : unit.en}
                   </span>
                   <span className="tabular shrink-0 text-[12px] font-semibold text-main" dir="ltr">
                     {convertedValue === null ? "—" : show(convertedValue)}
-                    <span className="ms-1 text-[10.5px] font-normal text-soft">{unit.symbol}</span>
+                    <span className="ms-1 text-[12px] font-normal text-soft">{unit.symbol}</span>
                   </span>
                 </div>
               );
             })}
         </div>
-        <p className="mt-3 text-[10.5px] leading-relaxed text-soft">
+        <p className="mt-3 text-[12px] leading-relaxed text-soft">
           {L.note} {fmt(category.units.length)} {lang === "ar" ? "وحدات" : "units"}
         </p>
       </div>

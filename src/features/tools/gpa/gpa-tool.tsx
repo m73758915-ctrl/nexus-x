@@ -212,7 +212,7 @@ export function GpaTool() {
                   onClick={() => setPreset(value)}
                   aria-pressed={preset === value}
                   className={cn(
-                    "rounded-lg px-2 py-1 text-[10.5px] font-medium transition",
+                    "rounded-lg px-2 py-1 text-[12px] font-medium transition",
                     preset === value ? "bg-accent/20 text-main" : "text-muted hover:text-main",
                   )}
                 >
@@ -223,7 +223,7 @@ export function GpaTool() {
             <button
               type="button"
               onClick={() => setCourses([])}
-              className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+              className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
             >
               <RotateCcw className="size-3" />
               {L.reset}
@@ -231,7 +231,7 @@ export function GpaTool() {
           </div>
 
           {courses.length === 0 ? (
-            <p className="mt-2.5 rounded-xl border border-dashed border-line-strong bg-main/[0.02] px-3 py-4 text-center text-[11.5px] leading-relaxed text-soft">
+            <p className="mt-2.5 rounded-xl border border-dashed border-line-strong bg-main/[0.02] px-3 py-4 text-center text-[12px] leading-relaxed text-soft">
               {L.empty}
             </p>
           ) : null}
@@ -248,13 +248,13 @@ export function GpaTool() {
                   placeholder={`${L.course} ${formatNumber(index + 1)}`}
                   dir="auto"
                   aria-label={L.coursePlaceholder}
-                  className="nx-input min-w-0 py-1 text-[11.5px]"
+                  className="nx-input min-w-0 py-1 text-[12px]"
                 />
                 <select
                   value={course.letter}
                   onChange={(event) => patch(course.id, { letter: event.target.value })}
                   aria-label={L.grade}
-                  className="nx-input nx-select py-1 text-[11.5px]"
+                  className="nx-input nx-select py-1 text-[12px]"
                 >
                   {table.map((row) => (
                     <option key={row.letter} value={row.letter}>
@@ -268,7 +268,7 @@ export function GpaTool() {
                   inputMode="decimal"
                   aria-label={L.credits}
                   dir="ltr"
-                  className="nx-input py-1 text-center text-[11.5px]"
+                  className="nx-input py-1 text-center text-[12px]"
                 />
                 <button
                   type="button"
@@ -285,29 +285,29 @@ export function GpaTool() {
           <button
             type="button"
             onClick={() => setCourses((current) => [...current, newCourse()])}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[11.5px] font-medium text-muted transition hover:border-line-strong hover:text-main"
+            className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[12px] font-medium text-muted transition hover:border-line-strong hover:text-main"
           >
             <Plus className="size-3.5" />
             {L.add}
           </button>
 
           <div className="mt-3 rounded-xl border border-line bg-main/[0.03] p-3">
-            <p className="text-[11px] font-semibold text-muted">{L.scale}</p>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-soft">{L.scaleHint}</p>
+            <p className="text-[12px] font-semibold text-muted">{L.scale}</p>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-soft">{L.scaleHint}</p>
             <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {table.map((row) => (
                 <label
                   key={row.letter}
                   className="flex items-center gap-1.5 rounded-lg border border-line bg-main/[0.02] px-2 py-1"
                 >
-                  <span className="tabular w-7 shrink-0 text-[11px] font-semibold text-main">{row.letter}</span>
+                  <span className="tabular w-7 shrink-0 text-[12px] font-semibold text-main">{row.letter}</span>
                   <input
                     value={String(row.points)}
                     onChange={(event) => setPoints(row.letter, event.target.value)}
                     inputMode="decimal"
                     dir="ltr"
                     aria-label={`${row.letter} ${L.points}`}
-                    className="w-full min-w-0 bg-transparent text-center text-[11px] text-muted outline-none"
+                    className="w-full min-w-0 bg-transparent text-center text-[12px] text-muted outline-none"
                   />
                 </label>
               ))}
@@ -317,22 +317,22 @@ export function GpaTool() {
 
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-line bg-panel p-4 text-center backdrop-blur-xl">
-            <p className="text-[10.5px] uppercase tracking-wide text-soft">{L.result}</p>
+            <p className="text-[12px] uppercase tracking-wide text-soft">{L.result}</p>
             <p className="tabular mt-1 text-4xl font-semibold text-main">
               {formatGradePoint(totals.gpa)}
             </p>
-            <p className="mt-1 text-[10.5px] text-soft">
+            <p className="mt-1 text-[12px] text-soft">
               {L.weighted} · {preset === "hundred" ? L.presets.hundred : preset === "five" ? L.presets.five : L.presets.four}
             </p>
             {totals.gpa !== null && totals.gpa > max ? (
-              <p className="mt-1 text-[10.5px] text-warn">
+              <p className="mt-1 text-[12px] text-warn">
                 {lang === "ar" ? `أعلى من ${max}؟ راجع قيم السلّم.` : `Above ${max}? Check your scale values.`}
               </p>
             ) : null}
           </div>
 
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <dl className="flex flex-col gap-1.5 text-[11.5px]">
+            <dl className="flex flex-col gap-1.5 text-[12px]">
               <div className="flex items-center justify-between">
                 <dt className="text-soft">{L.creditsTotal}</dt>
                 <dd className="tabular font-medium text-main">{formatNumber(totals.credits)}</dd>
@@ -348,7 +348,7 @@ export function GpaTool() {
                 </dd>
               </div>
             </dl>
-            <p className="mt-2 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">
+            <p className="mt-2 border-t border-line pt-2 text-[12px] leading-relaxed text-soft">
               {totals.counted === 0 ? L.empty : L.saved}
             </p>
           </div>

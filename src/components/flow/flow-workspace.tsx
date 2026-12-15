@@ -150,7 +150,7 @@ export function FlowWorkspace() {
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-          <p className="mb-1.5 text-[11.5px] font-medium text-muted">{L.input}</p>
+          <p className="mb-1.5 text-[12px] font-medium text-muted">{L.input}</p>
           <textarea
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -161,13 +161,13 @@ export function FlowWorkspace() {
 
           <div className="mt-3 flex items-center gap-2">
             <Workflow className="size-4 text-accent" />
-            <p className="text-[11.5px] font-medium text-muted">{L.steps}</p>
-            <span className="ms-auto text-[10px] text-soft">{L.run}</span>
+            <p className="text-[12px] font-medium text-muted">{L.steps}</p>
+            <span className="ms-auto text-[12px] text-soft">{L.run}</span>
           </div>
 
           <ol className="mt-2 flex flex-col gap-1.5">
             {steps.length === 0 ? (
-              <li className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[11.5px] text-soft">
+              <li className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[12px] text-soft">
                 {L.emptySteps}
               </li>
             ) : (
@@ -181,7 +181,7 @@ export function FlowWorkspace() {
                       failed ? "border-danger/40 bg-danger/10" : "border-line bg-main/[0.02]",
                     )}
                   >
-                    <span className="tabular grid size-5 shrink-0 place-items-center rounded-md border border-line text-[10px] text-soft">
+                    <span className="tabular grid size-5 shrink-0 place-items-center rounded-md border border-line text-[12px] text-soft">
                       {index + 1}
                     </span>
                     <select
@@ -193,7 +193,7 @@ export function FlowWorkspace() {
                           ),
                         )
                       }
-                      className="nx-input nx-select flex-1 py-1 text-[11.5px]"
+                      className="nx-input nx-select flex-1 py-1 text-[12px]"
                       aria-label={`step ${index + 1}`}
                     >
                       {stepDefs.map((definition) => (
@@ -236,7 +236,7 @@ export function FlowWorkspace() {
             <select
               value={nextOp}
               onChange={(event) => setNextOp(event.target.value as StepOp)}
-              className="nx-input nx-select w-auto py-1.5 text-[11px]"
+              className="nx-input nx-select w-auto py-1.5 text-[12px]"
               aria-label={L.addStep}
             >
               {stepDefs.map((definition) => (
@@ -248,7 +248,7 @@ export function FlowWorkspace() {
             <button
               type="button"
               onClick={addStep}
-              className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-1.5 text-[11px] font-medium text-main transition hover:border-line-strong"
+              className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-1.5 text-[12px] font-medium text-main transition hover:border-line-strong"
             >
               <Plus className="size-3.5 text-accent" />
               {L.addStep}
@@ -257,7 +257,7 @@ export function FlowWorkspace() {
               type="button"
               onClick={saveFlow}
               disabled={steps.length === 0}
-              className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-1.5 text-[11px] text-muted transition hover:text-main disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-1.5 text-[12px] text-muted transition hover:text-main disabled:opacity-40"
             >
               <Save className="size-3.5" />
               {L.save}
@@ -268,7 +268,7 @@ export function FlowWorkspace() {
                 setSteps(EXAMPLE_STEPS.map((op, index) => ({ id: `ex${index}`, op })));
                 setInput(exampleText);
               }}
-              className="ms-auto rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+              className="ms-auto rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
             >
               {L.example}
             </button>
@@ -278,32 +278,32 @@ export function FlowWorkspace() {
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[11.5px] font-medium text-muted">{L.output}</p>
+              <p className="text-[12px] font-medium text-muted">{L.output}</p>
               <CopyButton value={result.output} />
             </div>
             {result.failedAt !== null ? (
-              <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger">
+              <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] leading-relaxed text-danger">
                 {L.failedAt(result.failedAt, stepLabel(steps[result.failedAt]?.op ?? "trim", lang))}
                 {result.message ? ` ${L.errors[result.message] ?? ""}` : ""}
               </p>
             ) : (
               <pre
-                className="max-h-[260px] min-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-main/[0.02] p-3 font-mono text-[11.5px] leading-relaxed text-main"
+                className="max-h-[260px] min-h-[140px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-main/[0.02] p-3 font-mono text-[12px] leading-relaxed text-main"
                 dir="auto"
               >
                 {result.output || "—"}
               </pre>
             )}
-            <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-soft">
+            <p className="mt-2 flex items-start gap-1.5 text-[12px] leading-relaxed text-soft">
               <Info className="mt-0.5 size-3 shrink-0" />
               {L.note}
             </p>
           </div>
 
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.saved}</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.saved}</p>
             {saved.length === 0 ? (
-              <p className="mt-2 text-[11px] text-soft">{L.noSaved}</p>
+              <p className="mt-2 text-[12px] text-soft">{L.noSaved}</p>
             ) : (
               <ul className="mt-2 flex flex-col gap-1.5">
                 {saved.map((flow) => (
@@ -311,10 +311,10 @@ export function FlowWorkspace() {
                     <button
                       type="button"
                       onClick={() => setSteps(flow.steps)}
-                      className="min-w-0 flex-1 rounded-lg border border-line bg-main/[0.02] px-2 py-1.5 text-start text-[11.5px] text-main transition hover:border-line-strong"
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-main/[0.02] px-2 py-1.5 text-start text-[12px] text-main transition hover:border-line-strong"
                     >
                       <span className="block truncate">{flow.name}</span>
-                      <span className="tabular block text-[10px] text-soft">{flow.steps.length} steps</span>
+                      <span className="tabular block text-[12px] text-soft">{flow.steps.length} steps</span>
                     </button>
                     <button
                       type="button"

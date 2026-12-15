@@ -90,7 +90,7 @@ export function Base64Tool() {
 
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11.5px] font-medium text-muted">{L.output}</p>
+            <p className="text-[12px] font-medium text-muted">{L.output}</p>
             <CopyButton value={output} />
           </div>
           {errorText ? <ErrorNote>{errorText}</ErrorNote> : null}
@@ -100,7 +100,7 @@ export function Base64Tool() {
           >
             {output || <span className="text-soft">—</span>}
           </div>
-          <p className="mt-2 text-[10.5px] text-soft">
+          <p className="mt-2 text-[12px] text-soft">
             {L.size}: <span className="tabular">{formatNumber(new Blob([output]).size)}</span> {L.bytes}
           </p>
         </div>

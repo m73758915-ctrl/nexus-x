@@ -290,17 +290,17 @@ export function AiChat() {
             <p className="text-[13px] font-semibold text-main" dir="ltr">
               {L.title}
             </p>
-            <p className="truncate text-[10.5px] text-soft">{L.subtitle}</p>
+            <p className="truncate text-[12px] text-soft">{L.subtitle}</p>
           </div>
           <div className="ms-auto flex items-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium",
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[12px] font-medium",
                 checking
                   ? "border-line bg-main/[0.03] text-soft"
                   : configured && !statusError
                     ? "border-ok/30 bg-ok/10 text-ok"
-                    : "border-warn/30 bg-warn/10 text-warn",
+                    : "border-warn/40 bg-warn/[0.14] text-main",
               )}
             >
               <span
@@ -323,7 +323,7 @@ export function AiChat() {
               <button
                 type="button"
                 onClick={clear}
-                className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
               >
                 <Trash2 className="size-3" />
                 {L.clear}
@@ -339,7 +339,7 @@ export function AiChat() {
                 <Sparkles className="size-5" />
               </span>
               <p className="mt-3 text-sm font-semibold text-main">{L.emptyTitle}</p>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-soft">{L.emptyBody}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-soft">{L.emptyBody}</p>
               <div className="mt-3 flex flex-col gap-1.5">
                 {L.suggestions.map((suggestion) => (
                   <button
@@ -349,7 +349,7 @@ export function AiChat() {
                       setInput(suggestion);
                       inputRef.current?.focus();
                     }}
-                    className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-start text-[11.5px] text-muted transition hover:border-line-strong hover:text-main"
+                    className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-start text-[12px] text-muted transition hover:border-line-strong hover:text-main"
                   >
                     {suggestion}
                   </button>
@@ -388,7 +388,7 @@ export function AiChat() {
                       ) : null}
                     </div>
                     {!isUser && message.content ? (
-                      <CopyButton value={message.content} className="mt-1 border-0 px-1.5 py-0.5 text-[10px]" />
+                      <CopyButton value={message.content} className="mt-1 border-0 px-1.5 py-0.5 text-[12px]" />
                     ) : null}
                   </div>
                 </div>
@@ -398,10 +398,10 @@ export function AiChat() {
         </div>
 
         {errorText ? (
-          <div className="mx-3 mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger sm:mx-4">
+          <div className="mx-3 mb-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] leading-relaxed text-danger sm:mx-4">
             <p>{errorText}</p>
             {errorDetail ? (
-              <p className="mt-1 break-words font-mono text-[10px] text-danger/80" dir="ltr">
+              <p className="mt-1 break-words font-mono text-[12px] text-danger/80" dir="ltr">
                 {errorDetail}
               </p>
             ) : null}
@@ -458,14 +458,14 @@ export function AiChat() {
               {lastProvider ? <span className="nx-xs text-soft">{L.answeredBy}: <bdi>{lastProvider}</bdi></span> : null}
             </div>
           )}
-          <p className="mt-2 text-[10.5px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? L.notSaved : L.chosenDisclosure(choice === "gemini" ? "Gemini" : choice === "groq" ? "Groq" : "OpenRouter")}</p>
+          <p className="mt-2 text-[12px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? L.notSaved : L.chosenDisclosure(choice === "gemini" ? "Gemini" : choice === "groq" ? "Groq" : "OpenRouter")}</p>
         </div>
       </div>
 
       <aside className="flex flex-col gap-3">
         <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.statusTitle}</p>
-          <dl className="mt-2.5 flex flex-col gap-1.5 text-[11.5px]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.statusTitle}</p>
+          <dl className="mt-2.5 flex flex-col gap-1.5 text-[12px]">
             <div className="flex items-center justify-between gap-2">
               <dt className="text-soft">{L.provider}</dt>
               <dd className="font-medium text-main" dir="ltr">
@@ -482,22 +482,22 @@ export function AiChat() {
         </div>
 
         {statusError ? (
-          <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
-            <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
+          <div className="rounded-2xl border border-warn/35 bg-warn/[0.12] p-4">
+            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-main">
               <KeyRound className="size-3.5" />
               {statusError === "rate_limited" ? L.statusLimited : L.statusUnknown}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+            <p className="mt-1.5 max-w-[68ch] text-[12px] leading-relaxed text-muted">
               {statusError === "rate_limited" ? L.statusLimitedBody : L.statusUnknownBody}
             </p>
           </div>
         ) : !checking && !configured ? (
-          <div className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4">
-            <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warn">
+          <div className="rounded-2xl border border-warn/35 bg-warn/[0.12] p-4">
+            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-main">
               <KeyRound className="size-3.5" />
               {L.keyMissing}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{L.keyMissingBody}</p>
+            <p className="mt-1.5 max-w-[68ch] text-[12px] leading-relaxed text-muted">{L.keyMissingBody}</p>
           </div>
         ) : null}
       </aside>

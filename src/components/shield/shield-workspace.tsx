@@ -123,7 +123,7 @@ export function ShieldWorkspace() {
         <div className="flex items-center gap-2">
           <Link2 className="size-4 text-accent" />
           <h2 className="text-[13px] font-semibold text-main">{L.linkTitle}</h2>
-          <span className="text-[10.5px] text-soft">· {L.linkSub}</span>
+          <span className="text-[12px] text-soft">· {L.linkSub}</span>
         </div>
 
         <input
@@ -137,11 +137,11 @@ export function ShieldWorkspace() {
         />
 
         {!value.trim() ? (
-          <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-6 text-center text-[11.5px] text-soft">
+          <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-6 text-center text-[12px] text-soft">
             {L.empty}
           </p>
         ) : !analysis.ok ? (
-          <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] text-danger">
+          <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
             {lang === "ar" ? "هذا ليس رابطاً صالحاً." : "That is not a valid link."}
           </p>
         ) : (
@@ -156,18 +156,18 @@ export function ShieldWorkspace() {
               )}
               <div className="min-w-0">
                 <p className="text-[12px] font-semibold">{L.verdicts[analysis.verdict]}</p>
-                <p className="mt-0.5 break-all font-mono text-[10.5px] opacity-80" dir="ltr">
+                <p className="mt-0.5 break-all font-mono text-[12px] opacity-80" dir="ltr">
                   {analysis.host || analysis.normalized}
                 </p>
               </div>
-              <span className="tabular ms-auto shrink-0 rounded-md border border-current/30 px-1.5 py-0.5 text-[10px]">
+              <span className="tabular ms-auto shrink-0 rounded-md border border-current/30 px-1.5 py-0.5 text-[12px]">
                 {L.score} {analysis.score}
               </span>
             </div>
 
-            <p className="mt-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-soft">{L.findingsTitle}</p>
+            <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.findingsTitle}</p>
             {analysis.findings.length === 0 ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+              <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted">
                 <Check className="size-3.5 text-ok" />
                 {L.none}
               </p>
@@ -176,7 +176,7 @@ export function ShieldWorkspace() {
                 {analysis.findings.map((finding) => (
                   <li
                     key={finding.id}
-                    className={cn("rounded-lg border px-2.5 py-1.5 text-[11.5px] leading-relaxed", severityStyles[finding.severity])}
+                    className={cn("rounded-lg border px-2.5 py-1.5 text-[12px] leading-relaxed", severityStyles[finding.severity])}
                   >
                     {L.findings[finding.id] ?? finding.id}
                   </li>
@@ -184,7 +184,7 @@ export function ShieldWorkspace() {
               </ul>
             )}
 
-            <p className="mt-3 flex items-start gap-1.5 border-t border-line pt-2.5 text-[10px] leading-relaxed text-soft">
+            <p className="mt-3 flex items-start gap-1.5 border-t border-line pt-2.5 text-[12px] leading-relaxed text-soft">
               <Lock className="mt-0.5 size-3 shrink-0" />
               {L.disclaimer}
             </p>
@@ -201,15 +201,15 @@ export function ShieldWorkspace() {
             <ShieldCheck className="size-4 text-ok" />
             {L.passwordCard}
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">{L.passwordBody}</p>
-          <p className="mt-2 text-[11px] font-medium text-ok">{L.passwordCta} →</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-muted">{L.passwordBody}</p>
+          <p className="mt-2 text-[12px] font-medium text-ok">{L.passwordCta} →</p>
         </Link>
 
         <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
           <p className="text-[12.5px] font-semibold text-main">{L.privacyTitle}</p>
           <ul className="mt-1.5 flex flex-col gap-1">
             {L.privacy.map((item) => (
-              <li key={item} className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
+              <li key={item} className="flex items-start gap-1.5 text-[12px] leading-relaxed text-muted">
                 <Check className="mt-0.5 size-3 shrink-0 text-ok" />
                 {item}
               </li>

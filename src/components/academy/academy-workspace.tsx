@@ -384,7 +384,7 @@ export function AcademyWorkspace() {
             </button>
           ))}
         </div>
-        <p className="ms-auto flex items-center gap-1.5 text-[10.5px] text-soft">
+        <p className="ms-auto flex items-center gap-1.5 text-[12px] text-soft">
           <Info className="size-3.5 shrink-0" />
           {L.localNote}
         </p>
@@ -394,9 +394,9 @@ export function AcademyWorkspace() {
         {tab === "build" ? (
           <div>
             <p className="text-[13px] font-semibold text-main">{L.buildTitle}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-soft">{L.buildSub}</p>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-soft">{L.buildSub}</p>
 
-            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[12px] leading-relaxed text-muted">
               <Info className="mt-0.5 size-3 shrink-0 text-accent" />
               {L.uploadPrivacy}
             </p>
@@ -421,7 +421,7 @@ export function AcademyWorkspace() {
                 if (file) void extractFromFile(file);
               }}
               className={cn(
-                "mt-2 cursor-pointer rounded-xl border border-dashed p-3 text-center transition",
+                "mt-2 cursor-pointer border-b border-dashed border-line-strong p-3 text-center transition",
                 dragging ? "border-accent/60 bg-accent/[0.06]" : "border-line-strong bg-main/[0.02] hover:border-accent/50",
                 extracting && "pointer-events-none opacity-70",
               )}
@@ -441,21 +441,21 @@ export function AcademyWorkspace() {
                 {extracting ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
                 {extracting ? L.extracting : L.uploadTitle}
               </span>
-              <span className="mt-0.5 block text-[10.5px] leading-relaxed text-soft">{L.uploadHint}</span>
+              <span className="mt-0.5 block text-[12px] leading-relaxed text-soft">{L.uploadHint}</span>
             </div>
 
-            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-main/[0.02] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-soft">
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-main/[0.02] px-2.5 py-1.5 text-[12px] leading-relaxed text-soft">
               <Info className="mt-0.5 size-3 shrink-0 text-warn" />
               {L.limits}
             </p>
 
             {extractError ? (
-              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-danger">
+              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-danger">
                 {extractError}
               </p>
             ) : null}
             {extractNote && !extractError ? (
-              <p className="mt-2 text-[10.5px] text-soft">{extractNote}</p>
+              <p className="mt-2 text-[12px] text-soft">{extractNote}</p>
             ) : null}
 
             <textarea
@@ -476,11 +476,11 @@ export function AcademyWorkspace() {
                 <Plus className="size-3.5" />
                 {L.generate}
               </button>
-              <span className="tabular text-[11px] text-muted">
+              <span className="tabular text-[12px] text-muted">
                 {cardsPhrase(parsed.cards.length)} {L.saved}
               </span>
               {parsed.skipped > 0 ? (
-                <span className="tabular text-[11px] text-warn">
+                <span className="tabular text-[12px] text-warn">
                   {linesPhrase(parsed.skipped)} {L.skipped}
                 </span>
               ) : null}
@@ -489,7 +489,7 @@ export function AcademyWorkspace() {
                 onClick={() => setSource(lang === "ar"
                   ? "التفاضل — معدل تغيّر التابع عند نقطة\nالنهايات — القيمة التي يقترب منها التابع\nالمتجه — كمية لها مقدار واتجاه\nالتسارع — معدل تغيّر السرعة بالنسبة للزمن"
                   : "Derivative — the rate of change at a point\nLimit — the value a function approaches\nVector — a quantity with size and direction\nAcceleration — the rate of change of velocity")}
-                className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
               >
                 <Sparkles className="size-3" />
                 {lang === "ar" ? "مثال" : "Example"}
@@ -503,10 +503,10 @@ export function AcademyWorkspace() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="tabular text-[11px] text-muted">
+                  <span className="tabular text-[12px] text-muted">
                     {L.progress}: {formatNumber(index + 1)} / {formatNumber(cards.length)}
                   </span>
-                  <span className="tabular text-[11px] text-ok">
+                  <span className="tabular text-[12px] text-ok">
                     {formatNumber(known)} {L.knownCount}
                   </span>
                   <button
@@ -519,7 +519,7 @@ export function AcademyWorkspace() {
                         cards: cards.map((card) => ({ f: card.front, b: card.back })),
                       })
                     }
-                    className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                    className="ms-auto inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
                   >
                     <Share2 className="size-3" />
                     {L.shareDeck}
@@ -532,7 +532,7 @@ export function AcademyWorkspace() {
                       setFlipped(false);
                       notice(L.noticeReset);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
                   >
                     <RotateCcw className="size-3" />
                     {L.resetProgress}
@@ -545,7 +545,7 @@ export function AcademyWorkspace() {
                       setIndex(0);
                       notice(L.noticeCleared);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-danger"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-danger"
                   >
                     <Trash2 className="size-3" />
                     {L.clearAll}
@@ -569,13 +569,13 @@ export function AcademyWorkspace() {
                     )}
                     aria-label={L.flip}
                   >
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-soft">
                       {flipped ? L.back : L.front}
                     </span>
                     <span className="mt-2 whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-main" dir="auto">
                       {flipped ? current.back : current.front}
                     </span>
-                    <span className="mt-3 text-[10px] text-soft">{L.flip}</span>
+                    <span className="mt-3 text-[12px] text-soft">{L.flip}</span>
                   </button>
                 ) : null}
 
@@ -586,7 +586,7 @@ export function AcademyWorkspace() {
                       setFlipped(false);
                       setIndex((value) => (value > 0 ? value - 1 : cards.length - 1));
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[11.5px] text-muted transition hover:text-main"
+                    className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[12px] text-muted transition hover:text-main"
                   >
                     <ArrowRight className="size-3.5 ltr:hidden" />
                     <ArrowLeft className="size-3.5 rtl:hidden" />
@@ -595,14 +595,14 @@ export function AcademyWorkspace() {
                   <button
                     type="button"
                     onClick={() => mark(false)}
-                    className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[11.5px] font-medium text-warn transition hover:opacity-90"
+                    className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[12px] font-medium text-warn transition hover:opacity-90"
                   >
                     {L.unknown}
                   </button>
                   <button
                     type="button"
                     onClick={() => mark(true)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-ok/30 bg-ok/10 px-3 py-2 text-[11.5px] font-medium text-ok transition hover:opacity-90"
+                    className="inline-flex items-center gap-1 rounded-xl border border-ok/30 bg-ok/10 px-3 py-2 text-[12px] font-medium text-ok transition hover:opacity-90"
                   >
                     <Check className="size-3.5" />
                     {L.known}
@@ -613,7 +613,7 @@ export function AcademyWorkspace() {
                       setFlipped(false);
                       setIndex((value) => (value + 1 < cards.length ? value + 1 : 0));
                     }}
-                    className="ms-auto inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[11.5px] text-muted transition hover:text-main"
+                    className="ms-auto inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[12px] text-muted transition hover:text-main"
                   >
                     {L.next}
                     <ArrowLeft className="size-3.5 ltr:hidden" />
@@ -626,9 +626,9 @@ export function AcademyWorkspace() {
         ) : (
           <div>
             <p className="text-[13px] font-semibold text-main">{L.assistTitle}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-soft">{L.assistSub}</p>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-soft">{L.assistSub}</p>
 
-            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-muted">
+            <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-accent/35 bg-accent/[0.07] px-2.5 py-1.5 text-[12px] leading-relaxed text-muted">
               <Info className="mt-0.5 size-3 shrink-0 text-accent" />
               {L.assistPrivacy}
             </p>
@@ -647,7 +647,7 @@ export function AcademyWorkspace() {
                 <button
                   type="button"
                   onClick={addQuestionsAsCards}
-                  className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[11.5px] text-muted transition hover:border-line-strong hover:text-main"
+                  className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-[12px] text-muted transition hover:border-line-strong hover:text-main"
                 >
                   <Plus className="size-3.5" />
                   {L.assistAddCards}
@@ -656,7 +656,7 @@ export function AcademyWorkspace() {
             </div>
 
             {assistError ? (
-              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-danger">
+              <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-danger">
                 {assistError}
               </p>
             ) : null}
@@ -665,7 +665,7 @@ export function AcademyWorkspace() {
               <div className="mt-3 flex flex-col gap-2">
                 {assist.summary ? (
                   <div className="rounded-xl border border-line bg-main/[0.02] px-3 py-2.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">{L.assistSummary}</p>
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-soft">{L.assistSummary}</p>
                     <p className="mt-1.5 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-main" dir="auto">
                       {assist.summary}
                     </p>
@@ -673,7 +673,7 @@ export function AcademyWorkspace() {
                 ) : null}
                 {assist.questions.length > 0 ? (
                   <>
-                    <p className="tabular text-[10px] font-semibold uppercase tracking-[0.16em] text-soft">
+                    <p className="tabular text-[12px] font-semibold uppercase tracking-[0.16em] text-soft">
                       {L.assistQuestions} · {formatNumber(assist.questions.length)}
                     </p>
                     <ol className="flex flex-col gap-1.5">
@@ -699,7 +699,7 @@ export function AcademyWorkspace() {
                                       : [...current, position],
                                   )
                                 }
-                                className="mt-1.5 rounded-lg border border-line px-2 py-0.5 text-[10.5px] text-soft transition hover:border-line-strong hover:text-main"
+                                className="mt-1.5 rounded-lg border border-line px-2 py-0.5 text-[12px] text-soft transition hover:border-line-strong hover:text-main"
                               >
                                 {open ? L.assistHide : L.assistShow}
                               </button>
@@ -712,7 +712,7 @@ export function AcademyWorkspace() {
                 ) : null}
               </div>
             ) : source.trim().length < 40 ? (
-              <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-6 text-center text-[12px] text-soft">
+              <p className="mt-3 border-t border-dashed border-line px-3 py-6 text-center text-[12px] text-soft">
                 {L.assistEmpty}
               </p>
             ) : null}

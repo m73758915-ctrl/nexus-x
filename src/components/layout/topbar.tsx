@@ -63,7 +63,7 @@ export function Topbar({
         >
           <Search className="size-3.5 shrink-0" strokeWidth={1.75} />
           <span className="hidden truncate sm:block">{t.topbar.search}</span>
-          <kbd className="ms-auto hidden shrink-0 rounded border border-line px-1.5 py-0.5 text-[10px] text-soft md:block">
+          <kbd className="ms-auto hidden shrink-0 rounded border border-line px-1.5 py-0.5 text-[12px] text-soft md:block">
             Ctrl K
           </kbd>
         </button>

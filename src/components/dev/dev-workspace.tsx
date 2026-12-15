@@ -142,7 +142,7 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
             </button>
           ))}
         </div>
-        {tab === "js" ? <p className="ms-auto flex items-center gap-1.5 text-[10.5px] text-soft">
+        {tab === "js" ? <p className="ms-auto flex items-center gap-1.5 text-[12px] text-soft">
           <Info className="size-3.5 shrink-0" />
           {L.sandboxNote}
         </p> : null}
@@ -153,11 +153,11 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="mb-2 flex items-center gap-2">
               <Code2 className="size-4 text-accent" />
-              <span className="text-[11.5px] font-medium text-muted">JavaScript</span>
+              <span className="text-[12px] font-medium text-muted">JavaScript</span>
               <button
                 type="button"
                 onClick={() => setCode(JS_EXAMPLE[lang])}
-                className="ms-auto rounded-lg border border-line px-2 py-1 text-[10px] text-soft transition hover:text-main"
+                className="ms-auto rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
               >
                 {L.example}
               </button>
@@ -182,22 +182,22 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
               <button
                 type="button"
                 onClick={() => setRunId(0)}
-                className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-2 text-[11px] text-soft transition hover:text-main"
+                className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-2 text-[12px] text-soft transition hover:text-main"
               >
                 <RotateCcw className="size-3" />
                 {L.clear}
               </button>
-              <span className="ms-auto text-[10px] text-soft">sandbox: allow-scripts</span>
+              <span className="ms-auto text-[12px] text-soft">sandbox: allow-scripts</span>
             </div>
           </div>
 
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="mb-2 flex items-center gap-2">
               <Terminal className="size-4 text-accent-2" />
-              <span className="text-[11.5px] font-medium text-muted">{L.output}</span>
+              <span className="text-[12px] font-medium text-muted">{L.output}</span>
             </div>
             {runId === 0 ? (
-              <div className="min-h-[260px] rounded-xl border border-line bg-main/[0.03] p-3 text-[11.5px] text-soft">
+              <div className="min-h-[260px] border-t border-line p-3 text-[12px] text-soft">
                 {L.emptyOutput}
               </div>
             ) : (
@@ -219,11 +219,11 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="mb-2 flex items-center gap-2">
               <Code2 className="size-4 text-accent" />
-              <span className="text-[11.5px] font-medium text-muted">HTML / CSS</span>
+              <span className="text-[12px] font-medium text-muted">HTML / CSS</span>
               <button
                 type="button"
                 onClick={() => setHtml(HTML_EXAMPLE[lang])}
-                className="ms-auto rounded-lg border border-line px-2 py-1 text-[10px] text-soft transition hover:text-main"
+                className="ms-auto rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
               >
                 {L.example}
               </button>
@@ -238,7 +238,7 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
             />
           </div>
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <p className="mb-2 text-[11.5px] font-medium text-muted">{L.htmlNote}</p>
+            <p className="mb-2 text-[12px] font-medium text-muted">{L.htmlNote}</p>
             <iframe
               title="HTML / CSS"
               sandbox=""
@@ -250,7 +250,7 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <label className="mb-1.5 block text-[11px] font-medium text-muted" htmlFor="dev-regex">
+            <label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="dev-regex">
               {L.regexPattern}
             </label>
             <input
@@ -261,7 +261,7 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
               spellCheck={false}
               className="nx-input font-mono text-[12px]"
             />
-            <label className="mb-1.5 mt-2 block text-[11px] font-medium text-muted" htmlFor="dev-flags">
+            <label className="mb-1.5 mt-2 block text-[12px] font-medium text-muted" htmlFor="dev-flags">
               {L.regexFlags}
             </label>
             <input
@@ -272,7 +272,7 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
               spellCheck={false}
               className="nx-input font-mono text-[12px]"
             />
-            <label className="mb-1.5 mt-2 block text-[11px] font-medium text-muted" htmlFor="dev-sample">
+            <label className="mb-1.5 mt-2 block text-[12px] font-medium text-muted" htmlFor="dev-sample">
               {L.regexText}
             </label>
             <textarea
@@ -284,18 +284,18 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
             />
           </div>
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <p className="mb-2 text-[11.5px] font-medium text-muted">
+            <p className="mb-2 text-[12px] font-medium text-muted">
               {L.regexMatches}
               {regex.ok ? (
                 <span className="tabular ms-1.5 text-soft">({regex.matches.length})</span>
               ) : null}
             </p>
             {!regex.ok ? (
-              <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] text-danger">
+              <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
                 {L.regexInvalid}
               </p>
             ) : regex.matches.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-[11.5px] text-soft">
+              <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-[12px] text-soft">
                 {L.regexNone}
               </p>
             ) : (
@@ -305,11 +305,11 @@ export function DevWorkspace({ nonce }: { nonce: string }) {
                     key={`${match.index}-${index}`}
                     className="flex items-center gap-2 rounded-lg border border-line bg-main/[0.02] px-2.5 py-1.5"
                   >
-                    <span className="tabular shrink-0 text-[10px] text-soft">#{index + 1}</span>
-                    <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] text-main" dir="auto">
+                    <span className="tabular shrink-0 text-[12px] text-soft">#{index + 1}</span>
+                    <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-main" dir="auto">
                       {match.text}
                     </span>
-                    <span className="tabular shrink-0 text-[10px] text-soft">@{match.index}</span>
+                    <span className="tabular shrink-0 text-[12px] text-soft">@{match.index}</span>
                   </li>
                 ))}
               </ul>

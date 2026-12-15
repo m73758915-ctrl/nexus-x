@@ -16,6 +16,7 @@ import {
   Target,
   Timer,
 } from "lucide-react";
+import { LogoMark } from "@/components/layout/logo";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { newId, useLifeState } from "@/lib/life/store";
 import { useOverview } from "@/lib/dashboard/overview";
@@ -80,6 +81,7 @@ function Panel({
   children,
   index = 0,
   className,
+  id,
 }: {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -88,9 +90,11 @@ function Panel({
   children: React.ReactNode;
   index?: number;
   className?: string;
+  id?: string;
 }) {
   return (
     <section
+      id={id}
       className={cn("nx-glass nx-rise flex flex-col p-4", className)}
       style={{ "--i": index } as React.CSSProperties}
     >
@@ -232,7 +236,14 @@ export function CommandCenter() {
       {/* masthead */}
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0 flex-1">
-          <p className="nx-eyebrow">{L.eyebrow}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <LogoMark className="size-7 rounded-xl lg:hidden" />
+            <p className="nx-eyebrow">{L.eyebrow}</p>
+            <a href="#nexus-xp" className="nx-chip ms-auto border-gold/30 text-gold lg:hidden">
+              <Flame aria-hidden="true" className="size-3.5" />
+              {overview.loaded ? `${L.xpTitle}: ${formatNumber(overview.level.level)}` : L.xpTitle}
+            </a>
+          </div>
           <h1 className="nx-display mt-2 text-balance">
             {greeting}
             <span className="text-soft"> · </span>
@@ -378,7 +389,7 @@ export function CommandCenter() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <Panel title={L.xpTitle} icon={Flame} index={0} className="nx-rule-gold">
+          <Panel id="nexus-xp" title={L.xpTitle} icon={Flame} index={0} className="nx-rule-gold scroll-mt-16">
             <div className="flex items-end justify-between gap-2">
               <div>
                 <p className="nx-xs text-soft">{L.xpLevel}</p>

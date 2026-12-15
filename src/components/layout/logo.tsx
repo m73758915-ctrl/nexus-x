@@ -1,8 +1,11 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export function LogoMark({ className }: { className?: string }) {
+  const gradientId = useId();
   return (
     <span
+      aria-hidden="true"
       className={cn(
         "nx-logo-mark relative grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-accent-3 via-accent to-accent-2 p-px shadow-[0_12px_30px_-16px_var(--nx-glow)]",
         className,
@@ -11,7 +14,7 @@ export function LogoMark({ className }: { className?: string }) {
       <span className="grid size-full place-items-center rounded-[15px] bg-panel-strong">
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
           <defs>
-            <linearGradient id="nx-logo-gradient" x1="0" y1="0" x2="24" y2="24">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="24" y2="24">
               <stop offset="0%" stopColor="var(--nx-accent-3)" />
               <stop offset="55%" stopColor="var(--nx-accent)" />
               <stop offset="100%" stopColor="var(--nx-accent-2)" />
@@ -19,7 +22,7 @@ export function LogoMark({ className }: { className?: string }) {
           </defs>
           <path
             d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"
-            stroke="url(#nx-logo-gradient)"
+            stroke={`url(#${gradientId})`}
             strokeWidth="2.6"
             strokeLinecap="round"
           />

@@ -2,8 +2,8 @@
  * The site's background, as two drifting gradient layers and one hairline
  * grid. CSS only: the layers animate `transform` on their own, so the work
  * happens on the compositor and never on the main thread. globals.css stops
- * them completely under `prefers-reduced-motion` and in `nx-lite` mode, and
- * drops the second layer on small screens.
+ * them completely under `prefers-reduced-motion`, and drops the second layer
+ * in `nx-lite` mode and on small screens.
  */
 export function Background() {
   return (

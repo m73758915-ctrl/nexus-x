@@ -17,7 +17,6 @@ function ensureContext(): AudioContext | null {
       if (!Ctor) return null;
       context = new Ctor();
     }
-    if (context.state === "suspended") void context.resume();
     return context;
   } catch {
     return null;
@@ -37,6 +36,16 @@ export function playClick(): void {
   if (!soundEnabled()) return;
   const ctx = ensureContext();
   if (!ctx) return;
+  if (ctx.state !== "running") {
+    // A phone may not enter the running state until after the first tap.
+    // Schedule that tap after the audio clock starts; swallow a blocked resume.
+    void ctx.resume().then(() => { if (soundEnabled()) emitClick(ctx); }).catch(() => {});
+    return;
+  }
+  emitClick(ctx);
+}
+
+function emitClick(ctx: AudioContext): void {
   try {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -45,7 +54,7 @@ export function playClick(): void {
     osc.frequency.setValueAtTime(760, now);
     osc.frequency.exponentialRampToValueAtTime(430, now + 0.05);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
     osc.connect(gain);
     gain.connect(ctx.destination);

@@ -15,6 +15,7 @@
   --nx-bg-2: #efe9dc;
   --nx-panel: rgba(255, 255, 255, 0.68);
   --nx-panel-solid: #fffdf7;
+  --nx-panel-fallback: linear-gradient(155deg, #fffefa, #f0f6ef);
   --nx-panel-strong: #ffffff;
   --nx-line: rgba(10, 52, 44, 0.13);
   --nx-line-strong: rgba(10, 52, 44, 0.26);
@@ -67,6 +68,7 @@
   --nx-bg-2: #071a15;
   --nx-panel: rgba(9, 33, 27, 0.62);
   --nx-panel-solid: #0a231d;
+  --nx-panel-fallback: linear-gradient(155deg, #12362d, #0a231d 72%);
   --nx-panel-strong: #0c2a23;
   --nx-line: rgba(224, 190, 125, 0.16);
   --nx-line-strong: rgba(224, 190, 125, 0.32);
@@ -284,7 +286,7 @@ html[lang="ar"] .nx-eyebrow {
 /* Anything without backdrop-filter gets a solid panel that looks deliberate. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .nx-glass {
-    background: var(--nx-panel-solid);
+    background: var(--nx-panel-fallback);
   }
 }
 
@@ -421,8 +423,8 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 
 /* ---------- low-end / data-saver mode -------------------------------- */
 /* Set by the inline bootstrap when the device reports little memory, few
-   cores, Save-Data, or a 2G link. Everything continuous stops, glass turns
-   into a solid panel, shadows flatten. The layout is identical. */
+   cores, Save-Data, or a 2G link. One gradient moves; panels use a static
+   highlight instead of sampling the area behind them. */
 /* nx-lite is "less", not "off": one layer stays, at a slower period, still
    transform-only. What it drops is the work: backdrop-filter, watermark,
    shadows. prefers-reduced-motion below is the only thing that stops motion,
@@ -432,7 +434,7 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 .nx-lite .nx-bg__grid { opacity: 0.3; }
 .nx-lite .nx-watermark { display: none; }
 .nx-lite .nx-glass {
-  background: var(--nx-panel-solid);
+  background: var(--nx-panel-fallback);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
@@ -440,8 +442,20 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 .nx-lite .nx-primary { background-image: none; background-color: var(--nx-fill); }
 .nx-lite * { transition-duration: 0.001ms !important; }
 
-/* Small screens: one drifting layer instead of two. */
+/* On phones, a smaller wash and stronger travel make one layer legible. */
+@keyframes nx-drift-mobile {
+  from { transform: translate3d(-9%, -3%, 0); }
+  to { transform: translate3d(9%, 6%, 0); }
+}
 @media (max-width: 640px) {
+  .nx-bg__layer--a {
+    background-image:
+      radial-gradient(24rem 28rem at 32% 22%, var(--nx-wash-a), transparent 72%),
+      radial-gradient(22rem 24rem at 75% 47%, var(--nx-wash-b), transparent 70%);
+    animation-name: nx-drift-mobile;
+    animation-duration: 26s;
+  }
+  .nx-lite .nx-bg__layer--a { animation-duration: 44s; }
   .nx-bg__layer--b { display: none; }
 }
 
@@ -457,10 +471,10 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
   border: 1px solid var(--nx-line);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--nx-panel-solid); }
+  .glass { background: var(--nx-panel-fallback); }
 }
 .nx-lite .glass {
-  background: var(--nx-panel-solid);
+  background: var(--nx-panel-fallback);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

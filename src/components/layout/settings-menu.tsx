@@ -100,6 +100,7 @@ export function SettingsMenu() {
               setSound(next);
               if (next === "on") playClick();
             }}
+            data-nx-sound-toggle
             aria-pressed={sound === "on"}
             className="mt-1.5 flex w-full items-center justify-between rounded-md px-2 py-1.5 text-[12px] text-muted transition-colors hover:bg-main/[0.04]"
           >

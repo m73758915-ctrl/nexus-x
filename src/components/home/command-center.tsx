@@ -102,7 +102,7 @@ function Panel({
         <Icon className="size-4 shrink-0 text-accent" />
         <h2 className="nx-h3 min-w-0 flex-1 truncate">{title}</h2>
         {href ? (
-          <Link
+          <Link prefetch={false}
             href={href}
             className="nx-xs inline-flex shrink-0 items-center gap-1 font-medium text-muted transition hover:text-accent"
           >
@@ -444,7 +444,7 @@ export function CommandCenter() {
                   const Icon = tile.icon;
                   return (
                     <li key={tile.key}>
-                      <Link
+                      <Link prefetch={false}
                         href={tile.href}
                         className="group flex h-full flex-col rounded-lg border border-line bg-main/[0.02] p-2.5 transition hover:border-line-strong"
                       >
@@ -476,7 +476,7 @@ export function CommandCenter() {
               if (!tool) return null;
               const Icon = tool.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={row.slug}
                   href={`/tools/${row.slug}`}
                   className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[12px] text-main transition-colors hover:border-line-strong"

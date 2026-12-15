@@ -27,7 +27,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   weight: ["400", "500", "600"],
   variable: "--font-plex-ar",
   display: "swap",
-  preload: true,
+  preload: false,
 });
 
 /**

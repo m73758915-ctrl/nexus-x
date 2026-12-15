@@ -10,7 +10,10 @@ import {
   getApiKey,
   isAiConfigured,
 } from "@/lib/ai/config";
-import { checkRateLimit, clientIp, isAllowedOrigin } from "@/lib/ai/guards";
+import { isAllowedOrigin } from "@/lib/ai/guards";
+import { canTryFallback, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { aiVisitor } from "@/lib/ai/visitor";
+import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,17 +29,21 @@ interface IncomingMessage {
 const PRIME_TIMEOUT_MS = 25_000;
 /** Largest request body we will even look at: a few long messages, nothing more. */
 const MAX_BODY_BYTES = 64 * 1024;
-/** How much of the raw upstream body we keep for diagnostics. */
+/** Cap the buffered reply before it is parsed. */
 const RAW_KEEP = 200_000;
-const RAW_SAMPLE = 600;
 
 /** Tells the UI whether a key exists, without ever exposing it. */
-export async function GET() {
-  return Response.json({
-    provider: AI_PROVIDER,
-    model: AI_MODEL,
-    configured: isAiConfigured(),
-  });
+export async function GET(request: NextRequest) {
+  const candidates: ChatModel[] = [
+    ...(hasOpenRouter() ? openRouterChatModels.map((m): ChatModel => ({ ...m, provider: "openrouter" })) : []),
+    ...(isAiConfigured() ? [{ id: "gemini", label: AI_MODEL, provider: "gemini" as const }] : []),
+  ];
+  return aiVisitor(request).attach(Response.json({
+    provider: hasOpenRouter() ? "openrouter" : AI_PROVIDER,
+    model: hasOpenRouter() ? process.env.OPENROUTER_MODEL?.trim() : AI_MODEL,
+    configured: isAiConfigured() || hasTextFallbacks(),
+    models: candidates,
+  }));
 }
 
 function friendlyStatus(status: number): string {
@@ -55,7 +62,6 @@ interface UpstreamMeta {
   status: number;
   contentType: string;
   mode: "sse" | "json" | "unknown";
-  sample: string;
   finishReason?: string;
   blockReason?: string;
   upstreamError?: string;
@@ -158,8 +164,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
-  // 2. Per-IP sliding window, before anything expensive happens.
-  const verdict = checkRateLimit(clientIp(request));
+  // Check the IP and optional signed anonymous browser quota before calling AI.
+  const visitor = aiVisitor(request);
+  const verdict = visitor.limit();
   if (!verdict.allowed) {
     return Response.json(
       {
@@ -213,16 +220,53 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "bad_request" }, { status: 400 });
   }
 
-  // 4. The key lives on the server only.
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    return Response.json({ error: "not_configured" }, { status: 503 });
+  const messages: TextMessage[] = [{ role: "system", content: AI_SYSTEM_PROMPT }, ...trimmed.map((m): TextMessage => ({
+    role: m.role === "assistant" ? "assistant" : "user", content: String(m.content),
+  }))];
+  const selected = (payload as { model?: unknown } | null)?.model ?? "auto";
+  if (typeof selected !== "string") return visitor.attach(fail(400, "bad_request"));
+  const specific = openRouterChoice(selected);
+  const result = (r: FallbackResult) => {
+    if (r.kind === "blocked") return fail(422, "blocked");
+    if (r.kind === "unavailable") return fail(503, "all_ai_unavailable");
+    return new Response(r.text, { headers: {
+      "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${r.provider}`,
+    } });
+  };
+  if (selected !== "auto" && selected !== "gemini") {
+    if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id)));
   }
+  if (selected === "auto" && hasOpenRouter()) {
+    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter");
+    if (alternate.kind !== "unavailable") return visitor.attach(result(alternate));
+  }
+  if (selected === "auto") {
+    const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq");
+    if (next.kind !== "unavailable") return visitor.attach(result(next));
+  }
+  let primary: Response;
+  try {
+    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks());
+  } catch {
+    primary = fail(502, "upstream");
+  }
+  if (primary.ok || selected === "gemini" || !hasTextFallbacks()) return visitor.attach(primary);
+  const reason = (await primary.clone().json() as { error: string }).error;
+  if (!canTryFallback(reason)) return visitor.attach(primary);
+  return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cerebras")));
+}
 
-  const contents = trimmed.map((message) => ({
+async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean) {
+  const apiKey = getApiKey();
+  if (!apiKey) return fail(503, "not_configured");
+  const contents = messages.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(message.content) }],
+    parts: [{ text: message.content }],
   }));
+  const abort = new AbortController();
+  const startup = setTimeout(() => abort.abort(), fastFail ? 16_000 : 49_000);
+  const upstreamSignal = AbortSignal.any([signal, abort.signal, AbortSignal.timeout(50_000)]);
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,
@@ -238,24 +282,21 @@ export async function POST(request: NextRequest) {
         systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
         generationConfig: { temperature: 0.7, maxOutputTokens: AI_MAX_OUTPUT_TOKENS },
       }),
-      signal: AbortSignal.timeout(50_000),
+      signal: upstreamSignal,
     });
-  } catch (error) {
-    console.error("[ai] upstream fetch failed", String(error));
+  } catch {
+    clearTimeout(startup);
+    console.error("[ai] upstream fetch failed");
     return fail(502, "upstream");
   }
 
   const contentType = upstream.headers.get("content-type") ?? "";
-  const meta: UpstreamMeta = { status: upstream.status, contentType, mode: "unknown", sample: "", sawCandidate: false };
+  const meta: UpstreamMeta = { status: upstream.status, contentType, mode: "unknown", sawCandidate: false };
 
   if (!upstream.ok || !upstream.body) {
-    let detail = "";
-    try {
-      detail = redact((await upstream.text()).slice(0, 1200));
-    } catch {
-      /* body unavailable */
-    }
-    console.error("[ai] upstream rejected", upstream.status, contentType, detail.slice(0, RAW_SAMPLE));
+    clearTimeout(startup);
+    void upstream.body?.cancel().catch(() => {});
+    console.info("[ai] upstream rejected", upstream.status, contentType);
     return fail(upstream.status === 429 ? 503 : 502, friendlyStatus(upstream.status));
   }
 
@@ -265,13 +306,15 @@ export async function POST(request: NextRequest) {
   let sseBuffer = "";
   let primedText = "";
   let streamEnded = false;
-  const deadline = Date.now() + PRIME_TIMEOUT_MS;
+  const deadline = Date.now() + (fastFail ? 16_000 : PRIME_TIMEOUT_MS);
 
   // Prime: read until the first text arrives, the stream ends, or we time out.
   // Nothing is sent to the client before this, so a silent upstream can still
   // become a real error status instead of a 200 with an empty body.
   while (!primedText && !streamEnded && Date.now() < deadline) {
-    const { done, value } = await reader.read();
+    let part;
+    try { part = await reader.read(); } catch { clearTimeout(startup); return fail(502, "upstream"); }
+    const { done, value } = part;
     if (done) {
       streamEnded = true;
       break;
@@ -282,7 +325,6 @@ export async function POST(request: NextRequest) {
       const trimmedChunk = chunk.trimStart();
       if (chunk.includes("data:")) meta.mode = "sse";
       else if (trimmedChunk.startsWith("[") || trimmedChunk.startsWith("{")) meta.mode = "json";
-      meta.sample = raw.slice(0, RAW_SAMPLE);
     }
     if (meta.mode === "sse") {
       sseBuffer += chunk.replace(/\r\n/g, "\n");
@@ -302,7 +344,7 @@ export async function POST(request: NextRequest) {
     } catch {
       /* already closed */
     }
-    const sample = (raw || sseBuffer).slice(0, RAW_SAMPLE);
+    clearTimeout(startup);
     console.error(
       "[ai] no text from upstream",
       JSON.stringify({
@@ -311,8 +353,8 @@ export async function POST(request: NextRequest) {
         mode: meta.mode,
         finishReason: meta.finishReason,
         blockReason: meta.blockReason,
-        upstreamError: meta.upstreamError,
-        sample,
+        upstreamError: Boolean(meta.upstreamError),
+
       }),
     );
 
@@ -322,7 +364,8 @@ export async function POST(request: NextRequest) {
     return fail(502, "empty_reply");
   }
 
-  // Text arrived: stream it, then keep streaming the rest of the reply.
+  clearTimeout(startup);
+  // Never switch provider after returning the first content.
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -372,7 +415,7 @@ export async function POST(request: NextRequest) {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
       "X-Accel-Buffering": "no",
-      "X-Nexus-AI": `model=${AI_MODEL};mode=${meta.mode}`,
+      "X-Nexus-AI": `provider=gemini;model=${AI_MODEL};mode=${meta.mode}`,
     },
   });
 }

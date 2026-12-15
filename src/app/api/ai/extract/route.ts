@@ -6,7 +6,8 @@ import {
   AI_PROVIDER,
   getApiKey,
 } from "@/lib/ai/config";
-import { checkRateLimit, clientIp, isAllowedOrigin } from "@/lib/ai/guards";
+import { isAllowedOrigin } from "@/lib/ai/guards";
+import { aiVisitor } from "@/lib/ai/visitor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,8 +71,12 @@ function readPayload(raw: string): { text: string; pagesRead?: string; totalPage
 
 export async function POST(request: NextRequest) {
   if (!isAllowedOrigin(request)) return fail(403, "forbidden");
+  const visitor = aiVisitor(request);
+  return visitor.attach(await handle(request, visitor));
+}
 
-  const verdict = checkRateLimit(clientIp(request));
+async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor>) {
+  const verdict = visitor.limit();
   if (!verdict.allowed) {
     return Response.json(
       {
@@ -128,13 +133,7 @@ export async function POST(request: NextRequest) {
   const raw = await upstream.text();
 
   if (!upstream.ok) {
-    let detail = "";
-    try {
-      detail = (JSON.parse(raw) as { error?: { message?: string } })?.error?.message ?? "";
-    } catch {
-      detail = raw.slice(0, 300);
-    }
-    console.error("[ai-extract] upstream rejected", upstream.status, detail.slice(0, 300));
+    console.info("[ai-extract] upstream rejected", upstream.status);
     const code = upstream.status === 429 ? "provider_quota" : upstream.status >= 500 ? "upstream" : "invalid_key";
     return fail(upstream.status === 429 ? 503 : 502, code);
   }

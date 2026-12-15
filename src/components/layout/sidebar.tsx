@@ -38,7 +38,7 @@ export function SidebarContent({
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto p-2.5">
       <div className={cn("flex items-center gap-2 px-1.5 pt-1.5", collapsed && "justify-center")}>
-        <Link href="/" onClick={onNavigate} aria-label="NEXUS X" className="min-w-0">
+        <Link prefetch={false} href="/" onClick={onNavigate} aria-label="NEXUS X" className="min-w-0">
           <Logo compact={collapsed} />
         </Link>
         {showClose ? (
@@ -63,7 +63,7 @@ export function SidebarContent({
           const active = isActive(pathname, section.href);
           const Icon = section.icon;
           return (
-            <Link
+            <Link prefetch={false}
               key={section.key}
               href={section.href}
               onClick={onNavigate}

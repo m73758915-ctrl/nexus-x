@@ -47,7 +47,7 @@ const text = {
     assistTitle: "أسئلة وملخص من نفس المادة",
     assistSub: "يقرأ النص الذي في الصندوق ويكتب ملخصاً قصيراً وأسئلة مراجعة من المادة نفسها.",
     assistPrivacy:
-      "نص المادة في الصندوق يُرسل إلى Gemini من Google عبر خادم الموقع لتوليد الأسئلة والملخص. لا يُخزَّن النص ولا النتيجة.",
+      "نص المادة في الصندوق يذهب عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Gemini، ثم Cerebras عند تفعيله. الموقع لا يحفظ النص أو النتيجة؛ لكل مزوّد سياسة بياناته.",
     assistRun: "أنشئ الأسئلة والملخص",
     assistRunning: "جارٍ التوليد… قد يأخذ نصف دقيقة.",
     assistEmpty: "الصق مادة في تبويب «إنشاء البطاقات» أولاً، أو ارفع صورة أو PDF هناك. هذا التبويب يقرأ نفس النص.",
@@ -68,6 +68,7 @@ const text = {
       no_text: "لم أجد نصاً مقروءاً في هذا الملف. جرّب صورة أوضح.",
       rate_limited: "طلبات كثيرة بسرعة. انتظر دقيقة ثم أعد المحاولة.",
       daily_limit: "وصلت إلى الحد اليومي للطلبات. جرّب لاحقاً أو استخدم الأدوات المحلية.",
+      all_ai_unavailable: "الذكاء الاصطناعي غير متاح الآن. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       provider_quota: "وصل Gemini إلى حد الاستخدام. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       not_configured: "استخراج النص من الملفات غير متاح الآن. الصق النص في الصندوق بدلاً من ذلك.",
       blocked: "رُفض الملف من فلتر المحتوى.",
@@ -113,7 +114,7 @@ const text = {
     assistTitle: "Questions and a summary from the same material",
     assistSub: "Reads the text in the box and writes a short summary and review questions from that material.",
     assistPrivacy:
-      "The material in the box is sent to Google's Gemini through this site's server to generate the questions and summary. Neither the text nor the result is stored.",
+      "The text in the box goes through this site to OpenRouter first when enabled, then Groq if enabled, then Gemini, then Cerebras if enabled. This site does not save the text or result; providers have their own data policies.",
     assistRun: "Generate questions and summary",
     assistRunning: "Generating… this can take half a minute.",
     assistEmpty: "Paste material in the “Build cards” tab first, or upload an image or PDF there. This tab reads the same text.",
@@ -134,6 +135,7 @@ const text = {
       no_text: "No readable text was found in that file. Try a clearer image.",
       rate_limited: "Too many requests in a row. Wait a minute and try again.",
       daily_limit: "You reached the daily request limit. Try later or use the local tools.",
+      all_ai_unavailable: "AI is unavailable right now. Try again later; local tools are unaffected.",
       provider_quota: "Gemini reached its usage limit. Try again later; local tools are unaffected.",
       not_configured: "Reading text from files is unavailable right now. Paste the text into the box instead.",
       blocked: "The file was refused by the content filter.",
@@ -315,7 +317,7 @@ export function AcademyWorkspace() {
         // extraction messages talk about uploading a file, which is the other tab.
         const code = payload.error ?? "";
         setAssistError(
-          ["rate_limited", "daily_limit", "provider_quota", "forbidden"].includes(code) ? L.errors[code] : L.assistFailed,
+          ["rate_limited", "daily_limit", "provider_quota", "all_ai_unavailable", "forbidden", "blocked"].includes(code) ? L.errors[code] : L.assistFailed,
         );
         return;
       }

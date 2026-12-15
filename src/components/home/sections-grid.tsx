@@ -20,7 +20,7 @@ export function SectionsGrid() {
           const Icon = section.icon;
           return (
             <Reveal key={section.key} delay={Math.min(index * 2, 16)}>
-              <Link
+              <Link prefetch={false}
                 href={section.href}
                 className="group flex h-full flex-col rounded-xl border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-main/[0.03]"
               >

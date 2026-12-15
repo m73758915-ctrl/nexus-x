@@ -49,7 +49,7 @@ export function ToolsIndex() {
                   const Icon = tool.icon;
                   return (
                     <Reveal key={tool.slug} delay={Math.min(index * 2, 12)}>
-                      <Link
+                      <Link prefetch={false}
                         href={`/tools/${tool.slug}`}
                         onClick={() => recordToolOpen(tool.slug)}
                         className="group flex h-full flex-col rounded-xl border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-main/[0.03]"

@@ -13,9 +13,9 @@ export function Traits() {
       titleAr: "خصوصية أولاً",
       titleEn: "Privacy first",
       bodyAr:
-        "الأدوات تعمل داخل متصفحك ولا تغادر جهازك. استثناءان صريحان: NEXUS AI يرسل ما تكتبه، والأكاديمية ترسل الملف الذي ترفعه، وكلاهما يذهب إلى Gemini من Google عبر خادم الموقع، ولا يُخزَّن أي منهما.",
+        "الأدوات العادية تعمل داخل متصفحك. المحادثة وأسئلة الأكاديمية تستخدم خدمات ذكاء اصطناعي عبر خادم الموقع؛ أسماء المزوّدين تظهر قبل الإرسال. استخراج النص من الملفات يستخدم Gemini فقط.",
       bodyEn:
-        "The tools run inside your browser and never leave your device. Two clear exceptions: NEXUS AI sends what you type, and the Academy sends the file you upload. Both go to Google's Gemini through this site's server, and neither is stored.",
+        "Ordinary tools run in your browser. Chat and Academy questions use AI providers through the site's server; the providers are listed before you send. File extraction uses Gemini only.",
     },
     {
       icon: Languages,

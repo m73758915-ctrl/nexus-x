@@ -15,7 +15,7 @@
    images that keep their name, is network-first with a cache fallback.
    API calls are never cached: they need the network. */
 
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = `nexus-x-${VERSION}`;
 const OFFLINE = "/offline";
 
@@ -54,6 +54,18 @@ const ASSETS = [
   "/icons/apple-touch-icon.png",
 ];
 
+const assetWrites = new Map();
+function cacheBuildAsset(cache, url) {
+  if (!assetWrites.has(url)) {
+    assetWrites.set(url, (async () => {
+      if (await cache.match(url)) return;
+      const asset = await fetch(url, { cache: "reload" });
+      if (asset.ok) await cache.put(url, asset);
+    })());
+  }
+  return assetWrites.get(url);
+}
+
 async function cacheRoute(cache, route) {
   const response = await fetch(route, { cache: "reload" });
   if (!response || !response.ok) return;
@@ -68,11 +80,7 @@ async function cacheRoute(cache, route) {
   while ((match = pattern.exec(html))) found.add(match[1]);
 
   await Promise.allSettled(
-    [...found].map(async (url) => {
-      if (await cache.match(url)) return;
-      const asset = await fetch(url, { cache: "reload" });
-      if (asset.ok) await cache.put(url, asset);
-    }),
+    [...found].map((url) => cacheBuildAsset(cache, url)),
   );
 }
 
@@ -83,6 +91,7 @@ self.addEventListener("install", (event) => {
       .then(async (cache) => {
         await Promise.allSettled(ASSETS.map((asset) => cache.add(asset)));
         await Promise.allSettled(ROUTES.map((route) => cacheRoute(cache, route)));
+        assetWrites.clear();
       })
       .then(() => self.skipWaiting()),
   );

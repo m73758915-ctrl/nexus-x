@@ -273,7 +273,7 @@ export function CommandCenter() {
       </div>
 
       {/* the grid */}
-      <div className="mt-6 grid gap-3 lg:grid-cols-[1.55fr_1fr]">
+      <div className="mt-6 grid items-start gap-3 lg:grid-cols-[1.55fr_1fr]">
         <div className="flex flex-col gap-3">
           <Panel title={L.tasksTitle} icon={Target} href="/life" hrefLabel={L.tasksLink} index={0}>
             {!overview.loaded ? (

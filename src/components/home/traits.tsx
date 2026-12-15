@@ -35,8 +35,8 @@ export function Traits() {
       icon: Sparkles,
       titleAr: "مجاني عند الإطلاق",
       titleEn: "Free at launch",
-      bodyAr: "كل ما تراه الآن مجاني وبلا حساب. لا وعود بلا سقف لخدمات مكلفة.",
-      bodyEn: "Everything you see is free and needs no account. No unlimited promises on paid services.",
+      bodyAr: "كل ما تراه الآن مجاني. لا وعود بلا سقف لخدمات مكلفة.",
+      bodyEn: "Everything you see is free. No unlimited promises on paid services.",
     },
   ];
 

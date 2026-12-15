@@ -5,7 +5,7 @@ import { LifeWorkspace } from "@/components/life/life-workspace";
 export const metadata: Metadata = {
   title: "الحياة اليومية",
   description:
-    "مساحة إنتاجية شخصية داخل NEXUS X: مهام وملاحظات ومؤقت تركيز، تعمل وتُحفظ داخل متصفحك بلا حساب.",
+    "مساحة إنتاجية شخصية داخل NEXUS X: مهام وملاحظات ومؤقت تركيز، تعمل وتُحفظ داخل متصفحك.",
 };
 
 export default function LifePage() {

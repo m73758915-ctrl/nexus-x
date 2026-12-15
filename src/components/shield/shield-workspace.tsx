@@ -46,7 +46,7 @@ const text = {
     passwordCta: "افتح الفاحص",
     privacyTitle: "ما لا نجمعه عنك",
     privacy: [
-      "لا حساب ولا تسجيل دخول، فلا نخزّن اسماً ولا بريداً.",
+      "لا نخزّن اسماً ولا بريداً، ولا نطلب أي بيانات شخصية.",
       "أداتا هذه الصفحة تعملان داخل متصفحك: الرابط وكلمة المرور لا يصلان إلى أي خادم.",
       "لا تتبّع ولا تحليلات ولا إعلانات في هذه النسخة.",
       "مفتاح الذكاء الاصطناعي يبقى على الخادم، ولا يُرسل إلى المتصفح.",
@@ -90,7 +90,7 @@ const text = {
     passwordCta: "Open the checker",
     privacyTitle: "What we do not collect",
     privacy: [
-      "No account and no sign-in, so no name or email is stored.",
+      "No name or email is stored, and no personal details are asked for.",
       "Both tools on this page run in your browser: the link and the password never reach a server.",
       "No tracking, no analytics, no ads in this build.",
       "The AI key stays on the server and is never sent to the browser.",

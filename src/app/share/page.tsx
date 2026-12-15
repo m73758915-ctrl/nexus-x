@@ -3,7 +3,7 @@ import { ShareView } from "@/components/share/share-view";
 
 export const metadata: Metadata = {
   title: "مشاركة",
-  description: "صفحة قراءة فقط لما شاركه أحدهم من NEXUS X: بطاقات مراجعة أو ملاحظة، داخل الرابط نفسه بلا حساب.",
+  description: "صفحة قراءة فقط لما شاركه أحدهم من NEXUS X: بطاقات مراجعة أو ملاحظة، داخل الرابط نفسه.",
   robots: { index: false, follow: false },
 };
 

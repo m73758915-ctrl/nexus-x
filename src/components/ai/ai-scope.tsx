@@ -7,7 +7,7 @@ const text = {
   ar: {
     liveTitle: "ما يعمل الآن في NEXUS AI",
     live: [
-      "محادثة حقيقية مع موديل Gemini، والرد يظهر أثناء توليده لا بعده.",
+      "محادثة مع أكثر من موديل عند توفّرها. الرد قد يظهر تدريجياً بحسب المزوّد.",
       "عربي وإنجليزي، والرد بلغة سؤالك.",
       "إيقاف التوليد، نسخ أي رد، ومحادثة جديدة.",
       "المفتاح يبقى على الخادم فقط: لا يصل إلى المتصفح ولا إلى المستودع.",
@@ -17,7 +17,7 @@ const text = {
   en: {
     liveTitle: "What works in NEXUS AI today",
     live: [
-      "A real conversation with a Gemini model, streamed while it is generated.",
+      "Chat with a choice of available models. Replies may appear as they are generated.",
       "Arabic and English; it answers in the language you wrote in.",
       "Stop generation, copy any reply, start a new chat.",
       "The key stays on the server: never in the browser, never in the repository.",

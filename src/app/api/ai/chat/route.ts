@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -41,9 +41,10 @@ export async function GET(request: NextRequest) {
     ...(isAiConfigured() ? [{ id: "gemini", label: AI_MODEL, provider: "gemini" as const }] : []),
   ];
   const routerActive = hasOpenRouter();
+  const cloudflare = cloudflareModel();
   return aiVisitor(request).attach(Response.json({
-    provider: routerActive ? "openrouter" : groq ? "groq" : AI_PROVIDER,
-    model: routerActive ? process.env.OPENROUTER_MODEL?.trim() : groq ?? AI_MODEL,
+    provider: routerActive ? "openrouter" : groq ? "groq" : cloudflare ? "cloudflare" : AI_PROVIDER,
+    model: routerActive ? process.env.OPENROUTER_MODEL?.trim() : groq ?? cloudflare ?? AI_MODEL,
     configured: isAiConfigured() || hasTextFallbacks(),
     models: candidates,
   }));
@@ -251,6 +252,8 @@ export async function POST(request: NextRequest) {
   if (selected === "auto") {
     const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq");
     if (next.kind !== "unavailable") return visitor.attach(result(next));
+    const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare");
+    if (workers.kind !== "unavailable") return visitor.attach(result(workers));
   }
   let primary: Response;
   try {
@@ -261,7 +264,7 @@ export async function POST(request: NextRequest) {
   if (primary.ok || selected === "gemini" || !hasTextFallbacks()) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
-  return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cerebras")));
+  return visitor.attach(fail(503, "all_ai_unavailable"));
 }
 
 async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean) {

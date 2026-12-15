@@ -11,8 +11,9 @@ async function main() {
   process.env.OPENROUTER_MODEL = "openrouter/free";
   process.env.GROQ_API_KEY = "mock";
   process.env.GROQ_MODEL = "mock";
-  process.env.CEREBRAS_MODEL = "mock";
-  delete process.env.CEREBRAS_API_KEY;
+  process.env.CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b";
+  delete process.env.CLOUDFLARE_API_KEY;
+  delete process.env.CLOUDFLARE_ACCOUNT_ID;
   process.env.NEXUS_ENABLE_AI_FALLBACKS = "1";
   process.env.NEXUS_AI_VISITOR_SECRET = "local-test-secret-not-for-production";
   const actualFetch = globalThis.fetch;
@@ -38,6 +39,14 @@ async function main() {
         assert.equal(payload.provider.max_price.request, 0);
         assert.equal(payload.provider.max_price.completion, 0);
       }
+      if (domain === "api.cloudflare.com") {
+        const payload = JSON.parse(String(options?.body));
+        assert.equal(payload.stream, false);
+        assert.equal(payload.model, "@cf/openai/gpt-oss-20b");
+        assert.equal(new URL(String(input)).pathname, `/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions`);
+        assert.equal(payload.provider, undefined);
+        assert.equal(payload.reasoning_effort, "low");
+      }
       return reply();
     };
   }
@@ -57,7 +66,7 @@ async function main() {
     const unavailable = await chat.POST(chatRequest());
     assert.equal(unavailable.status, 503);
     assert.equal((await unavailable.json()).error, "all_ai_unavailable");
-    assert.equal(calls.length, 3); // skips Cerebras without a key
+    assert.equal(calls.length, 3); // skips Cloudflare without a key or account ID
 
     mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": () => Response.json({ promptFeedback: { blockReason: "SAFETY" } }) });
     const blocked = await chat.POST(chatRequest());
@@ -82,6 +91,50 @@ async function main() {
     assert.equal(await (await chat.POST(chatRequest("groq"))).text(), "selected Groq only");
     assert.deepEqual(calls, ["api.groq.com"]);
 
+    // Cloudflare needs a token and a 32-character account ID; a token alone is skipped.
+    process.env.CLOUDFLARE_API_KEY = "mock";
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "Gemini, no account id" }] } }] }) });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "Gemini, no account id");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "generativelanguage.googleapis.com"]);
+
+    process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": () => complete("Cloudflare reply") });
+    const workers = await chat.POST(chatRequest());
+    assert.equal(await workers.text(), "Cloudflare reply");
+    assert.equal(workers.headers.get("x-nexus-ai"), "provider=cloudflare");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "api.cloudflare.com"]);
+
+    // Daily neuron allocation spent (error 3036): fail closed to the next provider.
+    const neurons = () => Response.json({ success: false, errors: [{ code: 3036, message: "Account limited" }] }, { status: 429 });
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": neurons, "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "Gemini after neurons" }] } }] }) });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "Gemini after neurons");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "api.cloudflare.com", "generativelanguage.googleapis.com"]);
+
+    // A model that needs the paid plan (403) must not stop the chain.
+    const paidOnly = () => Response.json({ success: false, errors: [{ code: 5035, message: "This model requires a Workers Paid plan" }] }, { status: 403 });
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": paidOnly, "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "Gemini after paid gate" }] } }] }) });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "Gemini after paid gate");
+
+    // A wrong model name arrives as 400; it is not a content refusal.
+    const noModel = () => Response.json({ success: false, errors: [{ code: 5007, message: "No such model" }] }, { status: 400 });
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": noModel, "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "Gemini after bad model" }] } }] }) });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "Gemini after bad model");
+
+    // A content refusal is never rerouted to another provider.
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": () => Response.json({ choices: [{ finish_reason: "content_filter", message: { content: "" } }] }), "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "should not run" }] } }] }) });
+    const refused = await chat.POST(chatRequest());
+    assert.equal(refused.status, 422);
+    assert.equal((await refused.json()).error, "blocked");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "api.cloudflare.com"]);
+
+    // The structured study route keeps the same order.
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": () => complete(JSON.stringify({ summary: "S", questions: [{ q: "Q?", a: "A" }] })), "generativelanguage.googleapis.com": limit });
+    const studyWorkers = await study.POST(new NextRequest(`${origin}/api/ai/study`, { method: "POST", headers: { origin, host: "nexus.example" }, body: JSON.stringify({text:"A study passage that is longer than forty characters."}) }));
+    assert.equal((await studyWorkers.json()).provider, "cloudflare");
+
+    delete process.env.CLOUDFLARE_API_KEY;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+
     process.env.NEXUS_ENABLE_AI_FALLBACKS = "0";
     mock({ "generativelanguage.googleapis.com": limit });
     const disabled = await chat.POST(chatRequest());
@@ -94,13 +147,26 @@ async function main() {
     assert.equal(metadata.provider, "groq");
     assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
 
+    // Cloudflare reports as the first provider when it is the only one left, but it
+    // is a fallback: it is not offered as a manual choice in the selector.
+    process.env.CLOUDFLARE_API_KEY = "mock";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+    delete process.env.GROQ_API_KEY;
+    const workersMeta = await (await chat.GET(chatRequest())).json();
+    assert.equal(workersMeta.provider, "cloudflare");
+    assert.equal(workersMeta.model, "@cf/openai/gpt-oss-20b");
+    assert.deepEqual(workersMeta.models.map((m: { id: string }) => m.id), ["gemini"]);
+    process.env.GROQ_API_KEY = "mock";
+    delete process.env.CLOUDFLARE_API_KEY;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+
     const firstVisitor = aiVisitor(chatRequest());
     const cookie = firstVisitor.attach(new Response()).headers.get("set-cookie")!.split(";", 1)[0];
     for (let i = 0; i < 11; i++) {
       const request = new NextRequest(`${origin}/api/ai/chat`, { headers: { cookie, "x-forwarded-for": `198.51.100.${i}` } });
       assert.equal(aiVisitor(request).limit().allowed, i < 10);
     }
-    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, structured study fallback, anonymous browser limit across IPs");
+    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, Cloudflare free-tier fallback, structured study fallback, anonymous browser limit across IPs");
   } finally { globalThis.fetch = actualFetch; }
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });

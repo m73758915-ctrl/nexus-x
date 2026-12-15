@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, AI_PROVIDER, getApiKey } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
 import { aiVisitor } from "@/lib/ai/visitor";
-import { canTryFallback, hasTextFallbacks, tryTextFallback } from "@/lib/ai/fallback";
+import { canTryFallback, hasOpenRouter, hasTextFallbacks, tryTextFallback, type TextMessage } from "@/lib/ai/fallback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,6 +103,19 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   if (material.length < MIN_CHARS) return fail(400, "too_short");
   if (material.length > MAX_CHARS) return fail(413, "too_long");
 
+  const messages: TextMessage[] = [{ role: "system", content: PROMPT }, { role: "user", content: material }];
+  const accepts = (text: string) => {
+    const lesson = readPayload(text);
+    return Boolean(lesson.summary && lesson.questions.length);
+  };
+  if (hasOpenRouter()) {
+    const result = await tryTextFallback(messages, 2500, request.signal, accepts, "openrouter");
+    if (result.kind === "ok") return Response.json({ provider: result.provider, model: result.model, ...readPayload(result.text) });
+    if (result.kind === "blocked") return fail(422, "blocked");
+  }
+  const next = await tryTextFallback(messages, 2500, request.signal, accepts, "groq");
+  if (next.kind === "ok") return Response.json({ provider: next.provider, model: next.model, ...readPayload(next.text) });
+  if (next.kind === "blocked") return fail(422, "blocked");
   const fallback = hasTextFallbacks();
   let primary: Response;
   try { primary = await fromGemini(material, request.signal, fallback); }
@@ -110,12 +123,7 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   if (primary.ok || !fallback) return primary;
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return primary;
-  const result = await tryTextFallback([
-    { role: "system", content: PROMPT }, { role: "user", content: material },
-  ], 2000, request.signal, (text) => {
-    const lesson = readPayload(text);
-    return Boolean(lesson.summary && lesson.questions.length);
-  });
+  const result = await tryTextFallback(messages, 2500, request.signal, accepts, "cerebras");
   if (result.kind === "blocked") return fail(422, "blocked");
   if (result.kind !== "ok") return fail(503, "all_ai_unavailable");
   return Response.json({ provider: result.provider, model: result.model, ...readPayload(result.text) });

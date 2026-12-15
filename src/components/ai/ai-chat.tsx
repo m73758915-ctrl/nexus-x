@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, CircleStop, KeyRound, Send, Sparkles, Trash2, UserRound } from "lucide-react";
+import type { ChatModel } from "@/lib/ai/models";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ChatMarkdown } from "@/components/ai/chat-markdown";
@@ -41,8 +42,14 @@ const text = {
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved:
-      "النص وسياق المحادثة يُرسلان عبر خادم الموقع إلى Gemini. إذا لم يتوفر، قد يُستخدم OpenRouter أو Groq أو Cerebras عند تفعيلها. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
+      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Gemini، ثم Cerebras عند تفعيله. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
+    modelChoice: "موديل المحادثة",
+    auto: "تلقائي",
+    freeModel: "مجاني",
+    answeredBy: "آخر رد من",
+    chosenDisclosure: (provider: string) => `النص وسياق المحادثة يُرسلان إلى ${provider} فقط عبر خادم الموقع. الموقع لا يحفظ المحادثة؛ للمزوّد سياسة بياناته.`,
     errors: {
+      provider_unavailable: "الموديل المختار غير متاح الآن. اختر تلقائي أو جرّب لاحقاً.",
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
       invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
       rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
@@ -91,8 +98,14 @@ const text = {
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
     notSaved:
-      "Your text and recent conversation context go through this site's server to Gemini. If Gemini is unavailable, an enabled fallback may be OpenRouter, Groq or Cerebras. This site does not save your chat; providers have their own data policies.",
+      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Gemini, then Cerebras if enabled. The site does not save your chat; providers have their own data policies.",
+    modelChoice: "Chat model",
+    auto: "Auto",
+    freeModel: "free",
+    answeredBy: "Last answer from",
+    chosenDisclosure: (provider: string) => `Your text and recent chat are sent only to ${provider} through this site. The site does not save the chat; the provider has its own data policy.`,
     errors: {
+      provider_unavailable: "The selected model is unavailable. Choose Auto or try again later.",
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
       invalid_key: "Chat could not start just now. Try again in a moment.",
       rate_limited: "The free request limit was hit. Wait a minute and try again.",
@@ -120,6 +133,7 @@ interface Status {
   configured: boolean;
   model: string;
   provider: string;
+  models?: ChatModel[];
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -130,6 +144,8 @@ export function AiChat() {
   const [status, setStatus] = useState<Status | null>(null);
   // A failed status check is not the same as "no key": keep the two apart.
   const [statusError, setStatusError] = useState<"rate_limited" | "unreachable" | null>(null);
+  const [choice, setChoice] = useState("auto");
+  const [lastProvider, setLastProvider] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -188,16 +204,16 @@ export function AiChat() {
         const response = await fetch("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history }),
+          body: JSON.stringify({ messages: history, model: choice }),
           signal: controller.signal,
         });
 
         if (!response.ok || !response.body) {
-          let code = "upstream";
+          let code = response.status === 429 ? "rate_limited" : "upstream";
           try {
             const data = (await response.json()) as { error?: string; message?: string };
             if (data?.error) code = data.error;
-            if (data?.message) setErrorDetail(data.message);
+
           } catch {
             /* keep the generic code */
           }
@@ -207,6 +223,7 @@ export function AiChat() {
           return;
         }
 
+        setLastProvider(response.headers.get("X-Nexus-AI")?.match(/(?:^|;)provider=(gemini|openrouter|groq|cerebras)(?:;|$)/)?.[1] ?? null);
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let accumulated = "";
@@ -234,7 +251,7 @@ export function AiChat() {
         abortRef.current = null;
       }
     },
-    [input, messages, streaming],
+    [input, messages, streaming, choice],
   );
 
   const stop = () => {
@@ -245,6 +262,7 @@ export function AiChat() {
   const clear = () => {
     abortRef.current?.abort();
     setMessages([]);
+    setLastProvider(null);
     setError(null);
     setErrorDetail(null);
     setInput("");
@@ -394,6 +412,7 @@ export function AiChat() {
           <div className="flex items-end gap-2">
             <textarea
               ref={inputRef}
+              aria-describedby="nexus-chat-routing"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
@@ -429,7 +448,17 @@ export function AiChat() {
               </button>
             )}
           </div>
-          <p className="mt-2 text-[10px] text-soft">{L.notSaved}</p>
+          {Boolean(status?.models?.length) && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <label className="nx-xs text-soft" htmlFor="nexus-chat-model">{L.modelChoice}</label>
+              <select className="nx-select nx-input w-fit max-w-full text-xs" id="nexus-chat-model" value={choice} onChange={e => setChoice(e.target.value)} disabled={streaming}>
+                <option value="auto">{L.auto}</option>
+                {status?.models?.map((model) => <option key={model.id} value={model.id}>{model.label}{model.provider === "openrouter" ? ` · ${L.freeModel}` : ""}</option>)}
+              </select>
+              {lastProvider ? <span className="nx-xs text-soft">{L.answeredBy}: <bdi>{lastProvider}</bdi></span> : null}
+            </div>
+          )}
+          <p className="mt-2 text-[10.5px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? L.notSaved : L.chosenDisclosure(choice === "gemini" ? "Gemini" : "OpenRouter")}</p>
         </div>
       </div>
 

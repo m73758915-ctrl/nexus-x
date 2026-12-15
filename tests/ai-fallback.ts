@@ -19,9 +19,9 @@ async function main() {
   const calls: string[] = [];
   let march = 0;
   const origin = "https://nexus.example";
-  const chatRequest = () => new NextRequest(`${origin}/api/ai/chat`, {
+  const chatRequest = (model = "auto") => new NextRequest(`${origin}/api/ai/chat`, {
     method: "POST", headers: { origin, host: "nexus.example", "x-forwarded-for": `192.0.2.${++march}` },
-    body: JSON.stringify({ messages: [{ role: "user", content: "Arithmetic practice" }] }),
+    body: JSON.stringify({ model, messages: [{ role: "user", content: "Arithmetic practice" }] }),
   });
   const complete = (text: string) => Response.json({ choices: [{ message: { content: text }, finish_reason: "stop" }] });
   const limit = () => Response.json({}, { status: 429 });
@@ -46,12 +46,12 @@ async function main() {
     const first = await chat.POST(chatRequest());
     assert.equal(await first.text(), "fallback response");
     assert.equal(first.headers.get("x-nexus-ai"), "provider=openrouter");
-    assert.deepEqual(calls, ["generativelanguage.googleapis.com", "openrouter.ai"]);
+    assert.deepEqual(calls, ["openrouter.ai"]);
     assert.match(first.headers.get("set-cookie") ?? "", /HttpOnly; SameSite=Strict; Secure/);
 
     mock({ "generativelanguage.googleapis.com": limit, "openrouter.ai": limit, "api.groq.com": () => complete("groq response") });
     assert.equal(await (await chat.POST(chatRequest())).text(), "groq response");
-    assert.deepEqual(calls, ["generativelanguage.googleapis.com", "openrouter.ai", "api.groq.com"]);
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com"]);
 
     mock({ "generativelanguage.googleapis.com": limit, "openrouter.ai": limit, "api.groq.com": limit });
     const unavailable = await chat.POST(chatRequest());
@@ -59,14 +59,24 @@ async function main() {
     assert.equal((await unavailable.json()).error, "all_ai_unavailable");
     assert.equal(calls.length, 3); // skips Cerebras without a key
 
-    mock({ "generativelanguage.googleapis.com": () => Response.json({ promptFeedback: { blockReason: "SAFETY" } }) });
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": () => Response.json({ promptFeedback: { blockReason: "SAFETY" } }) });
     const blocked = await chat.POST(chatRequest());
     assert.equal((await blocked.json()).error, "blocked");
-    assert.equal(calls.length, 1);
+    assert.equal(calls.length, 3);
 
     mock({ "generativelanguage.googleapis.com": limit, "openrouter.ai": () => complete(JSON.stringify({ summary: "Short summary", questions: [{ q: "What?", a: "This" }] })) });
     const result = await study.POST(new NextRequest(`${origin}/api/ai/study`, { method: "POST", headers: { origin, host: "nexus.example" }, body: JSON.stringify({text:"A study passage that is longer than forty characters."}) }));
     assert.equal((await result.json()).provider, "openrouter");
+
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": () => Response.json({ candidates: [{ content: { parts: [{ text: "Gemini backup" }] } }] }) });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "Gemini backup");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "generativelanguage.googleapis.com"]);
+
+    mock({ "openrouter.ai": () => complete("selected model only") });
+    assert.equal(await (await chat.POST(chatRequest("nvidia/nemotron-3.5-lightning:free"))).text(), "selected model only");
+    assert.deepEqual(calls, ["openrouter.ai"]);
+    assert.equal((await chat.POST(chatRequest("arbitrary-paid-model"))).status, 400);
+    assert.equal(calls.length, 1);
 
     process.env.NEXUS_ENABLE_AI_FALLBACKS = "0";
     mock({ "generativelanguage.googleapis.com": limit });

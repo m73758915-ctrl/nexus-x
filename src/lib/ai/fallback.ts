@@ -1,3 +1,5 @@
+import { openRouterChatModels } from "@/lib/ai/models";
+
 /** Text-only alternatives. Uploads remain on the primary extraction route. */
 export type TextMessage = { role: "system" | "user" | "assistant"; content: string };
 type Provider = "openrouter" | "groq" | "cerebras";
@@ -22,6 +24,10 @@ function configured(): Alternative[] {
 }
 
 export function hasTextFallbacks() { return configured().length > 0; }
+export function hasOpenRouter() { return configured().some((p) => p.id === "openrouter"); }
+export function openRouterChoice(id: string) {
+  return openRouterChatModels.find((model) => model.id === id);
+}
 
 export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
@@ -33,16 +39,19 @@ export async function tryTextFallback(
   maxTokens: number,
   signal: AbortSignal,
   accepts: (text: string) => boolean = (text) => Boolean(text.trim()),
+  selection: Provider | "all" = "all",
+  modelOverride?: string,
 ): Promise<FallbackResult> {
   const all = AbortSignal.any([signal, AbortSignal.timeout(27_000)]);
-  for (const p of configured()) {
+  const pool = configured().filter((p) => selection === "all" || selection === p.id);
+  for (const p of pool) {
     if (all.aborted) break;
     try {
       const response = await fetch(p.url, {
         method: "POST",
         headers: { "Authorization": `Bearer ${p.key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: p.model,
+          model: p.id === "openrouter" && modelOverride ? modelOverride : p.model,
           messages,
           max_tokens: maxTokens,
           stream: false,
@@ -67,7 +76,7 @@ export async function tryTextFallback(
       const choice = data.choices?.[0];
       if (choice?.finish_reason === "content_filter" || choice?.message?.refusal) return { kind: "blocked" };
       const text = typeof choice?.message?.content === "string" ? choice.message.content.trim() : "";
-      if (text && accepts(text)) return { kind: "ok", text, provider: p.id, model: p.model };
+      if (text && accepts(text)) return { kind: "ok", text, provider: p.id, model: p.id === "openrouter" && modelOverride ? modelOverride : p.model };
     } catch {
       console.info("[ai-fallback] provider did not respond", p.id);
     }

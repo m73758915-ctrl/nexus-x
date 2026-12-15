@@ -11,8 +11,9 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, hasTextFallbacks, tryTextFallback, type TextMessage } from "@/lib/ai/fallback";
+import { canTryFallback, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
+import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,10 +34,15 @@ const RAW_KEEP = 200_000;
 
 /** Tells the UI whether a key exists, without ever exposing it. */
 export async function GET(request: NextRequest) {
+  const candidates: ChatModel[] = [
+    ...(hasOpenRouter() ? openRouterChatModels.map((m): ChatModel => ({ ...m, provider: "openrouter" })) : []),
+    ...(isAiConfigured() ? [{ id: "gemini", label: AI_MODEL, provider: "gemini" as const }] : []),
+  ];
   return aiVisitor(request).attach(Response.json({
-    provider: AI_PROVIDER,
-    model: AI_MODEL,
+    provider: hasOpenRouter() ? "openrouter" : AI_PROVIDER,
+    model: hasOpenRouter() ? process.env.OPENROUTER_MODEL?.trim() : AI_MODEL,
     configured: isAiConfigured() || hasTextFallbacks(),
+    models: candidates,
   }));
 }
 
@@ -217,20 +223,38 @@ export async function POST(request: NextRequest) {
   const messages: TextMessage[] = [{ role: "system", content: AI_SYSTEM_PROMPT }, ...trimmed.map((m): TextMessage => ({
     role: m.role === "assistant" ? "assistant" : "user", content: String(m.content),
   }))];
-  const preferFastFail = hasTextFallbacks();
+  const selected = (payload as { model?: unknown } | null)?.model ?? "auto";
+  if (typeof selected !== "string") return visitor.attach(fail(400, "bad_request"));
+  const specific = openRouterChoice(selected);
+  const result = (r: FallbackResult) => {
+    if (r.kind === "blocked") return fail(422, "blocked");
+    if (r.kind === "unavailable") return fail(503, "all_ai_unavailable");
+    return new Response(r.text, { headers: {
+      "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${r.provider}`,
+    } });
+  };
+  if (selected !== "auto" && selected !== "gemini") {
+    if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id)));
+  }
+  if (selected === "auto" && hasOpenRouter()) {
+    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter");
+    if (alternate.kind !== "unavailable") return visitor.attach(result(alternate));
+  }
+  if (selected === "auto") {
+    const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq");
+    if (next.kind !== "unavailable") return visitor.attach(result(next));
+  }
   let primary: Response;
   try {
-    primary = await fromGemini(messages.slice(1), request.signal, preferFastFail);
+    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks());
   } catch {
     primary = fail(502, "upstream");
   }
-  if (primary.ok || !preferFastFail) return visitor.attach(primary);
+  if (primary.ok || selected === "gemini" || !hasTextFallbacks()) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
-  const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal);
-  if (alternate.kind === "blocked") return visitor.attach(fail(422, "blocked"));
-  if (alternate.kind === "unavailable") return visitor.attach(fail(503, "all_ai_unavailable"));
-  return visitor.attach(new Response(alternate.text, { headers: { "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${alternate.provider}` } }));
+  return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cerebras")));
 }
 
 async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean) {
@@ -391,7 +415,7 @@ async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
       "X-Accel-Buffering": "no",
-      "X-Nexus-AI": `model=${AI_MODEL};mode=${meta.mode}`,
+      "X-Nexus-AI": `provider=gemini;model=${AI_MODEL};mode=${meta.mode}`,
     },
   });
 }

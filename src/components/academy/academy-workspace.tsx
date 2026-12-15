@@ -47,7 +47,7 @@ const text = {
     assistTitle: "أسئلة وملخص من نفس المادة",
     assistSub: "يقرأ النص الذي في الصندوق ويكتب ملخصاً قصيراً وأسئلة مراجعة من المادة نفسها.",
     assistPrivacy:
-      "نص المادة في الصندوق يذهب عبر خادم الموقع إلى Gemini. إذا لم يتوفر، قد يُستخدم OpenRouter أو Groq أو Cerebras عند تفعيلها. الموقع لا يحفظ النص أو النتيجة؛ لكل مزوّد سياسة بياناته.",
+      "نص المادة في الصندوق يذهب عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Gemini، ثم Cerebras عند تفعيله. الموقع لا يحفظ النص أو النتيجة؛ لكل مزوّد سياسة بياناته.",
     assistRun: "أنشئ الأسئلة والملخص",
     assistRunning: "جارٍ التوليد… قد يأخذ نصف دقيقة.",
     assistEmpty: "الصق مادة في تبويب «إنشاء البطاقات» أولاً، أو ارفع صورة أو PDF هناك. هذا التبويب يقرأ نفس النص.",
@@ -114,7 +114,7 @@ const text = {
     assistTitle: "Questions and a summary from the same material",
     assistSub: "Reads the text in the box and writes a short summary and review questions from that material.",
     assistPrivacy:
-      "The text in the box goes through this site's server to Gemini. If Gemini is unavailable, an enabled fallback may be OpenRouter, Groq or Cerebras. This site does not save the text or result; providers have their own data policies.",
+      "The text in the box goes through this site to OpenRouter first when enabled, then Groq if enabled, then Gemini, then Cerebras if enabled. This site does not save the text or result; providers have their own data policies.",
     assistRun: "Generate questions and summary",
     assistRunning: "Generating… this can take half a minute.",
     assistEmpty: "Paste material in the “Build cards” tab first, or upload an image or PDF there. This tab reads the same text.",

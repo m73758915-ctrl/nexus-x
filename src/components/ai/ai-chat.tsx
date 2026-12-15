@@ -458,7 +458,7 @@ export function AiChat() {
               {lastProvider ? <span className="nx-xs text-soft">{L.answeredBy}: <bdi>{lastProvider}</bdi></span> : null}
             </div>
           )}
-          <p className="mt-2 text-[10.5px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? L.notSaved : L.chosenDisclosure(choice === "gemini" ? "Gemini" : "OpenRouter")}</p>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? L.notSaved : L.chosenDisclosure(choice === "gemini" ? "Gemini" : choice === "groq" ? "Groq" : "OpenRouter")}</p>
         </div>
       </div>
 

@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -34,8 +34,10 @@ const RAW_KEEP = 200_000;
 
 /** Tells the UI whether a key exists, without ever exposing it. */
 export async function GET(request: NextRequest) {
+  const groq = groqModel();
   const candidates: ChatModel[] = [
     ...(hasOpenRouter() ? openRouterChatModels.map((m): ChatModel => ({ ...m, provider: "openrouter" })) : []),
+    ...(groq ? [{ id: "groq", label: groq === "openai/gpt-oss-20b" ? "GPT-OSS 20B · Groq" : `${groq} · Groq`, provider: "groq" as const }] : []),
     ...(isAiConfigured() ? [{ id: "gemini", label: AI_MODEL, provider: "gemini" as const }] : []),
   ];
   return aiVisitor(request).attach(Response.json({
@@ -233,6 +235,10 @@ export async function POST(request: NextRequest) {
       "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${r.provider}`,
     } });
   };
+  if (selected === "groq") {
+    if (!groqModel()) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq")));
+  }
   if (selected !== "auto" && selected !== "gemini") {
     if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
     return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id)));

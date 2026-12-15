@@ -78,6 +78,10 @@ async function main() {
     assert.equal((await chat.POST(chatRequest("arbitrary-paid-model"))).status, 400);
     assert.equal(calls.length, 1);
 
+    mock({ "api.groq.com": () => complete("selected Groq only") });
+    assert.equal(await (await chat.POST(chatRequest("groq"))).text(), "selected Groq only");
+    assert.deepEqual(calls, ["api.groq.com"]);
+
     process.env.NEXUS_ENABLE_AI_FALLBACKS = "0";
     mock({ "generativelanguage.googleapis.com": limit });
     const disabled = await chat.POST(chatRequest());

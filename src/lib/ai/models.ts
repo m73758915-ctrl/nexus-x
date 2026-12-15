@@ -4,4 +4,4 @@ export const openRouterChatModels = [
   { id: "recursive/flint-v1.1:free", label: "Recursive Flint 1.1" },
 ] as const;
 
-export type ChatModel = { id: string; label: string; provider: "gemini" | "openrouter" };
+export type ChatModel = { id: string; label: string; provider: "gemini" | "openrouter" | "groq" };

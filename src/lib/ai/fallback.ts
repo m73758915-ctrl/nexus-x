@@ -25,6 +25,7 @@ function configured(): Alternative[] {
 
 export function hasTextFallbacks() { return configured().length > 0; }
 export function hasOpenRouter() { return configured().some((p) => p.id === "openrouter"); }
+export function groqModel() { return configured().find((p) => p.id === "groq")?.model; }
 export function openRouterChoice(id: string) {
   return openRouterChatModels.find((model) => model.id === id);
 }

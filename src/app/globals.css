@@ -65,19 +65,19 @@
 .dark {
   color-scheme: dark;
 
-  --nx-bg: #04100d;
-  --nx-bg-2: #071a15;
-  --nx-panel: rgba(9, 33, 27, 0.62);
-  --nx-panel-solid: #0a231d;
-  --nx-panel-fallback: linear-gradient(155deg, #12362d, #0a231d 72%);
-  --nx-glass-veil: rgba(11, 38, 31, 0.56);
-  --nx-panel-strong: #0c2a23;
+  --nx-bg: #020a07;
+  --nx-bg-2: #04120e;
+  --nx-panel: rgba(9, 32, 26, 0.66);
+  --nx-panel-solid: #071a15;
+  --nx-panel-fallback: linear-gradient(155deg, #0e2c25, #071a15 72%);
+  --nx-glass-veil: rgba(9, 32, 26, 0.6);
+  --nx-panel-strong: #08201a;
   --nx-line: rgba(224, 190, 125, 0.16);
   --nx-line-strong: rgba(224, 190, 125, 0.32);
 
   --nx-text: #eef4ef;
-  --nx-muted: #c3d2cb;
-  --nx-soft: #a6bcb3;
+  --nx-muted: #d7e3de;
+  --nx-soft: #c0d2ca;
 
   --nx-accent: #57d3b8;
   --nx-accent-2: #2ba892;

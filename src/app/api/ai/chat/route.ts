@@ -40,9 +40,10 @@ export async function GET(request: NextRequest) {
     ...(groq ? [{ id: "groq", label: groq === "openai/gpt-oss-20b" ? "GPT-OSS 20B · Groq" : `${groq} · Groq`, provider: "groq" as const }] : []),
     ...(isAiConfigured() ? [{ id: "gemini", label: AI_MODEL, provider: "gemini" as const }] : []),
   ];
+  const routerActive = hasOpenRouter();
   return aiVisitor(request).attach(Response.json({
-    provider: hasOpenRouter() ? "openrouter" : AI_PROVIDER,
-    model: hasOpenRouter() ? process.env.OPENROUTER_MODEL?.trim() : AI_MODEL,
+    provider: routerActive ? "openrouter" : groq ? "groq" : AI_PROVIDER,
+    model: routerActive ? process.env.OPENROUTER_MODEL?.trim() : groq ?? AI_MODEL,
     configured: isAiConfigured() || hasTextFallbacks(),
     models: candidates,
   }));

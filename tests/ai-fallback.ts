@@ -88,6 +88,12 @@ async function main() {
     assert.equal((await disabled.json()).error, "provider_quota");
     assert.equal(calls.length, 1);
 
+    process.env.NEXUS_ENABLE_AI_FALLBACKS = "1";
+    delete process.env.OPENROUTER_MODEL;
+    const metadata = await (await chat.GET(chatRequest())).json();
+    assert.equal(metadata.provider, "groq");
+    assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
+
     const firstVisitor = aiVisitor(chatRequest());
     const cookie = firstVisitor.attach(new Response()).headers.get("set-cookie")!.split(";", 1)[0];
     for (let i = 0; i < 11; i++) {

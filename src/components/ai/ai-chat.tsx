@@ -372,7 +372,7 @@ export function AiChat() {
                   <div className={cn("min-w-0 max-w-[85%]", isUser && "text-end")}>
                     <div
                       className={cn(
-                        "break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
+                        "max-w-[68ch] break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
                         isUser
                           ? "whitespace-pre-wrap bg-gradient-to-br from-accent/22 to-accent-2/18 text-main"
                           : "border border-line bg-main/[0.02] text-main",

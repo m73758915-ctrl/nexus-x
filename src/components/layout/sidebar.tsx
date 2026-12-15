@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, UserRound, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
 import { toolCount, sectionCount } from "@/lib/site/counts";
@@ -21,14 +21,12 @@ export function SidebarContent({
   collapsed,
   onToggleCollapsed,
   onNavigate,
-  onSignIn,
   showClose,
   onClose,
 }: {
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   onNavigate?: () => void;
-  onSignIn: () => void;
   showClose?: boolean;
   onClose?: () => void;
 }) {
@@ -122,21 +120,6 @@ export function SidebarContent({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="flex items-center gap-2.5 rounded-xl border border-line p-2.5 text-start transition hover:border-line-strong"
-            >
-              <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line text-muted">
-                <UserRound className="size-3.5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="nx-xs block truncate font-medium text-main">{t.topbar.accountsSoon}</span>
-                <span className="nx-xs block truncate text-soft">
-                  {lang === "ar" ? "غير مبني بعد" : "Not built yet"}
-                </span>
-              </span>
-            </button>
           </>
         )}
 

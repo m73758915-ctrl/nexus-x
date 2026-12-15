@@ -37,10 +37,10 @@ export function ToolsIndex() {
           if (items.length === 0) return null;
           return (
             <section key={group}>
-              <div className="flex items-center gap-2.5">
-                <h2 className="nx-label text-muted">{lang === "ar" ? groupLabels[group].ar : groupLabels[group].en}</h2>
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="text-[14px] font-bold text-main">{lang === "ar" ? groupLabels[group].ar : groupLabels[group].en}</h2>
                 <span className="tabular text-[12px] text-soft">{formatNumber(items.length)}</span>
-                <span className="h-px flex-1 bg-line" />
+                <span className="mb-1 h-px flex-1 self-center bg-line" />
               </div>
 
               <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

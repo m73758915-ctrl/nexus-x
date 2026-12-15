@@ -237,14 +237,14 @@ export function CommandCenter() {
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <LogoMark className="size-7 rounded-xl lg:hidden" />
+            <LogoMark className="hidden size-7 rounded-xl lg:block" />
             <p className="nx-eyebrow">{L.eyebrow}</p>
             <a href="#nexus-xp" className="nx-chip ms-auto border-gold/30 text-gold lg:hidden">
               <Flame aria-hidden="true" className="size-3.5" />
               {overview.loaded ? `${L.xpTitle}: ${formatNumber(overview.level.level)}` : L.xpTitle}
             </a>
           </div>
-          <h1 className="nx-display mt-2 text-balance">
+          <h1 className="nx-display mt-3 text-balance">
             {greeting}
             <span className="text-soft"> · </span>
             <span className="text-accent">NEXUS X</span>

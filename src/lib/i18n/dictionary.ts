@@ -122,7 +122,7 @@ const en = {
   },
   toolsPage: {
     title: "Tools",
-    sub: "Every tool here runs inside your browser. No uploads, no server.",
+    sub: "Every tool runs inside your browser.",
     count: (count: number) => `${enCount(count, "tool", "tools")} live`,
     privacy: "Your input never leaves this device.",
     open: "Open tool",
@@ -278,7 +278,7 @@ const ar: Dictionary = {
   },
   toolsPage: {
     title: "الأدوات",
-    sub: "كل أداة هنا تعمل داخل متصفحك. بلا رفع، بلا خادم.",
+    sub: "كل أداة تعمل داخل متصفحك.",
     count: (count: number) => arCount(count, counted.toolsLive),
     privacy: "ما تكتبه لا يغادر هذا الجهاز.",
     open: "افتح الأداة",

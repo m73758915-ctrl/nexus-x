@@ -339,7 +339,11 @@ p, li, dd, figcaption {
   border: 1px solid color-mix(in srgb, var(--nx-fill-2) 70%, black);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, var(--nx-shadow-1);
 }
-.nx-primary:hover { filter: brightness(1.06); }
+.nx-primary {
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.nx-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, var(--nx-shadow-2); }
+.nx-primary:active { transform: translateY(0) scale(0.985); filter: brightness(0.97); }
 .nx-primary:disabled { opacity: 0.45; filter: none; }
 
 .nx-ghost {
@@ -418,6 +422,12 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 .nx-rise {
   animation: nx-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* the entrance the home page gets: slower, further, staggered by --i */
+.nx-rise-hero {
+  animation-duration: 620ms;
+  animation-delay: calc(var(--i, 0) * 90ms);
 }
 
 @media (prefers-reduced-motion: reduce) {

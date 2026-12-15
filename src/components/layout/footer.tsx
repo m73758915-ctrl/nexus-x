@@ -16,12 +16,6 @@ export function Footer() {
           <span className="font-semibold tracking-[0.16em] text-muted">NEXUS X</span>
           <span className="text-[12px] font-medium uppercase tracking-[0.24em] text-gold/90">One Universe</span>
         </p>
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
-          <span className="size-1.5 rounded-full bg-gold" aria-hidden="true" />
-          <span className="text-[12px] uppercase tracking-[0.12em] text-soft">{t.footer.builtBy}</span>
-          <span className="text-[12px] font-semibold tracking-[0.1em] text-muted">MS12Broo</span>
-        </span>
-        <p className="tabular">{t.footer.madeWith}</p>
       </div>
 
       <p dir="ltr" className="mt-3 text-center text-[12px] leading-relaxed text-soft">

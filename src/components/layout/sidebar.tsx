@@ -5,8 +5,6 @@ import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { sections, sectionLabel } from "@/lib/sections";
-import { toolCount, sectionCount } from "@/lib/site/counts";
-import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
@@ -110,14 +108,6 @@ export function SidebarContent({
             <div className="flex items-center gap-1.5">
               <ThemeToggle withLabel className="flex-1 justify-center" />
               <LanguageToggle className="justify-center px-2.5 py-2" />
-            </div>
-
-            <div className="rounded-xl border border-line bg-main/[0.02] p-3">
-              <p className="nx-xs font-medium text-muted">
-                {lang === "ar"
-                  ? `${arNumbered(toolCount, counted.toolsLive)} · ${arNumbered(sectionCount, counted.sectionsReady)} اليوم`
-                  : `${enNumbered(toolCount, "tool", "tools")} live · all ${enNumbered(sectionCount, "section", "sections")} work today`}
-              </p>
             </div>
 
           </>

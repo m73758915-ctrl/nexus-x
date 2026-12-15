@@ -30,7 +30,7 @@ export function Landing() {
       <div className="mt-8">
         <Link
           prefetch={false}
-          href="/tools"
+          href="/start"
           className="nx-primary inline-flex items-center rounded-xl px-6 py-3 text-[15px] font-semibold"
         >
           {L.primary}

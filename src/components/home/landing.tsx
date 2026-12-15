@@ -25,9 +25,16 @@ export function Landing() {
 
   return (
     <section className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-16 sm:px-6 lg:px-8 lg:pt-24">
-      <h1 className="nx-display text-main">NEXUS X</h1>
-      <p className="mt-5 max-w-[40ch] text-base leading-relaxed text-muted sm:text-lg">{L.lead}</p>
-      <div className="mt-8">
+      <h1 className="nx-display nx-rise nx-rise-hero text-main" style={{ "--i": 0 } as React.CSSProperties}>
+        NEXUS X
+      </h1>
+      <p
+        className="nx-rise nx-rise-hero mt-5 max-w-[40ch] text-base leading-relaxed text-muted sm:text-lg"
+        style={{ "--i": 1 } as React.CSSProperties}
+      >
+        {L.lead}
+      </p>
+      <div className="nx-rise nx-rise-hero mt-8" style={{ "--i": 2 } as React.CSSProperties}>
         <Link
           prefetch={false}
           href="/start"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, ChevronDown, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { recordToolOpen } from "@/lib/tools/usage";
 import { Reveal } from "@/components/ui/reveal";
@@ -28,16 +28,6 @@ export function ToolsIndex() {
         <div>
           <h1 className="nx-h1 mt-1.5">{t.toolsPage.title}</h1>
           <p className="nx-sm mt-1.5 max-w-xl text-muted">{t.toolsPage.sub}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="nx-chip border-ok/30 bg-ok/10 text-ok">
-            <span className="size-1.5 rounded-full bg-ok" />
-            {t.toolsPage.count(tools.length)}
-          </span>
-          <span className="nx-chip">
-            <ShieldCheck className="size-3.5 text-accent" strokeWidth={1.75} />
-            {t.toolsPage.privacy}
-          </span>
         </div>
       </header>
 
@@ -94,7 +84,6 @@ export function ToolsIndex() {
                         </div>
                         <p className="nx-sm mt-2.5 font-semibold text-main">{toolTitle(tool, lang)}</p>
                         <p className="nx-xs mt-1 leading-relaxed text-soft">{toolDesc(tool, lang)}</p>
-                        <p className="nx-xs mt-auto pt-2.5 font-medium text-accent">{t.toolsPage.open}</p>
                       </Link>
                     </Reveal>
                   );

@@ -41,13 +41,13 @@ export function OfflineNotice() {
           <RotateCcw className="size-3.5" />
           {L.retry}
         </button>
-        <Link
+        <Link prefetch={false}
           href="/"
           className="rounded-xl border border-line px-3.5 py-2 text-xs font-medium text-muted transition hover:text-main"
         >
           {L.home}
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/tools"
           className="rounded-xl border border-line px-3.5 py-2 text-xs font-medium text-muted transition hover:text-main"
         >

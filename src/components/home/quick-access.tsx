@@ -15,7 +15,7 @@ export function QuickAccess() {
     <section className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHeading eyebrow={t.home.quickSub} title={t.home.quickTitle} />
-        <Link
+        <Link prefetch={false}
           href="/tools"
           className="inline-flex items-center gap-1 text-xs font-medium text-accent transition hover:text-accent-2"
         >
@@ -29,7 +29,7 @@ export function QuickAccess() {
           const Icon = tool.icon;
           return (
             <Reveal key={tool.slug} delay={Math.min(index * 3, 18)}>
-              <Link
+              <Link prefetch={false}
                 href={`/tools/${tool.slug}`}
                 onClick={() => recordToolOpen(tool.slug)}
                 className="group flex h-full items-start gap-2.5 rounded-xl border border-line bg-panel p-3 transition-colors hover:border-line-strong hover:bg-main/[0.03]"

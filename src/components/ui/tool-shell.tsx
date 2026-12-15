@@ -21,7 +21,7 @@ export function ToolShell({ slug, children }: { slug: string; children: React.Re
 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8">
-      <Link
+      <Link prefetch={false}
         href="/tools"
         className="nx-xs inline-flex items-center gap-1.5 text-soft transition hover:text-main"
       >
@@ -53,7 +53,7 @@ export function ToolShell({ slug, children }: { slug: string; children: React.Re
           {related.map((item) => {
             const RelatedIcon = item.icon;
             return (
-              <Link
+              <Link prefetch={false}
                 key={item.slug}
                 href={`/tools/${item.slug}`}
                 className="flex items-center gap-2.5 rounded-lg border border-line bg-panel p-2.5 text-[12px] text-muted transition-colors hover:border-line-strong hover:text-main"

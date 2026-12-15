@@ -41,12 +41,13 @@ const text = {
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved:
-      "ما تكتبه هنا يُرسل إلى Gemini من Google عبر خادم الموقع لتوليد الرد. لا يُخزَّن ولا يُحفظ سجل للمحادثة.",
+      "النص وسياق المحادثة يُرسلان عبر خادم الموقع إلى Gemini. إذا لم يتوفر، قد يُستخدم OpenRouter أو Groq أو Cerebras عند تفعيلها. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
     errors: {
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
       invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
       rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
       daily_limit: "وصلت إلى الحد اليومي للطلبات. جرّب لاحقاً أو استخدم الأدوات المحلية.",
+      all_ai_unavailable: "الذكاء الاصطناعي غير متاح الآن. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       provider_quota: "وصل Gemini إلى حد الاستخدام. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
       bad_request: "الطلب غير صالح أو طويل جداً. اختصر رسالتك ثم أرسل.",
@@ -90,12 +91,13 @@ const text = {
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
     notSaved:
-      "What you type here goes to Google's Gemini through this site's server to generate the reply. Nothing is stored and no history is kept.",
+      "Your text and recent conversation context go through this site's server to Gemini. If Gemini is unavailable, an enabled fallback may be OpenRouter, Groq or Cerebras. This site does not save your chat; providers have their own data policies.",
     errors: {
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
       invalid_key: "Chat could not start just now. Try again in a moment.",
       rate_limited: "The free request limit was hit. Wait a minute and try again.",
       daily_limit: "You reached the daily request limit. Try later or use the local tools.",
+      all_ai_unavailable: "AI is unavailable right now. Try again later; local tools are unaffected.",
       provider_quota: "Gemini reached its usage limit. Try again later; local tools are unaffected.",
       upstream: "Could not reach Gemini right now. Try again shortly.",
       bad_request: "That request was not valid or too long. Shorten it and send again.",

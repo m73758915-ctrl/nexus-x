@@ -5,7 +5,7 @@ import { Play, Square } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 
 const examples = {
-  ar: 'from math import sqrt\n\nvalues = [4, 9, 16]\nprint("الجذور:", [sqrt(n) for n in values])\nprint("المجموع:", sum(values))',
+  ar: 'from math import sqrt\n\nvalues = [4, 9, 16]\nprint("الجذور:")\nprint([sqrt(n) for n in values])\nprint("المجموع:", sum(values))',
   en: 'from math import sqrt\n\nvalues = [4, 9, 16]\nprint("Roots:", [sqrt(n) for n in values])\nprint("Sum:", sum(values))',
 };
 const copy = {

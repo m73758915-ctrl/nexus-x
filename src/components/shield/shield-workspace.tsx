@@ -193,7 +193,7 @@ export function ShieldWorkspace() {
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link
+        <Link prefetch={false}
           href="/tools/password-strength"
           className="group rounded-2xl border border-ok/25 bg-ok/[0.06] p-4 transition hover:border-ok/40"
         >

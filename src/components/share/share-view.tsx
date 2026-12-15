@@ -48,7 +48,7 @@ export function ShareView() {
     return (
       <div className="rounded-2xl border border-line bg-panel p-6 text-center backdrop-blur-xl">
         <p className="text-[13px] font-semibold text-main">{L.broken}</p>
-        <Link
+        <Link prefetch={false}
           href="/"
           className="mt-4 inline-flex items-center gap-1.5 rounded-xl nx-primary px-3.5 py-2 text-xs font-semibold"
         >

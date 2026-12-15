@@ -15,7 +15,7 @@ export function NotFoundView() {
         </span>
         <h1 className="mt-4 text-xl font-semibold text-main">{t.notFound.title}</h1>
         <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{t.notFound.body}</p>
-        <Link
+        <Link prefetch={false}
           href="/"
           className="mt-4 inline-flex rounded-xl nx-primary px-4 py-2.5 text-sm font-semibold"
         >

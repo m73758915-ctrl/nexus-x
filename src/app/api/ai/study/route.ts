@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, AI_PROVIDER, getApiKey } from "@/lib/ai/config";
-import { checkRateLimit, clientIp, isAllowedOrigin } from "@/lib/ai/guards";
+import { isAllowedOrigin } from "@/lib/ai/guards";
+import { aiVisitor } from "@/lib/ai/visitor";
+import { canTryFallback, hasTextFallbacks, tryTextFallback } from "@/lib/ai/fallback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +51,7 @@ function readPayload(raw: string): StudyPayload {
       const summary = typeof parsed.summary === "string" ? parsed.summary.trim() : "";
       const questions = Array.isArray(parsed.questions)
         ? parsed.questions
+            .filter((row) => row && typeof row === "object")
             .map((row) => {
               const entry = row as { q?: unknown; a?: unknown };
               return {
@@ -56,7 +59,7 @@ function readPayload(raw: string): StudyPayload {
                 a: typeof entry.a === "string" ? entry.a.trim() : "",
               };
             })
-            .filter((row) => row.q.length > 0)
+            .filter((row) => row.q.length > 0 && row.a.length > 0)
             .slice(0, MAX_QUESTIONS)
         : [];
       return { summary, questions };
@@ -65,13 +68,17 @@ function readPayload(raw: string): StudyPayload {
     }
   }
 
-  return { summary: cleaned, questions: [] };
+  return { summary: "", questions: [] };
 }
 
 export async function POST(request: NextRequest) {
   if (!isAllowedOrigin(request)) return fail(403, "forbidden");
+  const visitor = aiVisitor(request);
+  return visitor.attach(await handle(request, visitor));
+}
 
-  const verdict = checkRateLimit(clientIp(request));
+async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor>) {
+  const verdict = visitor.limit();
   if (!verdict.allowed) {
     return Response.json(
       {
@@ -96,6 +103,25 @@ export async function POST(request: NextRequest) {
   if (material.length < MIN_CHARS) return fail(400, "too_short");
   if (material.length > MAX_CHARS) return fail(413, "too_long");
 
+  const fallback = hasTextFallbacks();
+  let primary: Response;
+  try { primary = await fromGemini(material, request.signal, fallback); }
+  catch { primary = fail(502, "upstream"); }
+  if (primary.ok || !fallback) return primary;
+  const reason = (await primary.clone().json() as { error: string }).error;
+  if (!canTryFallback(reason)) return primary;
+  const result = await tryTextFallback([
+    { role: "system", content: PROMPT }, { role: "user", content: material },
+  ], 2000, request.signal, (text) => {
+    const lesson = readPayload(text);
+    return Boolean(lesson.summary && lesson.questions.length);
+  });
+  if (result.kind === "blocked") return fail(422, "blocked");
+  if (result.kind !== "ok") return fail(503, "all_ai_unavailable");
+  return Response.json({ provider: result.provider, model: result.model, ...readPayload(result.text) });
+}
+
+async function fromGemini(material: string, signal: AbortSignal, fastFail: boolean) {
   const apiKey = getApiKey();
   if (!apiKey) return fail(503, "not_configured");
 
@@ -112,7 +138,7 @@ export async function POST(request: NextRequest) {
         contents: [{ role: "user", parts: [{ text: `${PROMPT}\n\n---\n${material}` }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: AI_MAX_OUTPUT_TOKENS },
       }),
-      signal: AbortSignal.timeout(55_000),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(fastFail ? 16_000 : 55_000)]),
     });
   } catch (error) {
     console.error("[ai-study] fetch failed", String(error));
@@ -122,13 +148,7 @@ export async function POST(request: NextRequest) {
   const raw = await upstream.text();
 
   if (!upstream.ok) {
-    let detail = "";
-    try {
-      detail = (JSON.parse(raw) as { error?: { message?: string } })?.error?.message ?? "";
-    } catch {
-      detail = raw.slice(0, 300);
-    }
-    console.error("[ai-study] upstream rejected", upstream.status, detail.slice(0, 300));
+    console.info("[ai-study] upstream rejected", upstream.status);
     const code = upstream.status === 429 ? "provider_quota" : upstream.status >= 500 ? "upstream" : "invalid_key";
     return fail(upstream.status === 429 ? 503 : 502, code);
   }
@@ -153,7 +173,7 @@ export async function POST(request: NextRequest) {
   if (!text) return fail(502, "empty_reply");
 
   const payload = readPayload(text);
-  if (!payload.summary && payload.questions.length === 0) return fail(422, "empty_reply");
+  if (!payload.summary || payload.questions.length === 0) return fail(502, "empty_reply");
 
   return Response.json({
     provider: AI_PROVIDER,

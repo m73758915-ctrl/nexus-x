@@ -79,7 +79,7 @@ export function Topbar({
           >
             {t.topbar.accountsSoon}
           </button>
-          <Link
+          <Link prefetch={false}
             href="/tools"
             className="nx-primary rounded-lg px-3 py-2 text-xs font-semibold"
           >

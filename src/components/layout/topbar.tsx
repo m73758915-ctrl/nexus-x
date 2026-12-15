@@ -32,11 +32,9 @@ function usePageTitle() {
 export function Topbar({
   onOpenSearch,
   onOpenMenu,
-  onSignIn,
 }: {
   onOpenSearch: () => void;
   onOpenMenu: () => void;
-  onSignIn: () => void;
 }) {
   const { t, lang } = useI18n();
   const title = usePageTitle();
@@ -72,13 +70,6 @@ export function Topbar({
           <LanguageToggle />
           <ThemeToggle />
           <SettingsMenu />
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="nx-ghost hidden rounded-lg px-2.5 py-2 text-xs font-medium sm:block"
-          >
-            {t.topbar.accountsSoon}
-          </button>
           <Link prefetch={false}
             href="/tools"
             className="nx-primary rounded-lg px-3 py-2 text-xs font-semibold"

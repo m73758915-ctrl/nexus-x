@@ -525,7 +525,7 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 
 /* Arabic runs a touch larger at the smallest sizes, where it loses legibility first. */
 html[lang="ar"] .nx-xs { font-size: 0.8rem; }
-html[lang="ar"] .nx-label,
+html[lang="ar"] .nx-label { font-size: 0.78rem; letter-spacing: 0; }
 
 
 /* ---------- the person's own motion choice ------------------------- */

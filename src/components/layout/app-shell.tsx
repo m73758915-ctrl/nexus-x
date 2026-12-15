@@ -6,7 +6,6 @@ import { Topbar } from "@/components/layout/topbar";
 import { Footer } from "@/components/layout/footer";
 import { Background } from "@/components/layout/background";
 import { GlobalSearch } from "@/components/search/global-search";
-import { SignInDialog } from "@/components/layout/sign-in-dialog";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
 import { ActionNote } from "@/components/ui/action-note";
@@ -19,7 +18,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [signInOpen, setSignInOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -80,7 +78,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarContent
           collapsed={collapsed}
           onToggleCollapsed={toggleCollapsed}
-          onSignIn={() => setSignInOpen(true)}
         />
       </aside>
 
@@ -96,10 +93,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SidebarContent
               collapsed={false}
               onNavigate={() => setMobileOpen(false)}
-              onSignIn={() => {
-                setMobileOpen(false);
-                setSignInOpen(true);
-              }}
               showClose
               onClose={() => setMobileOpen(false)}
             />
@@ -116,7 +109,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar
           onOpenSearch={() => setSearchOpen(true)}
           onOpenMenu={() => setMobileOpen(true)}
-          onSignIn={() => setSignInOpen(true)}
         />
         <main className="flex-1">{children}</main>
         <Footer />
@@ -124,7 +116,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <ActionNote />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <SignInDialog open={signInOpen} onClose={() => setSignInOpen(false)} />
     </div>
   );
 }

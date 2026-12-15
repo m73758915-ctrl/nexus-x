@@ -46,7 +46,7 @@ export function ToolShell({ slug, children }: { slug: string; children: React.Re
       <div className="mt-5">{children}</div>
 
       <section className="mt-10 border-t border-line pt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-soft">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-soft">
           {t.toolUi.relatedTitle(lang === "ar" ? groupLabels[tool.group].ar : groupLabels[tool.group].en)}
         </p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">

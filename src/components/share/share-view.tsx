@@ -72,16 +72,16 @@ export function ShareView() {
           <p className="truncate text-[13px] font-semibold text-main" dir="auto">
             {payload.title || (isDeck ? L.sharedDeck : L.sharedNote)}
           </p>
-          <p className="mt-0.5 text-[10.5px] text-soft">
+          <p className="mt-0.5 text-[12px] text-soft">
             {L.from}
             {isDeck ? ` · ${L.cardCount(formatNumber(payload.cards.length))}` : ""}
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10px] text-soft">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft">
           <Lock className="size-3" />
           {L.readOnly}
         </span>
-        <CopyButton value={shareText(payload)} label={L.copyText} className="shrink-0 px-2.5 py-1 text-[11px]" />
+        <CopyButton value={shareText(payload)} label={L.copyText} className="shrink-0 px-2.5 py-1 text-[12px]" />
       </div>
 
       {payload.kind === "note" ? (
@@ -106,18 +106,18 @@ export function ShareView() {
               className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl"
             >
               <div className="flex items-start gap-2">
-                <span className="tabular mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-line text-[10px] text-soft">
+                <span className="tabular mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-line text-[12px] text-soft">
                   {formatNumber(index + 1)}
                 </span>
                 <div
                   className="min-w-0 flex-1 text-start"
                   dir={isRtl(`${card.f} ${card.b}`) ? "rtl" : "ltr"}
                 >
-                  <p className="text-[10px] uppercase tracking-wide text-soft">{L.question}</p>
+                  <p className="text-[12px] uppercase tracking-wide text-soft">{L.question}</p>
                   <p className="mt-0.5 break-words text-[13px] font-medium text-main" dir="auto">
                     {card.f}
                   </p>
-                  <p className="mt-2 text-[10px] uppercase tracking-wide text-soft">{L.answer}</p>
+                  <p className="mt-2 text-[12px] uppercase tracking-wide text-soft">{L.answer}</p>
                   <p className="mt-0.5 break-words text-[12.5px] leading-relaxed text-muted" dir="auto">
                     {card.b}
                   </p>
@@ -128,7 +128,7 @@ export function ShareView() {
         </ol>
       )}
 
-      <p className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-[10.5px] leading-relaxed text-soft">
+      <p className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-[12px] leading-relaxed text-soft">
         {lang === "ar"
           ? "هذه الصفحة تعرض ما في الرابط فقط، ولا تحفظ شيئاً."
           : "This page shows only what is inside the link. It saves nothing."}

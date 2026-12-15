@@ -1,0 +1,41 @@
+"use client";
+
+import Link from "next/link";
+import { useI18n } from "@/components/providers/i18n-provider";
+
+/**
+ * The landing page is a door, not a dashboard: the name, one line, one way in.
+ * Everything that used to be stacked here lives on its own page, reached from
+ * the menu.
+ */
+const copy = {
+  ar: {
+    lead: "أدوات ومحادثة وأكاديمية في مكان واحد هادئ، كل واحدة في صفحتها.",
+    primary: "ابدأ الآن",
+  },
+  en: {
+    lead: "Tools, chat and Academy in one quiet place, each on its own page.",
+    primary: "Start now",
+  },
+};
+
+export function Landing() {
+  const { lang } = useI18n();
+  const L = copy[lang];
+
+  return (
+    <section className="mx-auto w-full max-w-[1240px] px-4 pb-14 pt-16 sm:px-6 lg:px-8 lg:pt-24">
+      <h1 className="nx-display text-main">NEXUS X</h1>
+      <p className="mt-5 max-w-[40ch] text-base leading-relaxed text-muted sm:text-lg">{L.lead}</p>
+      <div className="mt-8">
+        <Link
+          prefetch={false}
+          href="/tools"
+          className="nx-primary inline-flex items-center rounded-xl px-6 py-3 text-[15px] font-semibold"
+        >
+          {L.primary}
+        </Link>
+      </div>
+    </section>
+  );
+}

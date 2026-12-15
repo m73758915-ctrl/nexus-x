@@ -54,7 +54,7 @@ export function SidebarContent({
       </div>
 
       {!collapsed ? (
-        <p className="nx-label px-2 pt-1 text-[0.6rem] tracking-[0.28em] text-soft/70">MS12Broo</p>
+        <p className="nx-label px-2 pt-1 text-[12px] tracking-[0.14em] text-soft/70">MS12Broo</p>
       ) : null}
 
       <nav aria-label={t.nav.menu} className="mt-1 flex flex-col gap-px">
@@ -75,13 +75,6 @@ export function SidebarContent({
                 active ? "bg-accent/[0.09] text-main" : "text-muted hover:bg-main/[0.04] hover:text-main",
               )}
             >
-              {/* the one active marker: a gold hairline on the leading edge */}
-              {active ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-gold"
-                />
-              ) : null}
               <Icon
                 className={cn(
                   "size-[17px] shrink-0",
@@ -152,7 +145,7 @@ export function SidebarContent({
             type="button"
             onClick={onToggleCollapsed}
             aria-label={t.topbar.toggleSidebar}
-            className="nx-ghost hidden items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] lg:flex"
+            className="nx-ghost hidden items-center justify-center gap-1.5 rounded-lg py-1.5 text-[12px] lg:flex"
           >
             {collapsed ? (
               <ChevronLeft className="size-3.5 rtl:rotate-180" />

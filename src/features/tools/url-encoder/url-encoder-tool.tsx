@@ -82,7 +82,7 @@ export function UrlEncoderTool() {
 
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11.5px] font-medium text-muted">{L.output}</p>
+            <p className="text-[12px] font-medium text-muted">{L.output}</p>
             <CopyButton value={output} />
           </div>
           {!outcome.ok ? <ErrorNote>{L.error}</ErrorNote> : null}
@@ -92,7 +92,7 @@ export function UrlEncoderTool() {
           >
             {output || <span className="text-soft">—</span>}
           </div>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-soft">{L.note}</p>
+          <p className="mt-2 text-[12px] leading-relaxed text-soft">{L.note}</p>
         </div>
       </div>
     </ToolShell>

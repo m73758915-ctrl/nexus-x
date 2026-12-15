@@ -63,9 +63,9 @@ export function JsonFormatterTool() {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[11.5px] font-medium text-muted">{L.input}</p>
+            <p className="text-[12px] font-medium text-muted">{L.input}</p>
             {result.ok ? (
-              <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[10.5px] font-medium text-ok">
+              <span className="rounded-full border border-ok/30 bg-ok/10 px-2 py-0.5 text-[12px] font-medium text-ok">
                 {L.valid}
               </span>
             ) : null}
@@ -83,13 +83,13 @@ export function JsonFormatterTool() {
 
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11.5px] font-medium text-muted">{L.result}</p>
+            <p className="text-[12px] font-medium text-muted">{L.result}</p>
             <CopyButton value={output} disabled={!result.ok} />
           </div>
           {!result.ok && value.trim() ? (
             <ErrorNote>
               <span className="block font-semibold">{L.invalid}</span>
-              <span className="mt-0.5 block font-mono text-[10.5px]" dir="ltr">
+              <span className="mt-0.5 block font-mono text-[12px]" dir="ltr">
                 {result.issue.message}
               </span>
               <span className="mt-1 block">
@@ -109,12 +109,12 @@ export function JsonFormatterTool() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-[11.5px] text-muted">
+        <label className="flex items-center gap-2 text-[12px] text-muted">
           {L.indent}
           <select
             value={indent}
             onChange={(event) => setIndent(event.target.value as "2" | "4" | "tab")}
-            className="nx-input nx-select w-auto py-1.5 text-[11.5px]"
+            className="nx-input nx-select w-auto py-1.5 text-[12px]"
           >
             <option value="2">2</option>
             <option value="4">4</option>

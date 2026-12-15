@@ -148,7 +148,7 @@ export function TasksPanel({
             onClick={() => setFilter(value)}
             aria-pressed={filter === value}
             className={cn(
-              "rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
+              "rounded-lg border px-2.5 py-1 text-[12px] font-medium transition",
               filter === value
                 ? "border-accent/40 bg-accent/15 text-main"
                 : "border-line text-muted hover:text-main",
@@ -157,14 +157,14 @@ export function TasksPanel({
             {value === "all" ? L.all : value === "open" ? L.open : L.done}
           </button>
         ))}
-        <span className="ms-auto tabular text-[11px] text-soft">
+        <span className="ms-auto tabular text-[12px] text-soft">
           {formatNumber(openCount)} {L.remaining} · {formatNumber(doneCount)} {L.completed}
         </span>
         {doneCount > 0 ? (
           <button
             type="button"
             onClick={clearDone}
-            className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+            className="rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
           >
             {L.clearDone}
           </button>

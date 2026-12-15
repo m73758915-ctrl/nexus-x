@@ -43,18 +43,18 @@
   --nx-danger: #a3183a;
 
   /* light */
-  --nx-wash-a: rgba(11, 106, 91, 0.16);
-  --nx-wash-b: rgba(138, 98, 18, 0.12);
-  --nx-wash-c: rgba(11, 106, 91, 0.12);
+  --nx-wash-a: rgba(138, 98, 18, 0.16);
+  --nx-wash-b: rgba(138, 98, 18, 0.10);
+  --nx-wash-c: rgba(11, 106, 91, 0.10);
 
   /* depth */
   --nx-shadow-1: 0 1px 1px rgba(8, 26, 21, 0.04), 0 8px 20px -18px rgba(8, 26, 21, 0.4);
   --nx-shadow-2: 0 1px 2px rgba(8, 26, 21, 0.05), 0 28px 60px -46px rgba(8, 26, 21, 0.6);
 
   /* type scale — one ramp, used everywhere */
-  --nx-fs-display: clamp(1.9rem, 3.4vw, 2.6rem);
-  --nx-fs-h1: clamp(1.45rem, 2.2vw, 1.8rem);
-  --nx-fs-h2: 1.2rem;
+  --nx-fs-display: clamp(2.25rem, 4.2vw, 3.25rem);
+  --nx-fs-h1: clamp(1.65rem, 2.8vw, 2.15rem);
+  --nx-fs-h2: 1.3rem;
   --nx-fs-h3: 1.0625rem;
   --nx-fs-body: 0.9375rem;
   --nx-fs-sm: 0.8125rem;
@@ -94,9 +94,9 @@
   --nx-warn: #e0be7d;
   --nx-danger: #f08a9c;
 
-  --nx-wash-a: rgba(38, 176, 148, 0.52);
-  --nx-wash-b: rgba(224, 190, 125, 0.2);
-  --nx-wash-c: rgba(18, 136, 116, 0.55);
+  --nx-wash-a: rgba(224, 190, 125, 0.22);
+  --nx-wash-b: rgba(224, 190, 125, 0.14);
+  --nx-wash-c: rgba(224, 190, 125, 0.16);
 
   --nx-shadow-1: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -20px rgba(0, 0, 0, 0.9);
   --nx-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 32px 70px -50px rgba(0, 0, 0, 0.95);
@@ -151,28 +151,36 @@ html[lang="ar"] body {
   letter-spacing: 0;
 }
 html[lang="ar"] .nx-label,
-html[lang="ar"] .nx-eyebrow {
-  letter-spacing: 0.02em;
+html[lang="ar"] .nx-display,
+html[lang="ar"] .nx-h1,
+html[lang="ar"] .nx-h2,
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: 0;
+}
+
+/* No orphan word left alone on a last line. */
+p, li, dd, figcaption {
+  text-wrap: pretty;
 }
 
 /* ---------- type ramp ------------------------------------------------ */
 .nx-display {
   font-size: var(--nx-fs-display);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 700;
 }
 .nx-h1 {
   font-size: var(--nx-fs-h1);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+  font-weight: 700;
 }
 .nx-h2 {
   font-size: var(--nx-fs-h2);
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.016em;
+  font-weight: 700;
 }
 .nx-h3 {
   font-size: var(--nx-fs-h3);
@@ -188,13 +196,6 @@ html[lang="ar"] .nx-eyebrow {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--nx-soft);
-}
-.nx-eyebrow {
-  font-size: var(--nx-fs-label);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--nx-gold);
 }
 .nx-num { font-variant-numeric: tabular-nums; }
 
@@ -217,14 +218,20 @@ html[lang="ar"] .nx-eyebrow {
 }
 
 .nx-bg__layer--a {
-  background-image:
-    radial-gradient(34rem 26rem at 24% 14%, var(--nx-wash-a), transparent 58%),
-    radial-gradient(28rem 22rem at 76% 26%, var(--nx-wash-b), transparent 56%);
+  background-image: linear-gradient(112deg,
+    transparent 4%,
+    var(--nx-wash-a) 34%,
+    transparent 63%,
+    var(--nx-wash-b) 94%);
   animation: nx-drift-a 52s ease-in-out infinite alternate;
 }
 
 .nx-bg__layer--b {
-  background-image: radial-gradient(38rem 28rem at 62% 86%, var(--nx-wash-c), transparent 58%);
+  background-image: linear-gradient(74deg,
+    var(--nx-wash-c) 6%,
+    transparent 44%,
+    transparent 68%,
+    var(--nx-wash-c) 96%);
   animation: nx-drift-b 64s ease-in-out infinite alternate;
 }
 
@@ -235,19 +242,6 @@ html[lang="ar"] .nx-eyebrow {
 @keyframes nx-drift-b {
   from { transform: translate3d(4%, 3%, 0) scale(1.06); }
   to { transform: translate3d(-4%, -4%, 0) scale(1); }
-}
-
-/* Static texture: a hairline grid, gold on dark, ink on paper. */
-.nx-bg__grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, var(--nx-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--nx-line) 1px, transparent 1px);
-  background-size: 92px 92px;
-  -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
-  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 72%);
-  opacity: 0.6;
 }
 
 /* ---- owner watermark: MS12Broo (unchanged mark, quieter) ------------ */
@@ -405,13 +399,6 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
   white-space: nowrap;
 }
 
-.text-gradient {
-  background: linear-gradient(96deg, var(--nx-gold), var(--nx-accent) 58%, var(--nx-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 * { scrollbar-width: thin; scrollbar-color: var(--nx-line-strong) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: var(--nx-line-strong); border-radius: 999px; }
@@ -480,7 +467,6 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
-.nx-lite .nx-bg__grid { opacity: 0.3; }
 .nx-lite .nx-watermark { display: none; }
 
 /* Glass without backdrop-filter: three stacked translucent layers (a top
@@ -540,7 +526,6 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 /* Arabic runs a touch larger at the smallest sizes, where it loses legibility first. */
 html[lang="ar"] .nx-xs { font-size: 0.8rem; }
 html[lang="ar"] .nx-label,
-html[lang="ar"] .nx-eyebrow { font-size: 0.72rem; }
 
 
 /* ---------- the person's own motion choice ------------------------- */

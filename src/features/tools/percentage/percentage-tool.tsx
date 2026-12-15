@@ -108,7 +108,7 @@ export function PercentageTool() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-[11.5px] font-medium text-muted">{labels.first}</span>
+            <span className="mb-1.5 block text-[12px] font-medium text-muted">{labels.first}</span>
             <input
               type="number"
               inputMode="decimal"
@@ -119,7 +119,7 @@ export function PercentageTool() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[11.5px] font-medium text-muted">{labels.second}</span>
+            <span className="mb-1.5 block text-[12px] font-medium text-muted">{labels.second}</span>
             <input
               type="number"
               inputMode="decimal"
@@ -132,16 +132,16 @@ export function PercentageTool() {
         </div>
 
         <div className="mt-4 rounded-2xl border border-line bg-gradient-to-br from-accent/12 via-transparent to-accent-2/10 p-4">
-          <p className="text-[11px] text-soft">{formula}</p>
+          <p className="text-[12px] text-soft">{formula}</p>
           <p className="tabular mt-1 text-3xl font-semibold text-main sm:text-4xl" dir="ltr">
             {display}
           </p>
           {computed.value === null && mode !== "of" && valid ? (
-            <p className="mt-1 text-[11.5px] text-danger">{L.zero}</p>
+            <p className="mt-1 text-[12px] text-danger">{L.zero}</p>
           ) : null}
         </div>
 
-        <p className="mt-3 text-[10.5px] text-soft">{L.hint}</p>
+        <p className="mt-3 text-[12px] text-soft">{L.hint}</p>
       </div>
     </ToolShell>
   );

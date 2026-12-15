@@ -114,7 +114,7 @@ export function FocusPanel({
               onClick={() => switchMode(value)}
               aria-pressed={mode === value}
               className={cn(
-                "rounded-md px-2.5 py-1 text-[10.5px] font-semibold transition",
+                "rounded-md px-2.5 py-1 text-[12px] font-semibold transition",
                 mode === value ? "bg-accent/20 text-main" : "text-soft hover:text-main",
               )}
             >
@@ -134,7 +134,7 @@ export function FocusPanel({
           />
         </div>
 
-        <p className="mt-2 text-[11px] text-soft">
+        <p className="mt-2 text-[12px] text-soft">
           {running ? L.running : seconds === DURATION[mode] ? L.idle : L.paused}
         </p>
 
@@ -160,14 +160,14 @@ export function FocusPanel({
 
       <div className="flex flex-col gap-2.5">
         <div className="rounded-xl border border-line bg-main/[0.02] px-3 py-2.5 text-center">
-          <p className="text-[10.5px] text-soft">{L.today}</p>
+          <p className="text-[12px] text-soft">{L.today}</p>
           <p className="tabular text-xl font-semibold text-main">{formatNumber(today)}</p>
         </div>
         <div className="rounded-xl border border-line bg-main/[0.02] px-3 py-2.5 text-center">
-          <p className="text-[10.5px] text-soft">{L.total}</p>
+          <p className="text-[12px] text-soft">{L.total}</p>
           <p className="tabular text-xl font-semibold text-main">{formatNumber(state.focus.totalMinutes)}</p>
         </div>
-        <p className="text-[10px] leading-relaxed text-soft">{L.doneNote}</p>
+        <p className="text-[12px] leading-relaxed text-soft">{L.doneNote}</p>
       </div>
     </div>
   );

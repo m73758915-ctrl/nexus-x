@@ -17,8 +17,8 @@ export function Field({
   return (
     <label className={cn("block", className)}>
       <span className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[11.5px] font-medium text-muted">{label}</span>
-        {hint ? <span className="text-[10.5px] text-soft">{hint}</span> : null}
+        <span className="text-[12px] font-medium text-muted">{label}</span>
+        {hint ? <span className="text-[12px] text-soft">{hint}</span> : null}
       </span>
       {children}
     </label>
@@ -71,7 +71,7 @@ export function StatTile({
 }) {
   return (
     <div className="rounded-xl border border-line bg-main/[0.02] px-3 py-2.5">
-      <p className="text-[10.5px] text-soft">{label}</p>
+      <p className="text-[12px] text-soft">{label}</p>
       <p className={cn("tabular mt-0.5 text-lg font-semibold", accent ? "text-accent" : "text-main")}>
         {value}
       </p>
@@ -103,7 +103,7 @@ export function Segmented<T extends string>({
           aria-selected={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition",
+            "rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition",
             value === option.value
               ? "bg-gradient-to-r from-accent/25 to-accent-2/20 text-main shadow-[0_6px_18px_-12px_var(--nx-glow)]"
               : "text-muted hover:text-main",
@@ -118,7 +118,7 @@ export function Segmented<T extends string>({
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] leading-relaxed text-danger">
+    <p className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] leading-relaxed text-danger">
       {children}
     </p>
   );
@@ -191,7 +191,7 @@ export function FirstRunCard({
             <button
               type="button"
               onClick={onDismiss}
-              className="rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-soft transition hover:text-main"
+              className="rounded-lg border border-line px-2.5 py-1.5 text-[12px] text-soft transition hover:text-main"
             >
               {dismissLabel}
             </button>

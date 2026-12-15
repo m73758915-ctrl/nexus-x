@@ -214,12 +214,12 @@ export function StudyTimetableTool() {
               className="nx-input py-1.5 text-[12px]"
             />
             <label className="flex flex-col gap-0.5">
-              <span className="text-[10px] text-soft">{L.day}</span>
+              <span className="text-[12px] text-soft">{L.day}</span>
               <select
                 value={draft.day}
                 onChange={(event) => setDraft((current) => ({ ...current, day: Number(event.target.value) }))}
                 aria-label={L.day}
-                className="nx-input nx-select py-1.5 text-[11.5px]"
+                className="nx-input nx-select py-1.5 text-[12px]"
               >
                 {L.days.map((label, index) => (
                   <option key={label} value={index}>
@@ -230,48 +230,48 @@ export function StudyTimetableTool() {
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-soft">{L.from}</span>
+                <span className="text-[12px] text-soft">{L.from}</span>
                 <input
                   type="time"
                   value={draft.start}
                   onChange={(event) => setDraft((current) => ({ ...current, start: event.target.value }))}
                   aria-label={L.from}
-                  className="nx-input py-1.5 text-[11.5px]"
+                  className="nx-input py-1.5 text-[12px]"
                 />
               </label>
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-soft">{L.to}</span>
+                <span className="text-[12px] text-soft">{L.to}</span>
                 <input
                   type="time"
                   value={draft.end}
                   onChange={(event) => setDraft((current) => ({ ...current, end: event.target.value }))}
                   aria-label={L.to}
-                  className="nx-input py-1.5 text-[11.5px]"
+                  className="nx-input py-1.5 text-[12px]"
                 />
               </label>
             </div>
             <button
               type="button"
               onClick={add}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[11.5px] font-semibold transition"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[12px] font-semibold transition"
             >
               <Plus className="size-3.5" />
               {L.add}
             </button>
-            {error ? <p className="text-[10.5px] text-danger">{error}</p> : null}
+            {error ? <p className="text-[12px] text-danger">{error}</p> : null}
           </div>
 
           <div className="mt-3 rounded-xl border border-line bg-main/[0.03] px-2.5 py-2">
-            <p className="text-[10px] uppercase tracking-wide text-soft">{L.total}</p>
+            <p className="text-[12px] uppercase tracking-wide text-soft">{L.total}</p>
             <p className="tabular mt-0.5 text-[15px] font-semibold text-main">
               {unitLabel(Math.floor(totalMinutes / 60), "hours")}
               {totalMinutes % 60 ? ` ${unitLabel(totalMinutes % 60, "minutes")}` : ""}
             </p>
-            <p className="tabular mt-0.5 text-[10.5px] text-soft">
+            <p className="tabular mt-0.5 text-[12px] text-soft">
               {sessionLabel(sessions.length)}
             </p>
           </div>
-          <p className="mt-3 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">{L.local}</p>
+          <p className="mt-3 border-t border-line pt-2 text-[12px] leading-relaxed text-soft">{L.local}</p>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -308,11 +308,11 @@ export function StudyTimetableTool() {
                   </span>
                   <p className="text-[12px] font-semibold text-main">{L.days[day]}</p>
                   {isToday ? (
-                    <span className="rounded-md border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[9.5px] text-accent">
+                    <span className="rounded-md border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[12px] text-accent">
                       {L.today}
                     </span>
                   ) : null}
-                  <span className="tabular ms-auto text-[10.5px] text-soft">
+                  <span className="tabular ms-auto text-[12px] text-soft">
                     {unitLabel(daySessions.reduce((sum, session) => sum + duration(session), 0) / 60, "hours")}
                   </span>
                 </div>
@@ -328,10 +328,10 @@ export function StudyTimetableTool() {
                           clash ? "border-warn/40 bg-warn/[0.07]" : "border-line bg-main/[0.02]",
                         )}
                       >
-                        <span className="tabular shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[10px] text-muted" dir="ltr">
+                        <span className="tabular shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[12px] text-muted" dir="ltr">
                           {session.start}–{session.end}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[11.5px] text-main" dir="auto">
+                        <span className="min-w-0 flex-1 truncate text-[12px] text-main" dir="auto">
                           {session.subject}
                         </span>
                         {clash ? <TriangleAlert className="size-3.5 shrink-0 text-warn" aria-label={L.overlap} /> : null}

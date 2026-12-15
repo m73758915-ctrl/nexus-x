@@ -37,7 +37,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11px] font-medium leading-none",
+        "inline-flex items-center gap-1.5 text-[12px] font-medium leading-none",
         tone.text,
         className,
       )}

@@ -105,12 +105,12 @@ export function NotesPanel({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={L.search}
           dir="auto"
-          className="nx-input py-1.5 text-[11.5px]"
+          className="nx-input py-1.5 text-[12px]"
           aria-label={L.search}
         />
         <ul className="flex max-h-[300px] flex-col gap-1 overflow-y-auto">
           {notes.length === 0 ? (
-            <li className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[11px] text-soft">
+            <li className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[12px] text-soft">
               {L.empty}
             </li>
           ) : (
@@ -128,11 +128,11 @@ export function NotesPanel({
                 >
                   <span className="flex items-center gap-1.5">
                     <FileText className="size-3 shrink-0 text-soft" />
-                    <span className="truncate text-[11.5px] font-medium text-main" dir="auto">
+                    <span className="truncate text-[12px] font-medium text-main" dir="auto">
                       {note.title.trim() || "—"}
                     </span>
                   </span>
-                  <span className="mt-0.5 block truncate text-[10px] text-soft" dir="auto">
+                  <span className="mt-0.5 block truncate text-[12px] text-soft" dir="auto">
                     {note.body.slice(0, 40) || L.bodyPlaceholder.slice(0, 20)}
                   </span>
                 </button>
@@ -153,7 +153,7 @@ export function NotesPanel({
                 dir="auto"
                 className="min-w-0 flex-1 bg-transparent text-[14px] font-semibold text-main outline-none placeholder:text-soft"
               />
-              <span className="shrink-0 rounded-md border border-ok/25 bg-ok/10 px-1.5 py-0.5 text-[9.5px] text-ok">
+              <span className="shrink-0 rounded-md border border-ok/25 bg-ok/10 px-1.5 py-0.5 text-[12px] text-ok">
                 {L.saved}
               </span>
               <button
@@ -188,7 +188,7 @@ export function NotesPanel({
               dir="auto"
               className="mt-2 min-h-[230px] w-full resize-y bg-transparent text-[12.5px] leading-relaxed text-main outline-none placeholder:text-soft"
             />
-            <p className="border-t border-line pt-1.5 text-[10px] text-soft">
+            <p className="border-t border-line pt-1.5 text-[12px] text-soft">
               {L.updated}:{" "}
               {new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-US", {
                 dateStyle: "medium",

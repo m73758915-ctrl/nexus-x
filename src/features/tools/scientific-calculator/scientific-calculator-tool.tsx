@@ -190,7 +190,7 @@ export function ScientificCalculatorTool() {
                     onClick={() => setMode(option)}
                     aria-pressed={mode === option}
                     className={cn(
-                      "rounded-md px-2 py-1 text-[10.5px] font-semibold transition",
+                      "rounded-md px-2 py-1 text-[12px] font-semibold transition",
                       mode === option ? "bg-accent/20 text-main" : "text-soft hover:text-main",
                     )}
                   >
@@ -230,9 +230,9 @@ export function ScientificCalculatorTool() {
             >
               {preview && !preview.ok ? "" : resultText}
             </p>
-            {error ? <p className="mt-1 text-[11px] text-danger">{L.errors[error]}</p> : null}
+            {error ? <p className="mt-1 text-[12px] text-danger">{L.errors[error]}</p> : null}
             {!error && preview && !preview.ok && expression.trim() ? (
-              <p className="mt-1 text-[11px] text-soft">{L.errors[preview.error]}</p>
+              <p className="mt-1 text-[12px] text-soft">{L.errors[preview.error]}</p>
             ) : null}
           </div>
 
@@ -261,12 +261,12 @@ export function ScientificCalculatorTool() {
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.history}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.history}</p>
               {history.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setHistory([])}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[10px] text-soft transition hover:text-main"
+                  className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
                 >
                   <RotateCcw className="size-3" />
                   {L.clear}
@@ -274,7 +274,7 @@ export function ScientificCalculatorTool() {
               ) : null}
             </div>
             {history.length === 0 ? (
-              <p className="mt-3 text-[11.5px] text-soft">{L.empty}</p>
+              <p className="mt-3 text-[12px] text-soft">{L.empty}</p>
             ) : (
               <ul className="mt-2 flex flex-col gap-1.5">
                 {history.map((item, index) => (
@@ -285,7 +285,7 @@ export function ScientificCalculatorTool() {
                       className="w-full rounded-lg border border-line bg-main/[0.02] px-2.5 py-1.5 text-start transition hover:border-line-strong"
                       dir="ltr"
                     >
-                      <span className="block truncate font-mono text-[11px] text-soft">{item.expr}</span>
+                      <span className="block truncate font-mono text-[12px] text-soft">{item.expr}</span>
                       <span className="tabular block font-mono text-[12.5px] font-semibold text-main">
                         = {formatNumber(item.value, 10)}
                       </span>
@@ -296,7 +296,7 @@ export function ScientificCalculatorTool() {
             )}
           </div>
 
-          <p className="rounded-2xl border border-line bg-panel p-3 text-[10.5px] leading-relaxed text-soft backdrop-blur-xl">
+          <p className="rounded-2xl border border-line bg-panel p-3 text-[12px] leading-relaxed text-soft backdrop-blur-xl">
             {L.hint} {t.toolUi.localBadge}
           </p>
         </div>

@@ -200,23 +200,23 @@ export function ExamCountdownTool() {
             />
             <div className="grid grid-cols-2 gap-1.5">
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-soft">{L.date}</span>
+                <span className="text-[12px] text-soft">{L.date}</span>
                 <input
                   type="date"
                   value={draft.date}
                   onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
                   aria-label={L.date}
-                  className="nx-input py-1.5 text-[11.5px]"
+                  className="nx-input py-1.5 text-[12px]"
                 />
               </label>
               <label className="flex flex-col gap-0.5">
-                <span className="text-[10px] text-soft">{L.time}</span>
+                <span className="text-[12px] text-soft">{L.time}</span>
                 <input
                   type="time"
                   value={draft.time}
                   onChange={(event) => setDraft((current) => ({ ...current, time: event.target.value }))}
                   aria-label={L.time}
-                  className="nx-input py-1.5 text-[11.5px]"
+                  className="nx-input py-1.5 text-[12px]"
                 />
               </label>
             </div>
@@ -226,19 +226,19 @@ export function ExamCountdownTool() {
               placeholder={L.notePlaceholder}
               aria-label={L.note}
               dir="auto"
-              className="nx-input py-1.5 text-[11.5px]"
+              className="nx-input py-1.5 text-[12px]"
             />
             <button
               type="button"
               onClick={add}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[11.5px] font-semibold transition"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl nx-primary px-3 py-2 text-[12px] font-semibold transition"
             >
               <Plus className="size-3.5" />
               {L.add}
             </button>
-            {error ? <p className="text-[10.5px] text-danger">{error}</p> : null}
+            {error ? <p className="text-[12px] text-danger">{error}</p> : null}
           </div>
-          <p className="mt-3 border-t border-line pt-2 text-[10px] leading-relaxed text-soft">{L.local}</p>
+          <p className="mt-3 border-t border-line pt-2 text-[12px] leading-relaxed text-soft">{L.local}</p>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -277,7 +277,7 @@ export function ExamCountdownTool() {
                     <p className="truncate text-[13px] font-semibold text-main" dir="auto">
                       {exam.name}
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-soft">
+                    <p className="mt-0.5 text-[12px] text-soft">
                       {new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-US", {
                         dateStyle: "full",
                         timeStyle: "short",
@@ -285,13 +285,13 @@ export function ExamCountdownTool() {
                       · {L.localTime}
                     </p>
                     {exam.note ? (
-                      <p className="mt-1 text-[11px] leading-relaxed text-muted" dir="auto">
+                      <p className="mt-1 text-[12px] leading-relaxed text-muted" dir="auto">
                         {exam.note}
                       </p>
                     ) : null}
                   </div>
                   {close ? (
-                    <span className="shrink-0 rounded-md border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[9.5px] text-accent">
+                    <span className="shrink-0 rounded-md border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[12px] text-accent">
                       {L.soon}
                     </span>
                   ) : null}
@@ -317,7 +317,7 @@ export function ExamCountdownTool() {
                       <dd className="text-[15px] font-semibold text-main">
                         {key === "days" ? formatNumber(value) : String(value).padStart(2, "0")}
                       </dd>
-                      <dt className="text-[9.5px] text-soft">{unitLabel(key, value)}</dt>
+                      <dt className="text-[12px] text-soft">{unitLabel(key, value)}</dt>
                     </div>
                   ))}
                 </dl>
@@ -327,19 +327,19 @@ export function ExamCountdownTool() {
 
           {rows.past.length > 0 ? (
             <div className="rounded-2xl border border-line bg-main/[0.02] p-3">
-              <p className="text-[10.5px] font-semibold uppercase tracking-wide text-soft">{L.past}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-soft">{L.past}</p>
               <ul className="mt-1.5 flex flex-col gap-1">
                 {rows.past.map(({ exam, stamp }) => (
-                  <li key={exam.id} className="flex items-center gap-2 text-[11.5px]">
+                  <li key={exam.id} className="flex items-center gap-2 text-[12px]">
                     <span className="min-w-0 flex-1 truncate text-muted" dir="auto">
                       {exam.name}
                     </span>
-                    <span className="tabular shrink-0 text-[10.5px] text-soft">
+                    <span className="tabular shrink-0 text-[12px] text-soft">
                       {new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-US", {
                         dateStyle: "medium",
                       }).format(new Date(stamp))}
                     </span>
-                    <span className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[9.5px] text-soft">
+                    <span className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[12px] text-soft">
                       {L.passed}
                     </span>
                     <button

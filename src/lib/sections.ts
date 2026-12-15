@@ -8,6 +8,8 @@ import {
   ShieldCheck,
   Workflow,
   LayoutDashboard,
+  Home,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
@@ -15,6 +17,7 @@ import { tools } from "@/lib/tools/registry";
 
 export type SectionKey =
   | "home"
+  | "progress"
   | "ai"
   | "academy"
   | "dev"
@@ -29,50 +32,50 @@ export type SectionStatus = "live" | "partial" | "soon";
 
 export interface SectionDef {
   key: SectionKey;
-  code: string;
   href: string;
   nameAr: string;
   nameEn: string;
   tagAr: string;
   tagEn: string;
   status: SectionStatus;
-  factAr: string;
-  factEn: string;
   featuresAr: string[];
   featuresEn: string[];
   icon: LucideIcon;
-  /** two-stop gradient used for the card accent */
-  accent: string;
 }
 
 export const sections: SectionDef[] = [
   {
     key: "home",
-    code: "00",
     href: "/",
     nameAr: "الرئيسية",
     nameEn: "Home",
-    tagAr: "لوحة القيادة",
-    tagEn: "Command Center",
+    tagAr: "ابدأ من هنا",
+    tagEn: "Start here",
     status: "live",
-    factAr: "ساعة مباشرة ووصول سريع",
-    factEn: "Live clock and quick access",
-    featuresAr: ["ساعة وتاريخ مباشر", "وصول سريع للأدوات", "حالة المنصة"],
-    featuresEn: ["Live clock and date", "Quick access to tools", "Platform status"],
-    icon: LayoutDashboard,
-    accent: "from-violet-500 to-sky-400",
+    featuresAr: ["عناوين الأقسام", "مدخل لكل قسم", "بلا ازدحام"],
+    featuresEn: ["Section headings", "One entry per section", "Nothing crowded"],
+    icon: Home,
+  },
+  {
+    key: "progress",
+    href: "/progress",
+    nameAr: "تقدّمي",
+    nameEn: "Progress",
+    tagAr: "مستواك ونقاطك وحصيلتك الدراسية",
+    tagEn: "Your level, points and study record",
+    status: "live",
+    featuresAr: ["المستوى والنقاط", "المعدل والبطاقات المتقنة", "دقائق التركيز وساعات الجدول", "الأدوات الأكثر استخداماً"],
+    featuresEn: ["Level and points", "GPA and cards mastered", "Focus minutes and timetable hours", "Most-used tools"],
+    icon: TrendingUp,
   },
   {
     key: "ai",
-    code: "A",
     href: "/ai",
     nameAr: "NEXUS AI",
     nameEn: "NEXUS AI",
     tagAr: "مساعد ذكي حقيقي يرد على أسئلتك",
     tagEn: "A real assistant that answers you now",
     status: "live",
-    factAr: "يرد على أسئلتك الآن",
-    factEn: "Answers your questions now",
     featuresAr: [
       "محادثة ذكية بثّية (تعمل الآن)",
       "حفظ المحادثات وسجلها",
@@ -86,19 +89,15 @@ export const sections: SectionDef[] = [
       "Document summaries and code explanation",
     ],
     icon: Bot,
-    accent: "from-fuchsia-500 to-violet-500",
   },
   {
     key: "academy",
-    code: "B",
     href: "/academy",
     nameAr: "الأكاديمية",
     nameEn: "Academy",
     tagAr: "بطاقات مراجعة من مادتك",
     tagEn: "Flashcards built from your own material",
     status: "live",
-    factAr: "بطاقات من مادتك",
-    factEn: "Cards from your material",
     featuresAr: [
       "بطاقات تعليمية من مادتك (الآن)",
       "مراجعة بتتبّع ما أتقنته (الآن)",
@@ -112,19 +111,15 @@ export const sections: SectionDef[] = [
       "Lecture file upload and analysis",
     ],
     icon: GraduationCap,
-    accent: "from-indigo-500 to-purple-500",
   },
   {
     key: "dev",
-    code: "C",
     href: "/dev",
     nameAr: "أدوات المطورين",
     nameEn: "Developer Tools",
     tagAr: "مختبر برمجي داخل متصفحك",
     tagEn: "A coding lab inside your browser",
     status: "live",
-    factAr: "JavaScript وPython وHTML وRegex",
-    factEn: "JavaScript, Python, HTML and Regex",
     featuresAr: [
       "تشغيل JavaScript في إطار معزول (الآن)",
       "معاينة HTML/CSS مباشرة (الآن)",
@@ -138,19 +133,15 @@ export const sections: SectionDef[] = [
       "Run Python 3 basics in your browser",
     ],
     icon: Code2,
-    accent: "from-cyan-500 to-blue-500",
   },
   {
     key: "tools",
-    code: "D",
     href: "/tools",
     nameAr: "الأدوات",
     nameEn: "Tools",
     tagAr: "مكتبة الأدوات",
     tagEn: "The tool library",
     status: "live",
-    factAr: arNumbered(tools.length, counted.toolsLive),
-    factEn: `${enNumbered(tools.length, "tool", "tools")} running`,
     featuresAr: [
       "أدوات نصوص وتحويل صيغ",
       "حاسبات رياضية ونِسب",
@@ -164,19 +155,15 @@ export const sections: SectionDef[] = [
       "Developer tools that run in your browser",
     ],
     icon: Wrench,
-    accent: "from-violet-500 to-cyan-400",
   },
   {
     key: "life",
-    code: "E",
     href: "/life",
     nameAr: "الحياة اليومية",
     nameEn: "Daily Life",
     tagAr: "مهام وملاحظات وتركيز",
     tagEn: "Tasks, notes and focus",
     status: "live",
-    factAr: "مهام وملاحظات وتركيز",
-    factEn: "Tasks, notes and focus",
     featuresAr: [
       "مهام تعمل وتُحفظ محلياً (الآن)",
       "ملاحظات مع بحث (الآن)",
@@ -190,19 +177,15 @@ export const sections: SectionDef[] = [
       "Calendar and cross-device sync",
     ],
     icon: CalendarCheck,
-    accent: "from-emerald-500 to-teal-500",
   },
   {
     key: "vault",
-    code: "F",
     href: "/vault",
     nameAr: "المكتبة الشخصية",
     nameEn: "Personal Library",
     tagAr: "مكتبة ملفات على جهازك",
     tagEn: "A file library on your own device",
     status: "live",
-    factAr: "ملفاتك على جهازك",
-    factEn: "Your files, on your device",
     featuresAr: [
       "إضافة ملفات وتصنيفها وبحث (الآن)",
       "مفضلة وتنزيل وحذف (الآن)",
@@ -216,19 +199,15 @@ export const sections: SectionDef[] = [
       "Cloud sync and nested folders",
     ],
     icon: FolderLock,
-    accent: "from-amber-500 to-orange-500",
   },
   {
     key: "shield",
-    code: "G",
     href: "/shield",
     nameAr: "الأمان والخصوصية",
     nameEn: "Security & Privacy",
     tagAr: "فحص الروابط وكلمات المرور قبل ما تضغط، داخل متصفحك",
     tagEn: "Link and password checks before you click, inside your browser",
     status: "live",
-    factAr: "فحص الروابط وكلمات المرور",
-    factEn: "Link and password checks",
     featuresAr: [
       "فاحص قوة كلمات المرور (يعمل الآن، محلياً)",
       "فحص شكل الرابط محلياً قبل فتحه (الآن)",
@@ -242,19 +221,15 @@ export const sections: SectionDef[] = [
       "Privacy settings and permissions",
     ],
     icon: ShieldCheck,
-    accent: "from-rose-500 to-pink-500",
   },
   {
     key: "flow",
-    code: "H",
     href: "/flow",
     nameAr: "الربط الذكي",
     nameEn: "Smart Flow",
     tagAr: "اربط الخطوات ببعضها",
     tagEn: "Chain steps together",
     status: "live",
-    factAr: "خطوات تتركّب فوق بعضها",
-    factEn: "Steps that chain together",
     featuresAr: [
       "بناء سير من خطوات متتالية (الآن)",
       "تشغيل فوري على ما تكتبه (الآن)",
@@ -268,7 +243,6 @@ export const sections: SectionDef[] = [
       "Scheduled runs and file/AI steps",
     ],
     icon: Workflow,
-    accent: "from-purple-500 to-indigo-500",
   },
 ];
 

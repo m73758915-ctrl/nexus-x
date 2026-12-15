@@ -53,7 +53,7 @@ export function WhitespaceCleanerTool() {
       <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <p className="mb-2 text-[11.5px] font-medium text-muted">{L.before}</p>
+            <p className="mb-2 text-[12px] font-medium text-muted">{L.before}</p>
             <textarea
               value={value}
               onChange={(event) => setValue(event.target.value)}
@@ -66,7 +66,7 @@ export function WhitespaceCleanerTool() {
 
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[11.5px] font-medium text-muted">{L.result}</p>
+              <p className="text-[12px] font-medium text-muted">{L.result}</p>
               <CopyButton value={output} />
             </div>
             <div
@@ -80,7 +80,7 @@ export function WhitespaceCleanerTool() {
 
         <div className="flex flex-col gap-3">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">
+            <p className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">
               {L.options}
             </p>
             <div className="flex flex-col gap-2.5">

@@ -204,7 +204,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 className="h-14 w-full bg-transparent text-sm text-main outline-none placeholder:text-soft"
                 aria-label={t.search.title}
               />
-              <kbd className="hidden shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[10px] text-soft sm:block">
+              <kbd className="hidden shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[12px] text-soft sm:block">
                 Esc
               </kbd>
             </div>
@@ -251,7 +251,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                         ) : null}
                       </span>
                       {hit.badge ? (
-                        <span className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[10px] text-soft">
+                        <span className="shrink-0 rounded-md border border-line px-1.5 py-0.5 text-[12px] text-soft">
                           {hit.badge}
                         </span>
                       ) : active ? null : (
@@ -264,7 +264,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               )}
             </div>
 
-            <div className="border-t border-line px-4 py-2 text-[11px] text-soft">{t.search.hint}</div>
+            <div className="border-t border-line px-4 py-2 text-[12px] text-soft">{t.search.hint}</div>
           </div>
         </div>
     ) : null;

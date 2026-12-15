@@ -62,11 +62,11 @@ export function WordCounterTool() {
       <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
         <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11.5px] font-medium text-muted">{L.words}</span>
+            <span className="text-[12px] font-medium text-muted">{L.words}</span>
             <button
               type="button"
               onClick={() => setValue("")}
-              className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-soft transition hover:text-main"
+              className="rounded-lg border border-line px-2 py-1 text-[12px] text-soft transition hover:text-main"
             >
               {L.clear}
             </button>
@@ -100,7 +100,7 @@ export function WordCounterTool() {
               <span className="text-muted">{L.speaking}</span>
               <span className="tabular font-semibold text-main">{duration(stats.speakingSeconds, lang, formatNumber)}</span>
             </div>
-            <p className="mt-2 border-t border-line pt-2 text-[10.5px] leading-relaxed text-soft">{L.speed}</p>
+            <p className="mt-2 border-t border-line pt-2 text-[12px] leading-relaxed text-soft">{L.speed}</p>
           </div>
         </div>
       </div>

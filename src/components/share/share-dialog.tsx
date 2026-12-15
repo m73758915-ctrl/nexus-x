@@ -65,7 +65,7 @@ export function ShareDialog({ payload, onClose }: { payload: SharePayload | null
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold text-main">{L.dialogTitle}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-soft">{L.body}</p>
+                <p className="mt-1 text-[12px] leading-relaxed text-soft">{L.body}</p>
               </div>
               <button
                 type="button"
@@ -78,13 +78,13 @@ export function ShareDialog({ payload, onClose }: { payload: SharePayload | null
             </div>
 
             <div className="mt-3 rounded-xl border border-line bg-main/[0.03] px-2.5 py-2">
-              <p className="max-h-24 overflow-y-auto break-all font-mono text-[10.5px] leading-relaxed text-muted" dir="ltr">
+              <p className="max-h-24 overflow-y-auto break-all font-mono text-[12px] leading-relaxed text-muted" dir="ltr">
                 {link || L.building}
               </p>
             </div>
 
-            {long ? <p className="mt-2 text-[10.5px] leading-relaxed text-warn">{L.tooLong}</p> : null}
-            {failed ? <p className="mt-2 text-[10.5px] leading-relaxed text-danger">{L.broken}</p> : null}
+            {long ? <p className="mt-2 text-[12px] leading-relaxed text-warn">{L.tooLong}</p> : null}
+            {failed ? <p className="mt-2 text-[12px] leading-relaxed text-danger">{L.broken}</p> : null}
 
             <div className="mt-3 flex items-center gap-2">
               <CopyButton value={link} label={L.copy} className="px-3 py-1.5" />

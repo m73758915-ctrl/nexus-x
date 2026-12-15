@@ -107,7 +107,7 @@ export function PasswordStrengthTool() {
     <ToolShell slug="password-strength">
       <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-          <label className="mb-1.5 block text-[11.5px] font-medium text-muted" htmlFor="nx-password">
+          <label className="mb-1.5 block text-[12px] font-medium text-muted" htmlFor="nx-password">
             {L.score}
           </label>
           <div className="relative">
@@ -152,7 +152,7 @@ export function PasswordStrengthTool() {
               {hasInput ? L.levels[analysis.score] : L.empty}
             </p>
             {hasInput ? (
-              <p className="tabular text-[11px] text-soft">
+              <p className="tabular text-[12px] text-soft">
                 {formatNumber(analysis.entropyBits)} {L.bits}
               </p>
             ) : null}
@@ -160,28 +160,28 @@ export function PasswordStrengthTool() {
 
           {hasInput ? (
             <div className="mt-3 rounded-xl border border-line bg-main/[0.02] p-3">
-              <p className="text-[10.5px] text-soft">{L.crack}</p>
+              <p className="text-[12px] text-soft">{L.crack}</p>
               <p className="mt-0.5 text-sm font-semibold text-main">
                 {L.crackTimes[crackTimeKey(analysis.crackSeconds) as keyof typeof L.crackTimes]}
               </p>
-              <p className="mt-1 text-[10px] leading-relaxed text-soft">{L.crackNote}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-soft">{L.crackNote}</p>
             </div>
           ) : null}
 
           {hasInput && analysis.isCommon ? (
-            <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] text-danger">
+            <p className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
               {L.commonWarning}
             </p>
           ) : null}
 
-          <p className="mt-3 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-soft">
+          <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-soft">
             <Lock className="mt-0.5 size-3 shrink-0 text-ok" />
             {L.privacy}
           </p>
         </div>
 
         <div className="rounded-2xl border border-line bg-panel p-4 backdrop-blur-xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-soft">{L.checks}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-soft">{L.checks}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {analysis.checks.map((check) => (
               <li key={check.id} className="flex items-center gap-2 text-[12px]">

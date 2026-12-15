@@ -73,10 +73,10 @@ export function LifeWorkspace() {
                 <Icon className="size-3.5" />
                 {L.tabs[value]}
                 {value === "tasks" && openTasks > 0 ? (
-                  <span className="tabular rounded-full bg-main/[0.08] px-1.5 text-[10px] text-muted">{openTasks}</span>
+                  <span className="tabular rounded-full bg-main/[0.08] px-1.5 text-[12px] text-muted">{openTasks}</span>
                 ) : null}
                 {value === "notes" && state.notes.length > 0 ? (
-                  <span className="tabular rounded-full bg-main/[0.08] px-1.5 text-[10px] text-muted">
+                  <span className="tabular rounded-full bg-main/[0.08] px-1.5 text-[12px] text-muted">
                     {state.notes.length}
                   </span>
                 ) : null}
@@ -84,7 +84,7 @@ export function LifeWorkspace() {
             );
           })}
         </div>
-        <p className="ms-auto flex items-center gap-1.5 text-[10.5px] text-soft">
+        <p className="ms-auto flex items-center gap-1.5 text-[12px] text-soft">
           <Info className="size-3.5 shrink-0" />
           {L.local}
         </p>

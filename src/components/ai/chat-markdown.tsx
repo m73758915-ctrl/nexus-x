@@ -27,7 +27,7 @@ function inlineNodes(text: string, key: string): ReactNode[] {
         <code
           key={k}
           dir="ltr"
-          className="mx-0.5 rounded-md border border-line bg-main/[0.05] px-1 py-0.5 font-mono text-[11.5px] text-main"
+          className="mx-0.5 rounded-md border border-line bg-main/[0.05] px-1 py-0.5 font-mono text-[12px] text-main"
         >
           {token.slice(1, -1)}
         </code>,
@@ -129,7 +129,7 @@ export function ChatMarkdown({ text }: { text: string }) {
     }
 
     blocks.push(
-      <p key={`p${key++}`} className="whitespace-pre-wrap">
+      <p key={`p${key++}`} className="max-w-[68ch] whitespace-pre-wrap">
         {inlineNodes(line, `p${key}`)}
       </p>,
     );
@@ -137,5 +137,5 @@ export function ChatMarkdown({ text }: { text: string }) {
 
   flushList();
 
-  return <div className="flex flex-col gap-1">{blocks}</div>;
+  return <div className="flex max-w-[68ch] flex-col gap-1">{blocks}</div>;
 }

@@ -5,18 +5,19 @@ import { Code2, Info, Play, RotateCcw, Terminal } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { buildPreviewHtml, buildRunnerHtml } from "@/lib/dev/sandbox";
+import { PythonRunner } from "@/components/dev/python-runner";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    tabs: { js: "JavaScript", html: "HTML / CSS", regex: "تعبيرات نمطية" },
+    tabs: { js: "JavaScript", python: "Python", html: "HTML / CSS", regex: "تعبيرات نمطية" },
     run: "شغّل",
     rerun: "إعادة تشغيل",
     clear: "مسح المخرجات",
     output: "المخرجات",
     emptyOutput: "اضغط «شغّل» لتنفيذ الكود.",
     sandboxNote:
-      "الكود يعمل داخل إطار معزول (sandbox) لا يصل إلى هذا الموقع ولا إلى بياناتك. حلقة لا نهائية قد تجمّد المعاينة فقط؛ اضغط «إعادة تشغيل».",
+      "الكود يعمل داخل إطار معزول (sandbox) لا يصل إلى هذا الموقع ولا إلى بياناتك. تجنّب الحلقات اللانهائية، فقد تتجمّد الصفحة.",
     htmlNote: "اكتب HTML/CSS وشاهد النتيجة مباشرة في إطار معزول.",
     regexPattern: "النمط",
     regexFlags: "الأعلام (g i m s u y)",
@@ -27,14 +28,14 @@ const text = {
     example: "مثال",
   },
   en: {
-    tabs: { js: "JavaScript", html: "HTML / CSS", regex: "Regex" },
+    tabs: { js: "JavaScript", python: "Python", html: "HTML / CSS", regex: "Regex" },
     run: "Run",
     rerun: "Run again",
     clear: "Clear output",
     output: "Output",
     emptyOutput: "Press “Run” to execute the code.",
     sandboxNote:
-      "Code runs inside an isolated sandbox frame with no access to this site or your data. An infinite loop can freeze the preview only; press “Run again”.",
+      "Code runs inside an isolated sandbox frame with no access to this site or your data. Avoid infinite loops, which may freeze the page.",
     htmlNote: "Write HTML/CSS and see the result live in an isolated frame.",
     regexPattern: "Pattern",
     regexFlags: "Flags (g i m s u y)",
@@ -46,7 +47,7 @@ const text = {
   },
 };
 
-type Tab = "js" | "html" | "regex";
+type Tab = "js" | "python" | "html" | "regex";
 const JS_EXAMPLE = {
   ar: `const numbers = [3, 8, 1, 9, 4];
 const sorted = [...numbers].sort((a, b) => a - b);
@@ -71,7 +72,7 @@ const HTML_EXAMPLE = {
 </div>`,
 };
 
-export function DevWorkspace() {
+export function DevWorkspace({ nonce }: { nonce: string }) {
   const { lang } = useI18n();
   const { theme } = useTheme();
   const L = text[lang];
@@ -79,6 +80,7 @@ export function DevWorkspace() {
   const [code, setCode] = useState(JS_EXAMPLE[lang]);
   const [html, setHtml] = useState(HTML_EXAMPLE[lang]);
   const [runId, setRunId] = useState(0);
+  const [runnerNonce, setRunnerNonce] = useState(nonce);
 
   // The sample code follows the interface language, including after a switch.
   const sampleLang = useRef(lang);
@@ -97,8 +99,10 @@ export function DevWorkspace() {
   );
 
   const run = useCallback(() => {
+    // A soft navigation may carry a nonce different from the active document.
+    setRunnerNonce(document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || nonce);
     setRunId((value) => value + 1);
-  }, []);
+  }, [nonce]);
 
   const regex = useMemo(() => {
     if (!pattern) return { ok: true as const, matches: [] as { text: string; index: number }[] };
@@ -121,8 +125,8 @@ export function DevWorkspace() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="inline-flex gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
-          {(["js", "html", "regex"] as Tab[]).map((value) => (
+        <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
+          {(["js", "python", "html", "regex"] as Tab[]).map((value) => (
             <button
               key={value}
               type="button"
@@ -138,10 +142,10 @@ export function DevWorkspace() {
             </button>
           ))}
         </div>
-        <p className="ms-auto flex items-center gap-1.5 text-[10.5px] text-soft">
+        {tab === "js" ? <p className="ms-auto flex items-center gap-1.5 text-[10.5px] text-soft">
           <Info className="size-3.5 shrink-0" />
           {L.sandboxNote}
-        </p>
+        </p> : null}
       </div>
 
       {tab === "js" ? (
@@ -201,13 +205,15 @@ export function DevWorkspace() {
                 key={runId}
                 title="sandbox"
                 sandbox="allow-scripts"
-                srcDoc={buildRunnerHtml(code, theme)}
+                srcDoc={buildRunnerHtml(code, theme, runnerNonce, lang)}
                 className="h-[260px] w-full rounded-xl border border-line bg-main/[0.03]"
                 dir="ltr"
               />
             )}
           </div>
         </div>
+      ) : tab === "python" ? (
+        <PythonRunner />
       ) : tab === "html" ? (
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
@@ -234,8 +240,8 @@ export function DevWorkspace() {
           <div className="rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
             <p className="mb-2 text-[11.5px] font-medium text-muted">{L.htmlNote}</p>
             <iframe
-              title="preview"
-              sandbox="allow-scripts"
+              title="HTML / CSS"
+              sandbox=""
               srcDoc={buildPreviewHtml(html, theme)}
               className="h-[300px] w-full rounded-xl border border-line bg-white"
             />

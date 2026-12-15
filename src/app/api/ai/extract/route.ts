@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
   if (!verdict.allowed) {
     return Response.json(
       {
-        error: "rate_limited",
+        error: verdict.limit === "day" ? "daily_limit" : "rate_limited",
         message:
           verdict.limit === "day"
             ? "وصلت للحد اليومي المجاني للاستخراج. جرّب غداً."
@@ -135,8 +135,8 @@ export async function POST(request: NextRequest) {
       detail = raw.slice(0, 300);
     }
     console.error("[ai-extract] upstream rejected", upstream.status, detail.slice(0, 300));
-    const code = upstream.status === 429 ? "rate_limited" : upstream.status >= 500 ? "upstream" : "invalid_key";
-    return fail(502, code, detail.replace(/AIza[0-9A-Za-z_-]{10,}/g, "[redacted]").slice(0, 300) || undefined);
+    const code = upstream.status === 429 ? "provider_quota" : upstream.status >= 500 ? "upstream" : "invalid_key";
+    return fail(upstream.status === 429 ? 503 : 502, code);
   }
 
   let reply: {

@@ -36,6 +36,15 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        // Skulpt compiles Python to JS. Allow eval only in this dedicated worker,
+        // not in the app, and prevent network reads or writes from the interpreter.
+        source: "/python-runtime/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'; worker-src 'none'; frame-ancestors 'none'" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
         // The service worker decides what every other request may cache, so
         // its own script must be revalidated every time it is checked.
         source: "/sw.js",

@@ -65,5 +65,5 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // Static assets need no policy and no per-request work.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|python-runtime/).*)"],
 };

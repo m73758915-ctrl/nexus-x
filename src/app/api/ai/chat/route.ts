@@ -42,7 +42,7 @@ export async function GET() {
 function friendlyStatus(status: number): string {
   if (status === 404) return "model_missing";
   if (status === 400 || status === 401 || status === 403) return "invalid_key";
-  if (status === 429) return "rate_limited";
+  if (status === 429) return "provider_quota";
   return "upstream";
 }
 
@@ -163,7 +163,7 @@ export async function POST(request: NextRequest) {
   if (!verdict.allowed) {
     return Response.json(
       {
-        error: "rate_limited",
+        error: verdict.limit === "day" ? "daily_limit" : "rate_limited",
         limit: verdict.limit,
         message:
           verdict.limit === "day"
@@ -256,7 +256,7 @@ export async function POST(request: NextRequest) {
       /* body unavailable */
     }
     console.error("[ai] upstream rejected", upstream.status, contentType, detail.slice(0, RAW_SAMPLE));
-    return fail(502, friendlyStatus(upstream.status));
+    return fail(upstream.status === 429 ? 503 : 502, friendlyStatus(upstream.status));
   }
 
   const reader = upstream.body.getReader();

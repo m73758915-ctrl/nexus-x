@@ -15,7 +15,7 @@
    images that keep their name, is network-first with a cache fallback.
    API calls are never cached: they need the network. */
 
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `nexus-x-${VERSION}`;
 const OFFLINE = "/offline";
 
@@ -92,7 +92,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("nexus-x-") && key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -134,7 +134,8 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Immutable build output: the filename changes with the content.
-  const immutable = url.pathname.startsWith("/_next/static/");
+  const immutable = url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/python-runtime/1.2.0/");
 
   if (immutable) {
     event.respondWith(

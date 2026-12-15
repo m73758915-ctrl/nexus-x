@@ -1,0 +1,3 @@
+Skulpt 1.2.0 (https://www.npmjs.com/package/skulpt/v/1.2.0).
+The two skulpt JavaScript distribution files are unmodified.
+See the bundled LICENSE. NEXUS X supplies runner.js.

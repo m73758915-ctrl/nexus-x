@@ -44,7 +44,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // One delegated listener: a real interaction gets a tick, nothing else does.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
+      if (!event.isTrusted) return;
+      const target = event.target as Element | null;
+      if (target?.closest("[data-nx-sound-toggle]")) return;
       if (target?.closest("button, a, [role=tab], input[type=checkbox], summary")) playClick();
     };
     document.addEventListener("click", onClick, { passive: true });

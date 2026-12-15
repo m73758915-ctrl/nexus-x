@@ -720,3 +720,160 @@ html[lang="ar"] .nx-label { font-size: 0.78rem; letter-spacing: 0; }
   .nx-cta::after { display: none; }
   .nx-cta:active { transform: none; }
 }
+
+
+/* =========================================================================
+   The cinematic hero — a glass mark that reads as an object, a halo that
+   breathes behind it, a slow float, scroll-linked scale and turn, pointer tilt
+   on desktop, and a fog entrance. transform and opacity only; the paint is
+   two radial gradients, no conic gradient, no filter, no blur on a phone.
+   ========================================================================= */
+.nx-hero {
+  min-height: calc(100dvh - 3.5rem);
+  justify-content: center;
+  /* the halo reaches past the disc; clip it here so it never adds width */
+  overflow-x: clip;
+}
+
+.nx-mark {
+  --p: 0;
+  --tx: 0;
+  --ty: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(62vw, 320px);
+  aspect-ratio: 1;
+  perspective: 900px;
+  animation: nx-fog 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 60ms;
+}
+
+/* the halo: warm light breathing behind the object, 7s */
+.nx-mark__halo {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(224, 190, 125, 0.34), transparent 74%);
+  animation: nx-halo-breathe 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes nx-halo-breathe {
+  from { opacity: 0.5; transform: scale(0.93); }
+  to   { opacity: 0.88; transform: scale(1.12); }
+}
+
+/* the object: a glass disc, lit from the top left, rimmed in gold */
+.nx-mark__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 190, 125, 0.5);
+  background:
+    radial-gradient(115% 115% at 30% 16%, rgba(255, 255, 255, 0.3), transparent 46%),
+    radial-gradient(110% 110% at 72% 82%, var(--nx-accent-soft), transparent 64%),
+    radial-gradient(140% 140% at 50% 52%, rgba(224, 190, 125, 0.2), transparent 68%);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -18px 30px rgba(0, 0, 0, 0.45),
+    0 18px 44px -34px var(--nx-halo);
+  transform:
+    rotateX(calc(var(--ty) * -9deg))
+    rotateY(calc(var(--tx) * 9deg))
+    rotate(calc(var(--p) * 7deg))
+    scale(calc(1 + var(--p) * 0.1));
+  will-change: transform;
+}
+
+/* a slow float on its own layer: transform only, no layout */
+.nx-mark__float {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  animation: nx-float 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes nx-float {
+  from { transform: translate3d(0, -6px, 0); }
+  to   { transform: translate3d(0, 6px, 0); }
+}
+
+/* the light that crosses the face, on its own slow loop */
+.nx-mark__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(104deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.2) 50%,
+    transparent 56%);
+  transform: translate3d(-70%, 0, 0);
+  animation: nx-sheen 9s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@keyframes nx-sheen {
+  0%, 52% { transform: translate3d(-70%, 0, 0); }
+  100%    { transform: translate3d(70%, 0, 0); }
+}
+
+.nx-mark__x {
+  position: relative;
+  width: 52%;
+  height: 52%;
+  filter: drop-shadow(0 0 10px rgba(224, 190, 125, 0.35));
+}
+
+/* the name: the largest thing on the page, and it stays type */
+.nx-hero-title {
+  font-size: clamp(2.6rem, 10.5vw, 5.6rem);
+  line-height: 0.94;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.3),
+    0 0 16px rgba(224, 190, 125, 0.14),
+    0 0 64px rgba(224, 190, 125, 0.22);
+  transform: translate3d(0, calc(var(--p, 0) * -18px), 0);
+  will-change: transform;
+}
+html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
+
+/* entrance: out of the fog, one element after another */
+@keyframes nx-fog {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); filter: blur(14px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+.nx-fog {
+  animation: nx-fog 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 140ms + 120ms);
+}
+
+/* phones: no blur on the entrance, the disc still turns and scales */
+@media (max-width: 640px) {
+  .nx-mark { width: min(58vw, 220px); }
+  .nx-fog { animation-name: nx-fog-lite; }
+  .nx-mark { animation-name: nx-fog-lite; }
+}
+@keyframes nx-fog-lite {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* everything stops; the object, the halo, the grain and the vignette stay */
+@media (prefers-reduced-motion: reduce) {
+  .nx-mark__halo { animation: none; opacity: 0.85; transform: scale(1.02); }
+  .nx-mark__sheen { animation: none; opacity: 0; }
+  .nx-mark__disc { animation: none; transform: none; }
+  .nx-hero-title { transform: none; }
+  .nx-fog,
+  .nx-mark { animation: none !important; filter: none !important; opacity: 1; transform: none; }
+}

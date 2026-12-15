@@ -140,7 +140,7 @@ export function SidebarContent({
               <span className="min-w-0 flex-1">
                 <span className="nx-xs block truncate font-medium text-main">{t.topbar.accountsSoon}</span>
                 <span className="nx-xs block truncate text-soft">
-                  {lang === "ar" ? "الحساب اختياري، الآن غير موجود" : "Optional, and not built yet"}
+                  {lang === "ar" ? "غير مبني بعد" : "Not built yet"}
                 </span>
               </span>
             </button>

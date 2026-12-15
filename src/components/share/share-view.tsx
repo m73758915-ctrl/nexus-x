@@ -130,8 +130,8 @@ export function ShareView() {
 
       <p className="rounded-xl border border-line bg-main/[0.02] px-3 py-2 text-[10.5px] leading-relaxed text-soft">
         {lang === "ar"
-          ? "هذه الصفحة تعرض ما في الرابط فقط، ولا تحفظ شيئاً ولا تطلب حساباً."
-          : "This page shows only what is inside the link. It saves nothing and asks for no account."}
+          ? "هذه الصفحة تعرض ما في الرابط فقط، ولا تحفظ شيئاً."
+          : "This page shows only what is inside the link. It saves nothing."}
       </p>
     </div>
   );

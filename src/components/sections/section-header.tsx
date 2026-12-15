@@ -4,8 +4,8 @@ import { useI18n } from "@/components/providers/i18n-provider";
 
 const copy = {
   vault: {
-    ar: { title: "المكتبة الشخصية", sub: "ملفاتك في مكان واحد — على جهازك، بلا رفع ولا حساب." },
-    en: { title: "Personal Library", sub: "Your files in one place, on your device. No uploads, no account." },
+    ar: { title: "المكتبة الشخصية", sub: "ملفاتك في مكان واحد — على جهازك، بلا رفع." },
+    en: { title: "Personal Library", sub: "Your files in one place, on your device. No uploads." },
   },
   dev: {
     ar: { title: "أدوات المطوّرين", sub: "اكتب، شغّل، وشاهد — كله داخل متصفحك وبمعزل عن الموقع." },

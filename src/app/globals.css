@@ -16,14 +16,15 @@
   --nx-panel: rgba(255, 255, 255, 0.68);
   --nx-panel-solid: #fffdf7;
   --nx-panel-fallback: linear-gradient(155deg, #fffefa, #f0f6ef);
+  --nx-glass-veil: rgba(255, 255, 255, 0.58);
   --nx-panel-strong: #ffffff;
   --nx-line: rgba(10, 52, 44, 0.13);
   --nx-line-strong: rgba(10, 52, 44, 0.26);
 
   /* ink */
   --nx-text: #081a15;
-  --nx-muted: #3f564e;
-  --nx-soft: #5c7069;
+  --nx-muted: #33453e;
+  --nx-soft: #46584f;
 
   /* accent: deep teal carries action, gold carries structure */
   --nx-accent: #0b6a5b;
@@ -42,9 +43,9 @@
   --nx-danger: #a3183a;
 
   /* light */
-  --nx-wash-a: rgba(11, 106, 91, 0.09);
-  --nx-wash-b: rgba(138, 98, 18, 0.07);
-  --nx-wash-c: rgba(11, 106, 91, 0.06);
+  --nx-wash-a: rgba(11, 106, 91, 0.16);
+  --nx-wash-b: rgba(138, 98, 18, 0.12);
+  --nx-wash-c: rgba(11, 106, 91, 0.12);
 
   /* depth */
   --nx-shadow-1: 0 1px 1px rgba(8, 26, 21, 0.04), 0 8px 20px -18px rgba(8, 26, 21, 0.4);
@@ -69,13 +70,14 @@
   --nx-panel: rgba(9, 33, 27, 0.62);
   --nx-panel-solid: #0a231d;
   --nx-panel-fallback: linear-gradient(155deg, #12362d, #0a231d 72%);
+  --nx-glass-veil: rgba(11, 38, 31, 0.56);
   --nx-panel-strong: #0c2a23;
   --nx-line: rgba(224, 190, 125, 0.16);
   --nx-line-strong: rgba(224, 190, 125, 0.32);
 
   --nx-text: #eef4ef;
-  --nx-muted: #a8b8b1;
-  --nx-soft: #7f958d;
+  --nx-muted: #c3d2cb;
+  --nx-soft: #a6bcb3;
 
   --nx-accent: #57d3b8;
   --nx-accent-2: #2ba892;
@@ -92,9 +94,9 @@
   --nx-warn: #e0be7d;
   --nx-danger: #f08a9c;
 
-  --nx-wash-a: rgba(28, 132, 110, 0.2);
-  --nx-wash-b: rgba(224, 190, 125, 0.07);
-  --nx-wash-c: rgba(12, 96, 82, 0.22);
+  --nx-wash-a: rgba(38, 176, 148, 0.52);
+  --nx-wash-b: rgba(224, 190, 125, 0.2);
+  --nx-wash-c: rgba(18, 136, 116, 0.55);
 
   --nx-shadow-1: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -20px rgba(0, 0, 0, 0.9);
   --nx-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 32px 70px -50px rgba(0, 0, 0, 0.95);
@@ -216,23 +218,23 @@ html[lang="ar"] .nx-eyebrow {
 
 .nx-bg__layer--a {
   background-image:
-    radial-gradient(40rem 30rem at 24% 14%, var(--nx-wash-a), transparent 62%),
-    radial-gradient(34rem 26rem at 76% 26%, var(--nx-wash-b), transparent 60%);
-  animation: nx-drift-a 78s ease-in-out infinite alternate;
+    radial-gradient(34rem 26rem at 24% 14%, var(--nx-wash-a), transparent 58%),
+    radial-gradient(28rem 22rem at 76% 26%, var(--nx-wash-b), transparent 56%);
+  animation: nx-drift-a 52s ease-in-out infinite alternate;
 }
 
 .nx-bg__layer--b {
-  background-image: radial-gradient(44rem 32rem at 62% 86%, var(--nx-wash-c), transparent 64%);
-  animation: nx-drift-b 104s ease-in-out infinite alternate;
+  background-image: radial-gradient(38rem 28rem at 62% 86%, var(--nx-wash-c), transparent 58%);
+  animation: nx-drift-b 64s ease-in-out infinite alternate;
 }
 
 @keyframes nx-drift-a {
-  from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
-  to { transform: translate3d(1.5%, 1.5%, 0) scale(1.05); }
+  from { transform: translate3d(-5%, -3%, 0) scale(1.02); }
+  to { transform: translate3d(5%, 4%, 0) scale(1.07); }
 }
 @keyframes nx-drift-b {
-  from { transform: translate3d(1.5%, 1%, 0) scale(1.04); }
-  to { transform: translate3d(-1.5%, -1.5%, 0) scale(1); }
+  from { transform: translate3d(4%, 3%, 0) scale(1.06); }
+  to { transform: translate3d(-4%, -4%, 0) scale(1); }
 }
 
 /* Static texture: a hairline grid, gold on dark, ink on paper. */
@@ -274,19 +276,41 @@ html[lang="ar"] .nx-eyebrow {
 }
 
 /* ---------- surfaces ------------------------------------------------ */
+/* Glass, in two parts so it never depends on one engine feature:
+   1. a painted recipe that always reads as glass: a top sheen, a diagonal
+      tint, a translucent panel gradient, a 1px light border and an inner
+      highlight;
+   2. blur on top of it, only where the engine actually has backdrop-filter.
+   Firefox Android, an old WebView or lite mode get part 1 and still look like
+   glass instead of a flat card. */
 .nx-glass {
-  background: var(--nx-panel);
-  border: 1px solid var(--nx-line);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 34%, rgba(255, 255, 255, 0) 58%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-accent) 10%, transparent), transparent 56%);
+  --glass-streak: linear-gradient(112deg, transparent 34%, rgba(255, 255, 255, 0.07) 47%, transparent 62%);
+  --glass-base: var(--nx-glass-veil);
+  background: var(--glass-sheen), var(--glass-streak), var(--glass-tint), var(--glass-base);
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
   border-radius: 1rem;
-  -webkit-backdrop-filter: blur(16px) saturate(122%);
-  backdrop-filter: blur(16px) saturate(122%);
-  box-shadow: var(--nx-shadow-1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(4, 20, 16, 0.10),
+    var(--nx-shadow-1);
 }
-
-/* Anything without backdrop-filter gets a solid panel that looks deliberate. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+.dark .nx-glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 64%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-gold) 9%, transparent), transparent 58%);
+  --glass-streak: linear-gradient(112deg, transparent 34%, rgba(255, 255, 255, 0.055) 47%, transparent 62%);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    var(--nx-shadow-1);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .nx-glass {
-    background: var(--nx-panel-fallback);
+    --glass-base: var(--nx-panel);
+    -webkit-backdrop-filter: blur(16px) saturate(122%);
+    backdrop-filter: blur(16px) saturate(122%);
   }
 }
 
@@ -429,15 +453,43 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
    transform-only. What it drops is the work: backdrop-filter, watermark,
    shadows. prefers-reduced-motion below is the only thing that stops motion,
    because that one is the person telling their device they do not want it. */
-.nx-lite .nx-bg__layer--a { animation-duration: 180s; }
-.nx-lite .nx-bg__layer--b { display: none; }
+/* Lite keeps both layers moving at a period a person can see, still
+   transform/opacity only, so the work stays on the compositor: no filter, no
+   blur, no layout. The two layers travel in opposite directions, which is what
+   makes the movement read at a glance rather than as a still image. */
+@keyframes nx-drift-lite-a {
+  from { transform: translate3d(-16%, -8%, 0) scale(1.02); }
+  to   { transform: translate3d(16%, 11%, 0) scale(1.09); }
+}
+@keyframes nx-drift-lite-b {
+  from { transform: translate3d(14%, 9%, 0) scale(1.07); opacity: 0.35; }
+  to   { transform: translate3d(-14%, -9%, 0) scale(1); opacity: 0.7; }
+}
+.nx-lite .nx-bg__layer--a {
+  animation-name: nx-drift-lite-a;
+  animation-duration: 34s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.nx-lite .nx-bg__layer--b {
+  display: block;
+  animation-name: nx-drift-lite-b;
+  animation-duration: 40s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
 .nx-lite .nx-bg__grid { opacity: 0.3; }
 .nx-lite .nx-watermark { display: none; }
+
+/* Glass without backdrop-filter: three stacked translucent layers (a top
+   sheen, a diagonal tint, the panel gradient), a 1px light border and an inner
+   highlight. Reads as glass at a glance and costs one paint, no sampling. */
 .nx-lite .nx-glass {
-  background: var(--nx-panel-fallback);
+  --glass-base: var(--nx-glass-veil);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow: none;
 }
 .nx-lite .nx-primary { background-image: none; background-color: var(--nx-fill); }
 .nx-lite * { transition-duration: 0.001ms !important; }
@@ -450,33 +502,39 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
 @media (max-width: 640px) {
   .nx-bg__layer--a {
     background-image:
-      radial-gradient(24rem 28rem at 32% 22%, var(--nx-wash-a), transparent 72%),
-      radial-gradient(22rem 24rem at 75% 47%, var(--nx-wash-b), transparent 70%);
+      radial-gradient(22rem 26rem at 32% 22%, var(--nx-wash-a), transparent 66%),
+      radial-gradient(20rem 22rem at 75% 47%, var(--nx-wash-b), transparent 64%);
     animation-name: nx-drift-mobile;
     animation-duration: 26s;
   }
-  .nx-lite .nx-bg__layer--a { animation-duration: 44s; }
   .nx-bg__layer--b { display: none; }
 }
 
 /* ---------- legacy surface names, mapped onto the new tokens ---------- */
 .glass {
-  background: var(--nx-panel);
-  border: 1px solid var(--nx-line);
-  -webkit-backdrop-filter: blur(16px) saturate(122%);
-  backdrop-filter: blur(16px) saturate(122%);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 34%, rgba(255, 255, 255, 0) 58%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-accent) 10%, transparent), transparent 56%);
+  --glass-base: var(--nx-glass-veil);
+  background: var(--glass-sheen), var(--glass-tint), var(--glass-base);
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), var(--nx-shadow-1);
+}
+.dark .glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 64%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-gold) 9%, transparent), transparent 58%);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    --glass-base: var(--nx-panel);
+    -webkit-backdrop-filter: blur(16px) saturate(122%);
+    backdrop-filter: blur(16px) saturate(122%);
+  }
 }
 .glass-strong {
   background: var(--nx-panel-solid);
-  border: 1px solid var(--nx-line);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--nx-panel-fallback); }
-}
-.nx-lite .glass {
-  background: var(--nx-panel-fallback);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--nx-shadow-1);
 }
 
 /* Arabic runs a touch larger at the smallest sizes, where it loses legibility first. */

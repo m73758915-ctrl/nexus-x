@@ -13,12 +13,12 @@ import { cn } from "@/lib/utils/cn";
 const text = {
   ar: {
     tabs: { tasks: "المهام", notes: "الملاحظات", focus: "التركيز" },
-    local: "كل ما هنا محفوظ في هذا المتصفح فقط: لا حساب، ولا خادم، ولا مزامنة بين الأجهزة.",
+    local: "كل ما هنا محفوظ في هذا المتصفح فقط: لا خادم ولا مزامنة بين الأجهزة.",
     loading: "جارٍ تحميل بياناتك المحلية…",
   },
   en: {
     tabs: { tasks: "Tasks", notes: "Notes", focus: "Focus" },
-    local: "Everything here is stored in this browser only: no account, no server, no sync between devices.",
+    local: "Everything here is stored in this browser only: no server, no sync between devices.",
     loading: "Loading your local data…",
   },
 };

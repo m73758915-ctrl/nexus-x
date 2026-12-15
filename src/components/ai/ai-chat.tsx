@@ -42,7 +42,7 @@ const text = {
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved:
-      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Gemini، ثم Cerebras عند تفعيله. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
+      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ سجل المحادثة؛ لكل مزوّد سياسة بياناته.",
     modelChoice: "موديل المحادثة",
     auto: "تلقائي",
     freeModel: "مجاني",
@@ -98,7 +98,7 @@ const text = {
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
     notSaved:
-      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Gemini, then Cerebras if enabled. The site does not save your chat; providers have their own data policies.",
+      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. The site does not save your chat; providers have their own data policies.",
     modelChoice: "Chat model",
     auto: "Auto",
     freeModel: "free",
@@ -223,7 +223,7 @@ export function AiChat() {
           return;
         }
 
-        setLastProvider(response.headers.get("X-Nexus-AI")?.match(/(?:^|;)provider=(gemini|openrouter|groq|cerebras)(?:;|$)/)?.[1] ?? null);
+        setLastProvider(response.headers.get("X-Nexus-AI")?.match(/(?:^|;)provider=(gemini|openrouter|groq|cloudflare)(?:;|$)/)?.[1] ?? null);
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let accumulated = "";

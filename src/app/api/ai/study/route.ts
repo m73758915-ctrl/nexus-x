@@ -116,6 +116,9 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   const next = await tryTextFallback(messages, 2500, request.signal, accepts, "groq");
   if (next.kind === "ok") return Response.json({ provider: next.provider, model: next.model, ...readPayload(next.text) });
   if (next.kind === "blocked") return fail(422, "blocked");
+  const workers = await tryTextFallback(messages, 2500, request.signal, accepts, "cloudflare");
+  if (workers.kind === "ok") return Response.json({ provider: workers.provider, model: workers.model, ...readPayload(workers.text) });
+  if (workers.kind === "blocked") return fail(422, "blocked");
   const fallback = hasTextFallbacks();
   let primary: Response;
   try { primary = await fromGemini(material, request.signal, fallback); }
@@ -123,10 +126,7 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   if (primary.ok || !fallback) return primary;
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return primary;
-  const result = await tryTextFallback(messages, 2500, request.signal, accepts, "cerebras");
-  if (result.kind === "blocked") return fail(422, "blocked");
-  if (result.kind !== "ok") return fail(503, "all_ai_unavailable");
-  return Response.json({ provider: result.provider, model: result.model, ...readPayload(result.text) });
+  return fail(503, "all_ai_unavailable");
 }
 
 async function fromGemini(material: string, signal: AbortSignal, fastFail: boolean) {

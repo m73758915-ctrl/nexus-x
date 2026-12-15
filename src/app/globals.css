@@ -46,6 +46,7 @@
   --nx-wash-a: rgba(138, 98, 18, 0.16);
   --nx-wash-b: rgba(138, 98, 18, 0.10);
   --nx-wash-c: rgba(11, 106, 91, 0.10);
+  --nx-wash-base: rgba(138, 98, 18, 0.10);
 
   /* depth */
   --nx-shadow-1: 0 1px 1px rgba(8, 26, 21, 0.04), 0 8px 20px -18px rgba(8, 26, 21, 0.4);
@@ -94,9 +95,10 @@
   --nx-warn: #e0be7d;
   --nx-danger: #f08a9c;
 
-  --nx-wash-a: rgba(224, 190, 125, 0.26);
-  --nx-wash-b: rgba(224, 190, 125, 0.16);
-  --nx-wash-c: rgba(224, 190, 125, 0.18);
+  --nx-wash-a: rgba(224, 190, 125, 0.22);
+  --nx-wash-b: rgba(224, 190, 125, 0.14);
+  --nx-wash-c: rgba(224, 190, 125, 0.16);
+  --nx-wash-base: rgba(224, 190, 125, 0.11);
 
   --nx-shadow-1: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -20px rgba(0, 0, 0, 0.9);
   --nx-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 32px 70px -50px rgba(0, 0, 0, 0.95);
@@ -207,13 +209,6 @@ p, li, dd, figcaption {
   overflow: hidden;
   pointer-events: none;
   background-color: var(--nx-bg);
-  /* the static version of the glow: always painted, no animation needed */
-  background-image: linear-gradient(168deg,
-    var(--nx-wash-a) 0%,
-    transparent 40%,
-    transparent 66%,
-    var(--nx-wash-c) 100%);
-  background-repeat: no-repeat;
 }
 
 .nx-bg__layer {
@@ -503,21 +498,12 @@ html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
   to { transform: translate3d(9%, 6%, 0); }
 }
 @media (max-width: 640px) {
-  /* A phone screen is small and often dim: the same wash reads as nothing.
-     Same hue, stronger, and one band that actually travels. */
-  .dark .nx-bg {
-    --nx-wash-a: rgba(224, 190, 125, 0.32);
-    --nx-wash-b: rgba(224, 190, 125, 0.18);
-    --nx-wash-c: rgba(224, 190, 125, 0.24);
-  }
   .nx-bg__layer--a {
-    background-image: linear-gradient(118deg,
-      transparent 2%,
-      var(--nx-wash-a) 28%,
-      transparent 58%,
-      var(--nx-wash-b) 90%);
+    background-image:
+      radial-gradient(22rem 26rem at 32% 22%, var(--nx-wash-a), transparent 66%),
+      radial-gradient(20rem 22rem at 75% 47%, var(--nx-wash-b), transparent 64%);
     animation-name: nx-drift-mobile;
-    animation-duration: 24s;
+    animation-duration: 26s;
   }
   .nx-bg__layer--b { display: none; }
 }
@@ -575,4 +561,162 @@ html[lang="ar"] .nx-label { font-size: 0.78rem; letter-spacing: 0; }
 }
 .nx-logo-mark {
   animation: nx-mark-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* =========================================================================
+   The glow has to be visible on a phone. On 640px and below the stylesheet
+   used to swap both bands for one 0.22 wash, which reads as black on a dim
+   screen, and with motion off nothing was left. This keeps a static wash on
+   the background element itself, so it shows with or without animation.
+   ========================================================================= */
+.nx-bg {
+  background-image: linear-gradient(168deg,
+    var(--nx-wash-base) 0%,
+    transparent 42%,
+    transparent 68%,
+    var(--nx-wash-base) 100%);
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 640px) {
+  .dark .nx-bg {
+    --nx-wash-a: rgba(224, 190, 125, 0.24);
+    --nx-wash-b: rgba(224, 190, 125, 0.12);
+    --nx-wash-c: rgba(224, 190, 125, 0.16);
+    --nx-wash-base: rgba(224, 190, 125, 0.16);
+  }
+  .nx-bg__layer--a {
+    background-image: linear-gradient(118deg,
+      transparent 2%,
+      var(--nx-wash-a) 28%,
+      transparent 58%,
+      var(--nx-wash-b) 90%);
+  }
+}
+
+/* =========================================================================
+   Home depth — grain, vignette, a third light, and the entrance.
+   Everything here animates transform/opacity only. No blur on a large layer,
+   no backdrop-filter, so it stays cheap on a phone.
+   ========================================================================= */
+:root {
+  --nx-vignette: rgba(10, 52, 44, 0.12);
+  --nx-halo: rgba(11, 106, 91, 0.28);
+  --nx-grain-opacity: 0.05;
+}
+.dark {
+  --nx-vignette: rgba(0, 0, 0, 0.62);
+  --nx-halo: rgba(87, 211, 184, 0.34);
+  --nx-grain-opacity: 0.07;
+}
+
+/* fine grain: one small tiled SVG, rasterised once, never animated */
+.nx-bg__grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  opacity: var(--nx-grain-opacity);
+  pointer-events: none;
+}
+
+/* the edges fall away so the name carries the eye */
+.nx-bg__vignette {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(125% 95% at 50% 30%, transparent 42%, var(--nx-vignette) 100%);
+  pointer-events: none;
+}
+
+/* a third light, on its own slower path */
+.nx-bg__layer--c {
+  background-image: linear-gradient(58deg,
+    transparent 14%,
+    var(--nx-wash-b) 48%,
+    transparent 80%);
+  animation: nx-breathe-c 38s ease-in-out infinite alternate;
+}
+
+@keyframes nx-breathe-a {
+  0%   { transform: translate3d(-4%, -2%, 0) rotate(-1.1deg) scale(1.03); }
+  50%  { transform: translate3d(2%, 3%, 0) rotate(0.5deg) scale(1.07); }
+  100% { transform: translate3d(5%, -1%, 0) rotate(1.3deg) scale(1.02); }
+}
+@keyframes nx-breathe-c {
+  0%   { transform: translate3d(5%, 4%, 0) rotate(1.6deg) scale(1.06); }
+  50%  { transform: translate3d(-2%, -3%, 0) rotate(-0.4deg) scale(1.1); }
+  100% { transform: translate3d(-6%, 1%, 0) rotate(-1.8deg) scale(1.04); }
+}
+
+/* the two visible bands breathe instead of sliding on a straight line */
+.nx-bg__layer--a {
+  animation-name: nx-breathe-a;
+  animation-duration: 46s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* ---- the name: a soft light behind the letters, never a gradient on them -- */
+.nx-hero-name {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.28),
+    0 0 14px rgba(224, 190, 125, 0.12),
+    0 0 52px rgba(224, 190, 125, 0.2);
+}
+
+/* ---- entrance: blur to sharp, one step after another -------------------- */
+@keyframes nx-rise-blur {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); filter: blur(12px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+.nx-rise-blur {
+  animation: nx-rise-blur 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+/* ---- the action: halo, a shine that crosses it, and a real press -------- */
+.nx-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 150ms ease, box-shadow 220ms ease, filter 160ms ease;
+  box-shadow: 0 10px 28px -20px var(--nx-fill), 0 0 0 0 var(--nx-halo);
+}
+.nx-cta::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(100deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 58%);
+  transform: translate3d(-125%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.nx-cta:hover::after,
+.nx-cta:focus-visible::after {
+  transform: translate3d(125%, 0, 0);
+}
+.nx-cta:hover {
+  box-shadow: 0 14px 34px -20px var(--nx-fill), 0 0 26px -6px var(--nx-halo);
+}
+.nx-cta:active {
+  transform: scale(0.97);
+}
+
+/* two travelling bands are enough: the third layer only cost frames */
+.nx-bg__layer--b { display: none; }
+
+@media (max-width: 640px) {
+  .nx-bg__layer--c { animation-duration: 52s; }
+}
+
+/* everything stops; the picture stays: wash, grain, vignette, halo */
+@media (prefers-reduced-motion: reduce) {
+  .nx-bg__layer { animation: none !important; }
+  .nx-rise-blur { animation: none !important; filter: none !important; opacity: 1; transform: none; }
+  .nx-cta::after { display: none; }
+  .nx-cta:active { transform: none; }
 }

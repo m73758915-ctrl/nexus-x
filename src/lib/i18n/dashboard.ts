@@ -30,7 +30,7 @@ export const dashboardCopy = {
     filesEmpty: "المكتبة فارغة. أضف ملفاً ليكون هنا في المرة القادمة.",
     filesLink: "المكتبة الشخصية",
     xpTitle: "مستواك",
-    xpUnit: (count: number) => arNumbered(count, counted.points),
+    xpAmount: (count: number) => arNumbered(count, counted.points),
     xpLevel: "المستوى",
     xpToNext: (points: string, level: string) =>
       `${arNumbered(Number(points), counted.points)} إلى المستوى ${level}`,
@@ -79,7 +79,7 @@ export const dashboardCopy = {
     filesEmpty: "The library is empty. Add a file and it waits for you here.",
     filesLink: "Personal Library",
     xpTitle: "Your level",
-    xpUnit: () => "XP",
+    xpAmount: (count: number) => `${count} XP`,
     xpLevel: "Level",
     xpToNext: (points: string, level: string) => `${points} XP to level ${level}`,
     xpStreak: (days: number) => (days === 1 ? "1-day streak" : `${days}-day streak`),

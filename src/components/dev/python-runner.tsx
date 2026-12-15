@@ -92,7 +92,7 @@ export function PythonRunner() {
       <div className="nx-glass min-w-0 p-3">
         <h3 className="nx-xs font-semibold text-main">{L.output}</h3>
         <p className="nx-xs mt-1 text-soft" role="status" data-python-status={status}>{L[status]} {clipped ? L.clipped : ""}</p>
-        {output ? <pre dir="auto" data-python-output className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-main/[0.03] p-2 text-start font-mono text-xs text-main">{output}</pre> : null}
+        {output ? <pre dir="ltr" data-python-output className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-main/[0.03] p-2 text-start font-mono text-xs text-main">{output}</pre> : null}
       </div>
     </div>
   );

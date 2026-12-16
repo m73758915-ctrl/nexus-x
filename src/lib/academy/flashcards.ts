@@ -40,8 +40,8 @@ export function parseCards(source: string): { cards: Flashcard[]; skipped: numbe
 
     cards.push({
       id: `c${cards.length}-${front.length}-${back.length}`,
-      front: front.slice(0, 300),
-      back: back.slice(0, 600),
+      front: front.slice(0, 900),
+      back: back.slice(0, 2000),
       known: false,
     });
   }

@@ -11,6 +11,22 @@
  */
 
 /** The finished-exam record. Not the same key as the exam countdown tool. */
+export {
+  DIFFICULTIES,
+  FAIL_FACTOR,
+  PASS_SHARE,
+  SILVER_SHARE,
+  STREAK_BADGE_DAYS,
+  XP_PASS_BONUS,
+  XP_PER_CORRECT,
+  isDifficulty,
+  repeatFactor,
+  scoreExam,
+} from "@/lib/academy/exam-rules";
+export type { ExamDifficulty, ExamScore } from "@/lib/academy/exam-rules";
+
+import { SILVER_SHARE, STREAK_BADGE_DAYS, scoreExam } from "@/lib/academy/exam-rules";
+
 export const EXAM_RUNS_KEY = "nexus-exam-runs-v1";
 const RUN_LIMIT = 40;
 
@@ -45,54 +61,6 @@ export interface ExamRun {
 
 export function paperId(now = Date.now()): string {
   return `x${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-}
-
-/** What an exam pays: 10 XP for each right answer, and the bonuses the site promises. */
-export const XP_PER_CORRECT = 10;
-export const XP_PASS_BONUS = 50;
-/** The share that counts as passing. */
-export const PASS_SHARE = 50;
-/** The share that earns the silver badge and doubles that attempt. */
-export const SILVER_SHARE = 80;
-/** Days in a row that earn the continuity badge. */
-export const STREAK_BADGE_DAYS = 7;
-
-export interface ExamScore {
-  correct: number;
-  total: number;
-  percent: number;
-  /** Points for the right answers alone. */
-  base: number;
-  /** The bonus for passing. */
-  bonus: number;
-  /** 2 once the attempt reaches silver. */
-  multiplier: number;
-  /** What the attempt is worth in total. */
-  points: number;
-  passed: boolean;
-  silver: boolean;
-  perfect: boolean;
-}
-
-export function scoreExam(correct: number, total: number): ExamScore {
-  const safeTotal = Math.max(0, total);
-  const safeCorrect = Math.min(Math.max(0, correct), safeTotal);
-  const percent = safeTotal > 0 ? Math.round((safeCorrect / safeTotal) * 100) : 0;
-  const base = safeCorrect * XP_PER_CORRECT;
-  const bonus = percent >= PASS_SHARE ? XP_PASS_BONUS : 0;
-  const multiplier = percent >= SILVER_SHARE ? 2 : 1;
-  return {
-    correct: safeCorrect,
-    total: safeTotal,
-    percent,
-    base,
-    bonus,
-    multiplier,
-    points: (base + bonus) * multiplier,
-    passed: percent >= PASS_SHARE,
-    silver: percent >= SILVER_SHARE,
-    perfect: safeTotal > 0 && safeCorrect === safeTotal,
-  };
 }
 
 export interface ExamResult {
@@ -205,7 +173,7 @@ export function subjectBadges(runs: ExamRun[]): SubjectBadge[] {
       existing.count += 1;
       existing.best = Math.max(existing.best, score.percent);
       existing.bronze = existing.bronze || score.passed;
-      existing.silver = existing.silver || score.silver;
+      existing.silver = existing.silver || score.silver === 2;
       existing.gold = existing.gold || score.perfect;
     } else {
       bySubject.set(title, {
@@ -213,7 +181,7 @@ export function subjectBadges(runs: ExamRun[]): SubjectBadge[] {
         count: 1,
         best: score.percent,
         bronze: score.passed,
-        silver: score.silver,
+        silver: score.silver === 2,
         gold: score.perfect,
         mastery: false,
       });

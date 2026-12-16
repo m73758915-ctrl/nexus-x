@@ -49,7 +49,7 @@ function buildPrompt(count: number, level: ExamDifficulty): string {
     `اكتب امتحاناً من ${count} أسئلة اختيار من متعدد من جوهر المادة.`,
     "لكل سؤال أربعة خيارات، واحد منها فقط صحيح، والثلاثة الباقية معقولة وقريبة من الجواب.",
     "اجعل الخيارات قصيرة وواضحة، ولا تكرر الخيار الصحيح بصيغة أخرى.",
-    "أضف لكل سؤال حقلاً اسمه why فيه سطر إلى سطرين يشرحان سبب الجواب الصحيح انطلاقاً من المادة نفسها.",
+    "أضف لكل سؤال حقلاً اسمه why: انقل أولاً الجملة نفسها من المادة بين علامتي اقتباس «...» التي يبني عليها السؤال، ثم اشرح في سطر واحد لماذا الجواب صحيح. هذا ما يقرأه الطالب بعد كل سؤال، فيجب أن يكون من المادة لا من عندك.",
     "وأضف حقلاً اسمه title فيه عنوان قصير للموضوع، من ثلاث إلى ست كلمات، لا اسم ملف ولا رمز مساق.",
     "اكتب باللغة التي كُتبت بها المادة: عربي إذا كانت عربية، وإنجليزي إذا كانت إنجليزية.",
     "اكتب كل معادلة أو رمز رياضي بصيغة LaTeX بين علامتي دولار، مثل $W = Fd\\cos\\theta$، ولا تكتب الرياضة كنص عادي ولا داخل كتل كود.",
@@ -104,8 +104,22 @@ function fail(status: number, code: string, message?: string): Response {
   return Response.json(message ? { error: code, message } : { error: code }, { status });
 }
 
+
+/**
+ * JSON eats a backslash: a model that writes `\frac` inside a JSON string
+ * hands us a form feed and "rac". The control characters that LaTeX commands
+ * turn into are put back before anything renders.
+ */
+function repairLatex(value: string): string {
+  return value
+    .replace(/\u000c/g, "\\f")
+    .replace(/\u0008/g, "\\b")
+    .replace(/\u000d/g, "")
+    .replace(/\u0009/g, "\\t");
+}
+
 function text(value: unknown, limit: number): string {
-  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+  return typeof value === "string" ? repairLatex(value).trim().slice(0, limit) : "";
 }
 
 /** Keeps only questions that can actually be graded: one right answer of four. */

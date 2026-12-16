@@ -51,6 +51,19 @@ function Math({ tex, display }: { tex: string; display: boolean }) {
   );
 }
 
+/**
+ * A segment that did not parse as math is plain text, so any math markup left
+ * in it is a broken delimiter from the model, never something to show. This is
+ * the last line of defence for every reply, exam question, option and share
+ * card: the person sees clean words, not a stray "$" or "\\frac".
+ */
+function plainText(value: string): string {
+  return value
+    .replace(/\\\(|\\\)|\\\[|\\\]/g, "")
+    .replace(/\$+/g, "")
+    .replace(/(^|[\s،؛:.!?])\\([a-zA-Z]+)(?=$|[\s،؛:.!?])/g, "$1$2");
+}
+
 function inlineNodes(text: string, key: string): ReactNode[] {
   return splitInline(text).map((segment, index) => {
     const k = `${key}-${index}`;
@@ -78,7 +91,7 @@ function inlineNodes(text: string, key: string): ReactNode[] {
       );
     }
 
-    return segment.value;
+    return plainText(segment.value);
   });
 }
 

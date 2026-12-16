@@ -118,8 +118,21 @@ function repairLatex(value: string): string {
     .replace(/\u0009/g, "\\t");
 }
 
+/**
+ * A model sometimes loses one of the two dollar signs around a formula, and
+ * the browser then prints the LaTeX source instead of the formula. An odd
+ * count is repaired where the formula starts; a stray dollar is dropped.
+ */
+function balanceMath(value: string): string {
+  const dollars = (value.match(/\$/g) ?? []).length;
+  if (dollars % 2 === 0) return value;
+  const at = value.search(/\\[a-zA-Z,;:! ]/);
+  if (at >= 0) return `${value.slice(0, at)}$${value.slice(at)}`;
+  return value.replace(/\$/g, "");
+}
+
 function text(value: unknown, limit: number): string {
-  return typeof value === "string" ? repairLatex(value).trim().slice(0, limit) : "";
+  return typeof value === "string" ? balanceMath(repairLatex(value)).trim().slice(0, limit) : "";
 }
 
 /** Keeps only questions that can actually be graded: one right answer of four. */

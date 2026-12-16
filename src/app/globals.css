@@ -877,3 +877,22 @@ html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
   .nx-fog,
   .nx-mark { animation: none !important; filter: none !important; opacity: 1; transform: none; }
 }
+
+/* =========================================================================
+   KaTeX inside NEXUS AI replies
+   A display formula may be wider than the bubble on a phone, so it scrolls
+   sideways instead of being clipped, and its default margins are trimmed so
+   a formula sits with the text around it.
+   ========================================================================= */
+.nx-math-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding-block: 0.1em;
+}
+.nx-math-display .katex-display {
+  margin: 0.35em 0;
+}
+.nx-math-inline .katex {
+  font-size: 1.02em;
+}

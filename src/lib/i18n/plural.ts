@@ -81,5 +81,6 @@ export const counted = {
   times: { one: "مرة", two: "مرتان", few: "مرات", many: "مرة" },
   courses: { one: "مساق", two: "مساقان", few: "مساقات", many: "مساقاً" },
   lines: { one: "سطر", two: "سطران", few: "أسطر", many: "سطراً" },
+  exams: { one: "امتحان", two: "امتحانان", few: "امتحانات", many: "امتحاناً" },
   daysInARow: { one: "يوم واحد متتالٍ", two: "يومان متتاليان", few: "أيام متتالية", many: "يوماً متتالياً" },
 } satisfies Record<string, CountedForms>;

@@ -65,24 +65,28 @@ export function ShareView() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-accent/10 text-accent">
-          {isDeck ? <Layers className="size-4" /> : isExam ? <Trophy className="size-4" /> : <FileText className="size-4" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="break-words text-[14px] font-semibold leading-snug text-main" dir="auto">
-            {payload.title || (isDeck ? L.sharedDeck : isExam ? L.sharedExam : L.sharedNote)}
-          </p>
-          <p className="mt-0.5 text-[12px] text-soft">
-            {L.from}
-            {isDeck ? ` · ${L.cardCount(formatNumber(payload.cards.length))}` : isExam ? ` · ${L.examScore}` : ""}
-          </p>
+      <div className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
+        <div className="flex items-start gap-2">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-accent/10 text-accent">
+            {isDeck ? <Layers className="size-4" /> : isExam ? <Trophy className="size-4" /> : <FileText className="size-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-[14px] font-semibold leading-snug text-main" dir="auto">
+              {payload.title || (isDeck ? L.sharedDeck : isExam ? L.sharedExam : L.sharedNote)}
+            </p>
+            <p className="mt-0.5 text-[12px] text-soft">
+              {L.from}
+              {isDeck ? ` · ${L.cardCount(formatNumber(payload.cards.length))}` : isExam ? ` · ${L.examScore}` : ""}
+            </p>
+          </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft">
-          <Lock className="size-3" />
-          {L.readOnly}
-        </span>
-        <CopyButton value={shareText(payload)} label={L.copyText} className="shrink-0 px-2.5 py-1 text-[12px]" />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-1 text-[12px] text-soft">
+            <Lock className="size-3" />
+            {L.readOnly}
+          </span>
+          <CopyButton value={shareText(payload)} label={L.copyText} className="shrink-0 px-2.5 py-1 text-[12px]" />
+        </div>
       </div>
 
       {payload.kind === "exam" ? (

@@ -3,33 +3,89 @@ import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, AI_PROVIDER, getApiKey } from "@/lib/ai
 import { isAllowedOrigin } from "@/lib/ai/guards";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { canTryFallback, hasOpenRouter, hasTextFallbacks, tryTextFallback, type TextMessage } from "@/lib/ai/fallback";
+import { DIFFICULTIES, isDifficulty, type ExamDifficulty } from "@/lib/academy/exam-rules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** The material, same ceiling as one full chat turn. */
-const MAX_CHARS = 12000;
+const MAX_CHARS = 40000;
 const MIN_CHARS = 80;
-const MIN_QUESTIONS = 4;
-const MAX_QUESTIONS = 10;
 const OPTION_COUNT = 4;
 
-const PROMPT = [
-  "أنت مصمّم امتحانات. اقرأ المادة التالية ولا تستخدم أي معلومة من خارجها.",
-  "اكتب امتحاناً من ثمانية أسئلة اختيار من متعدد تقيس فهم المادة لا حفظ ألفاظها.",
-  "لكل سؤال أربعة خيارات، واحد منها فقط صحيح، والثلاثة الباقية خاطئة لكنها معقولة وقريبة من الجواب.",
-  "اجعل كل خيار سطراً قصيراً، ولا تكرر الخيار الصحيح بصيغة أخرى.",
-  "أضف لكل سؤال حقلاً اسمه why فيه سطر واحد يشرح سبب الجواب الصحيح من المادة نفسها.",
-  "وأضف حقلاً اسمه title فيه عنوان قصير للمادة، من ثلاث إلى ست كلمات.",
-  "اكتب باللغة التي كُتبت بها المادة: عربي إذا كانت عربية، وإنجليزي إذا كانت إنجليزية.",
-  "اكتب كل معادلة أو رمز رياضي بصيغة LaTeX بين علامتي دولار، مثل $W = Fd\\cos\\theta$، ولا تكتب الرياضة كنص عادي ولا داخل كتل كود.",
-  "لا تخترع معلومات غير موجودة في المادة، ولا تضيف أي شرح خارج الأسئلة.",
-  'أعد JSON فقط بهذا الشكل: {"title":"...","questions":[{"q":"...","options":["...","...","...","..."],"correct":0,"why":"..."}]}',
+/** The number of questions follows the level: fewer when it is easy, more when it is hard. */
+const QUESTIONS: Record<ExamDifficulty, number> = {
+  easy: DIFFICULTIES.easy.questions,
+  medium: DIFFICULTIES.medium.questions,
+  hard: DIFFICULTIES.hard.questions,
+};
+
+const LEVEL_RULES: Record<ExamDifficulty, string> = {
+  easy: "المستوى سهل: أسئلة مباشرة على الأفكار الأساسية في المادة، خطوة واحدة لكل سؤال.",
+  medium:
+    "المستوى متوسط: أسئلة تطبيقية تحتاج خطوتين أو ثلاثاً، أو تمييزاً بين مفهومين متقاربين، أو حساباً قصيراً بالمعادلات الواردة في المادة.",
+  hard:
+    "المستوى صعب: أسئلة تحتاج خطوات متعددة وربطاً بين أكثر من فكرة أو معادلة، أو مسألة على غرار الأمثلة المحلولة في المادة لكن بأرقام أو معطيات مختلفة، والخيارات الخاطئة يجب أن تكون نتائج أخطاء شائعة (إشارة معكوسة، نسيان حد، تعويض خاطئ).",
+};
+
+/** The line that keeps the exam on the substance instead of the paperwork. */
+const IGNORE_RULE =
+  "تجاهل تماماً كل ما هو إداري أو هامشي في المادة: أسماء المحاضرين أو المعيدين أو الطلاب، رموز المساق وأرقامه، التواريخ وأرقام الصفحات، ساعات المكتب، توزيع الدرجات ومواعيد التسليم، الترويسات والتذييلات، واسم الملف أو الجامعة. لا تكتب أي سؤال عن هذه الأشياء مهما ظهرت في النص.";
+
+const QUALITY_RULE = [
+  "كل سؤال يجب أن يقيس شيئاً يُسأل عنه الطالب فعلاً في امتحان هذه المادة.",
+  "اسأل عن الجوهر: مفهوم، علاقة بين كميات، سبب نتيجة، خطوة اشتقاق، حساب، أو تطبيق على حالة جديدة.",
+  "لا تسأل سؤالاً جوابه ظاهر في عنوان، ولا سؤالاً يمكن تخمينه من صياغة الخيارات، ولا سؤالاً عن تعريف محفوظ بلا معنى.",
+  "اجعل الخيارات الخاطئة نتائج أخطاء يقع فيها الطالب فعلاً، لا خيارات سخيفة يستبعدها من أول نظرة.",
 ].join("\n");
+
+function buildPrompt(count: number, level: ExamDifficulty): string {
+  return [
+    "أنت مصمّم امتحانات جامعية. اقرأ المادة التالية ولا تستخدم أي معلومة من خارجها.",
+    IGNORE_RULE,
+    QUALITY_RULE,
+    LEVEL_RULES[level],
+    `اكتب امتحاناً من ${count} أسئلة اختيار من متعدد من جوهر المادة.`,
+    "لكل سؤال أربعة خيارات، واحد منها فقط صحيح، والثلاثة الباقية معقولة وقريبة من الجواب.",
+    "اجعل الخيارات قصيرة وواضحة، ولا تكرر الخيار الصحيح بصيغة أخرى.",
+    "أضف لكل سؤال حقلاً اسمه why فيه سطر إلى سطرين يشرحان سبب الجواب الصحيح انطلاقاً من المادة نفسها.",
+    "وأضف حقلاً اسمه title فيه عنوان قصير للموضوع، من ثلاث إلى ست كلمات، لا اسم ملف ولا رمز مساق.",
+    "اكتب باللغة التي كُتبت بها المادة: عربي إذا كانت عربية، وإنجليزي إذا كانت إنجليزية.",
+    "اكتب كل معادلة أو رمز رياضي بصيغة LaTeX بين علامتي دولار، مثل $W = Fd\\cos\\theta$، ولا تكتب الرياضة كنص عادي ولا داخل كتل كود.",
+    "لا تخترع معلومات غير موجودة في المادة، ولا تضيف أي شرح خارج الأسئلة.",
+    'أعد JSON فقط بهذا الشكل: {"title":"...","questions":[{"q":"...","options":["...","...","...","..."],"correct":0,"why":"..."}]}',
+  ].join("\n");
+}
+
+/**
+ * Drops the obvious front matter before the material is sent: course codes,
+ * the lecture-file heading, instructor and TA lines, page numbers. The prompt
+ * says to ignore them anyway; this just removes the temptation.
+ */
+const NOISE = [
+  /\b[A-Z]{2,}\s?\d{3,}\b/, // PHYSA1301, MATH101
+  /(ملخص المحاضرات|اسم الملف|كود المساق|رمز المساق|ساعات المكتب|توزيع الدرجات|أستاذ المادة|المعيد|المحاضر|اسم الطالب|الرقم الجامعي)/,
+  /^\s*(صفحة|page)\s*\d+\s*$/i,
+  /^\s*\d+\s*$/,
+];
+
+function stripFrontMatter(material: string): string {
+  const kept = material
+    .split(/\r?\n/u)
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return true;
+      return !NOISE.some((pattern) => pattern.test(trimmed));
+    });
+  const cleaned = kept.join("\n").trim();
+  // If the filter ate most of the text, the material was not front matter: keep it whole.
+  return cleaned.length > Math.min(400, material.length * 0.4) ? cleaned : material;
+}
 
 interface ExamBody {
   text?: unknown;
+  difficulty?: unknown;
 }
 
 interface ExamQuestion {
@@ -83,7 +139,7 @@ function readPayload(raw: string): ExamPayload {
       ? parsed.questions
           .map(readQuestion)
           .filter((question): question is ExamQuestion => question !== null)
-          .slice(0, MAX_QUESTIONS)
+          .slice(0, 10)
       : [];
     return { title: text(parsed.title, 120), questions };
   } catch {
@@ -135,19 +191,24 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
     return fail(400, "bad_request");
   }
 
-  const material = typeof body.text === "string" ? body.text.trim() : "";
-  if (material.length < MIN_CHARS) return fail(400, "too_short");
-  if (material.length > MAX_CHARS) return fail(413, "too_long");
+  const raw = typeof body.text === "string" ? body.text.trim() : "";
+  if (raw.length < MIN_CHARS) return fail(400, "too_short");
+  if (raw.length > MAX_CHARS) return fail(413, "too_long");
 
-  const messages: TextMessage[] = [{ role: "system", content: PROMPT }, { role: "user", content: material }];
-  const accepts = (reply: string) => readPayload(reply).questions.length >= MIN_QUESTIONS;
+  const level: ExamDifficulty = isDifficulty(body.difficulty) ? body.difficulty : "medium";
+  const count = QUESTIONS[level];
+  const material = stripFrontMatter(raw);
+  const prompt = buildPrompt(count, level);
+  const messages: TextMessage[] = [{ role: "system", content: prompt }, { role: "user", content: material }];
+  // A reply is usable when it is close to the number asked for, not short of it.
+  const accepts = (reply: string) => readPayload(reply).questions.length >= Math.max(4, count - 2);
 
   // Gemini is the engine that writes the exam, the same route the AI page uses.
   // The other providers are only a net for when Gemini itself cannot answer.
   const fallback = hasTextFallbacks();
   let primary: Response;
   try {
-    primary = await fromGemini(material, request.signal, fallback);
+    primary = await fromGemini(material, prompt, count, level, request.signal, fallback);
   } catch {
     primary = fail(502, "upstream");
   }
@@ -156,20 +217,27 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   if (!canTryFallback(reason)) return primary;
 
   if (hasOpenRouter()) {
-    const result = await tryTextFallback(messages, 4000, request.signal, accepts, "openrouter");
-    if (result.kind === "ok") return Response.json({ provider: result.provider, model: result.model, ...readPayload(result.text) });
+    const result = await tryTextFallback(messages, 6000, request.signal, accepts, "openrouter");
+    if (result.kind === "ok") return Response.json({ provider: result.provider, model: result.model, difficulty: level, ...readPayload(result.text) });
     if (result.kind === "blocked") return fail(422, "blocked");
   }
-  const groq = await tryTextFallback(messages, 4000, request.signal, accepts, "groq");
-  if (groq.kind === "ok") return Response.json({ provider: groq.provider, model: groq.model, ...readPayload(groq.text) });
+  const groq = await tryTextFallback(messages, 6000, request.signal, accepts, "groq");
+  if (groq.kind === "ok") return Response.json({ provider: groq.provider, model: groq.model, difficulty: level, ...readPayload(groq.text) });
   if (groq.kind === "blocked") return fail(422, "blocked");
-  const workers = await tryTextFallback(messages, 4000, request.signal, accepts, "cloudflare");
-  if (workers.kind === "ok") return Response.json({ provider: workers.provider, model: workers.model, ...readPayload(workers.text) });
+  const workers = await tryTextFallback(messages, 6000, request.signal, accepts, "cloudflare");
+  if (workers.kind === "ok") return Response.json({ provider: workers.provider, model: workers.model, difficulty: level, ...readPayload(workers.text) });
   if (workers.kind === "blocked") return fail(422, "blocked");
   return fail(503, "all_ai_unavailable");
 }
 
-async function fromGemini(material: string, signal: AbortSignal, fastFail: boolean) {
+async function fromGemini(
+  material: string,
+  prompt: string,
+  count: number,
+  level: ExamDifficulty,
+  signal: AbortSignal,
+  fastFail: boolean,
+) {
   const apiKey = getApiKey();
   if (!apiKey) return fail(503, "not_configured");
 
@@ -183,8 +251,8 @@ async function fromGemini(material: string, signal: AbortSignal, fastFail: boole
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `${PROMPT}\n\n---\n${material}` }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: AI_MAX_OUTPUT_TOKENS },
+        contents: [{ role: "user", parts: [{ text: `${prompt}\n\n---\n${material}` }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 6144 },
       }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(fastFail ? 16_000 : 55_000)]),
     });
@@ -221,11 +289,12 @@ async function fromGemini(material: string, signal: AbortSignal, fastFail: boole
   if (!replyText) return fail(502, "empty_reply");
 
   const payload = readPayload(replyText);
-  if (payload.questions.length < MIN_QUESTIONS) return fail(502, "empty_reply");
+  if (payload.questions.length < Math.max(4, count - 2)) return fail(502, "empty_reply");
 
   return Response.json({
     provider: AI_PROVIDER,
     model: AI_MODEL,
+    difficulty: level,
     title: payload.title,
     questions: payload.questions,
   });

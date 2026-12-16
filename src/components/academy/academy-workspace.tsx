@@ -43,6 +43,7 @@ const text = {
       "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF. يُقرأ ملف PDF كاملاً صفحة بعد صفحة، ويُوقف القراءة عند 40000 حرف. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
+    partialRead: "تعذّرت قراءة بقية الصفحات الآن. أعد المحاولة، أو أنشئ من المقروء.",
     onePage: "قُرئت صفحة واحدة",
     appended: "أُضيف النص إلى ما في الصندوق.",
     assistTitle: "أسئلة وملخص من نفس المادة",
@@ -110,6 +111,7 @@ const text = {
       "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF. A PDF is read page by page to the end, stopping at 40,000 characters. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
     pagesRead: "Pages read",
+    partialRead: "the rest of the pages could not be read. Try again, or work from what was read.",
     onePage: "One page read",
     appended: "The text was added to what was already in the box.",
     assistTitle: "Questions and a summary from the same material",
@@ -205,18 +207,28 @@ export function AcademyWorkspace() {
         const parts: string[] = [];
         const ranges: string[] = [];
         let total: number | null = null;
+        let partial = false;
         let start = 1;
         for (let round = 0; round < 12; round += 1) {
-          const response = await fetch("/api/ai/extract", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              fileName: file.name,
-              mimeType: file.type,
-              data,
-              pages: { start, end: start + PAGES_PER_READ - 1 },
-            }),
-          });
+          const ask = () =>
+            fetch("/api/ai/extract", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fileName: file.name,
+                mimeType: file.type,
+                data,
+                pages: { start, end: start + PAGES_PER_READ - 1 },
+              }),
+            });
+
+          // One chunk failing must not silently shorten the chapter: try once
+          // more, and if it still fails, say plainly which pages were missed.
+          let response = await ask();
+          if (!response.ok) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            response = await ask();
+          }
 
           const payload = (await response.json().catch(() => ({}))) as {
             text?: string;
@@ -231,6 +243,7 @@ export function AcademyWorkspace() {
               setExtractError(L.errors[payload.error ?? "upstream"] ?? L.errors.upstream);
               return;
             }
+            partial = true;
             break;
           }
 
@@ -255,7 +268,9 @@ export function AcademyWorkspace() {
         }
         setSource((current) => (current.trim() ? `${current.trimEnd()}\n\n${clean}` : clean));
         setExtractNote(
-          total && total > PAGES_PER_READ
+          partial
+            ? `${L.pagesRead}: ${ranges.join("، ")}${total ? ` / ${total}` : ""} — ${L.partialRead}`
+            : total && total > PAGES_PER_READ
             ? `${L.pagesRead}: ${ranges.join("، ")} / ${total}`
             : ranges.length > 1
               ? `${L.pagesRead}: ${ranges.join("، ")}`

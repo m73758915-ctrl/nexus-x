@@ -74,7 +74,7 @@ const text = {
       provider_quota: "وصل Gemini إلى حد الاستخدام. جرّب لاحقاً؛ الأدوات التي تعمل محلياً لا تتأثر.",
       not_configured: "استخراج النص من الملفات غير متاح الآن. الصق النص في الصندوق بدلاً من ذلك.",
       blocked: "رُفض الملف من فلتر المحتوى.",
-      upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
+      upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل، أو الصق نص المادة في الصندوق بدلاً من الملف.",
       empty_reply: "وصل رد فارغ من Gemini. أعد المحاولة.",
       network: "انقطع الاتصال. تحقّق من الشبكة وأعد المحاولة.",
       forbidden: "هذا الطلب لم يأتِ من الموقع نفسه، فتم رفضه.",
@@ -142,7 +142,7 @@ const text = {
       provider_quota: "Gemini reached its usage limit. Try again later; local tools are unaffected.",
       not_configured: "Reading text from files is unavailable right now. Paste the text into the box instead.",
       blocked: "The file was refused by the content filter.",
-      upstream: "Could not reach Gemini right now. Try again shortly.",
+      upstream: "Could not reach Gemini right now. Try again shortly, or paste the material into the box instead of the file.",
       empty_reply: "Gemini sent an empty reply. Try again.",
       network: "The connection dropped. Check your network and try again.",
       forbidden: "That request did not come from this site, so it was rejected.",
@@ -181,7 +181,7 @@ export function AcademyWorkspace() {
   const MAX_BYTES = 6 * 1024 * 1024;
 
   const extractFromFile = useCallback(
-    async (file: File) => {
+    async (file: File, options?: { replace?: boolean }) => {
       setExtractError(null);
       setExtractNote(null);
 
@@ -225,8 +225,9 @@ export function AcademyWorkspace() {
           // One chunk failing must not silently shorten the chapter: try once
           // more, and if it still fails, say plainly which pages were missed.
           let response = await ask();
-          if (!response.ok) {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+          for (const pause of [2000, 4500]) {
+            if (response.ok) break;
+            await new Promise((resolve) => setTimeout(resolve, pause));
             response = await ask();
           }
 
@@ -266,7 +267,9 @@ export function AcademyWorkspace() {
           setExtractError(L.errors.no_text);
           return;
         }
-        setSource((current) => (current.trim() ? `${current.trimEnd()}\n\n${clean}` : clean));
+        setSource((current) =>
+          options?.replace || !current.trim() ? clean : `${current.trimEnd()}\n\n${clean}`,
+        );
         setExtractNote(
           partial
             ? `${L.pagesRead}: ${ranges.join("، ")}${total ? ` / ${total}` : ""} — ${L.partialRead}`
@@ -690,7 +693,7 @@ export function AcademyWorkspace() {
             extracting={extracting}
             extractError={extractError}
             extractNote={extractNote}
-            onFile={(file) => void extractFromFile(file)}
+            onFile={(file) => void extractFromFile(file, { replace: true })}
           />
         ) : (
           <div>

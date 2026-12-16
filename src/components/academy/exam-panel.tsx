@@ -45,6 +45,7 @@ const text = {
     generate: "أنشئ الامتحان",
     generating: "جارٍ كتابة الأسئلة… قد يأخذ نصف دقيقة.",
     tooShort: "اكتب 80 حرفاً على الأقل من المادة ليُبنى الامتحان منها.",
+    pasteInstead: "الصق نص المادة في الصندوق تحت، فيعمل الامتحان من النص بدون ملف.",
     failed: "تعذّر إنشاء الامتحان الآن. المادة باقية كما هي، وأعد المحاولة بعد قليل.",
     offline: "لا اتصال الآن. إنشاء الامتحان يحتاج اتصالاً، والمادة باقية في الصندوق.",
     untitled: "امتحان من مادتك",
@@ -131,6 +132,7 @@ const text = {
     generate: "Build the exam",
     generating: "Writing the questions… this can take half a minute.",
     tooShort: "Write at least 80 characters of material to build an exam from.",
+    pasteInstead: "Paste the material into the box below instead; the exam works from the text without a file.",
     failed: "The exam could not be built right now. Your material is untouched; try again shortly.",
     offline: "No connection right now. Building an exam needs one; your material is still in the box.",
     untitled: "An exam from your material",
@@ -846,9 +848,10 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
           </p>
 
           {extractError ? (
-            <p className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-danger">
-              {extractError}
-            </p>
+            <div className="mt-2 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-danger">
+              <p>{extractError}</p>
+              <p className="mt-1 text-muted">{L.pasteInstead}</p>
+            </div>
           ) : null}
           {extractNote && !extractError ? <p className="mt-2 text-[12px] text-soft">{extractNote}</p> : null}
 

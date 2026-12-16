@@ -23,20 +23,32 @@ const ALLOWED_TYPES = new Set([
   "application/pdf",
 ]);
 
-const PROMPT = [
-  "أنت أداة استخراج نص من صور وصفحات. مهمتك نسخ النص الظاهر فقط.",
-  "أعد كل نص مقروء كما هو، بنفس لغته الأصلية وترتيبه، بلا شرح ولا تعليق ولا إضافات من عندك.",
-  "إذا كانت الصفحة قائمة مصطلحات وتعريفات، اجعل كل مصطلح في سطر بالصيغة: المصطلح — التعريف.",
-  "وإلا فأعد النص عاديًا مع الحفاظ على فواصل الأسطر.",
-  "إذا لم يكن في الملف نص مقروء، أعد text فارغًا.",
-  "إذا كان المستند أكثر من 6 صفحات، اقرأ أول 6 صفحات فقط واذكر ذلك في pagesRead.",
-  'أعد النتيجة بصيغة JSON فقط بهذا الشكل: {"pagesRead":"1-3","totalPages":12,"text":"..."}',
-].join("\n");
+/**
+ * The material is read in page ranges, so a long chapter is read whole instead
+ * of being silently cut at six pages. The page comes from the request and the
+ * total comes back with the text, so the page can ask for the next range.
+ */
+function buildPrompt(start: number, end: number | null): string {
+  const range = end && end >= start ? `من الصفحة ${start} إلى الصفحة ${end}` : `من الصفحة ${start} إلى آخر صفحة`;
+  return [
+    "أنت أداة استخراج نص من صور وصفحات. مهمتك نسخ النص الظاهر فقط.",
+    `اقرأ ${range} وحدها. لا تخرج عن هذه الصفحات ولا تلخّص.`,
+    "أعد كل نص مقروء كما هو، بنفس لغته الأصلية وترتيبه، بلا شرح ولا تعليق ولا إضافات من عندك.",
+    "إذا كانت الصفحة قائمة مصطلحات وتعريفات، اجعل كل مصطلح في سطر بالصيغة: المصطلح — التعريف.",
+    "وإلا فأعد النص عاديًا مع الحفاظ على فواصل الأسطر.",
+    "إذا لم يكن في الملف نص مقروء، أعد text فارغًا.",
+    'أعد النتيجة بصيغة JSON فقط بهذا الشكل: {"pagesRead":"7-12","totalPages":13,"text":"..."}',
+  ].join("\n");
+}
+
+/** Hard ceiling on one extraction call, so a broken request cannot cost a fortune. */
+const MAX_PAGES_PER_CALL = 8;
 
 interface ExtractBody {
   fileName?: unknown;
   mimeType?: unknown;
   data?: unknown;
+  pages?: { start?: unknown; end?: unknown };
 }
 
 function fail(status: number, code: string, message?: string): Response {
@@ -107,6 +119,11 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
   const bytes = Math.floor((data.length * 3) / 4);
   if (bytes > AI_EXTRACT_MAX_BYTES) return fail(413, "too_large");
 
+  const start = Math.max(1, Math.floor(Number(body.pages?.start) || 1));
+  const endRaw = Math.floor(Number(body.pages?.end) || 0);
+  const end = endRaw >= start ? Math.min(endRaw, start + MAX_PAGES_PER_CALL - 1) : null;
+  const prompt = buildPrompt(start, end);
+
   const apiKey = getApiKey();
   if (!apiKey) return fail(503, "not_configured");
 
@@ -120,7 +137,7 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ inlineData: { mimeType, data } }, { text: PROMPT }] }],
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType, data } }, { text: prompt }] }],
         generationConfig: { temperature: 0, maxOutputTokens: AI_EXTRACT_MAX_OUTPUT_TOKENS },
       }),
       signal: AbortSignal.timeout(55_000),

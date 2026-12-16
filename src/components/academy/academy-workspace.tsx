@@ -6,6 +6,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { ACADEMY_STORAGE_KEY, parseCards, type Flashcard } from "@/lib/academy/flashcards";
 import { awardXp } from "@/lib/xp/store";
 import { ShareDialog } from "@/components/share/share-dialog";
+import { ExamPanel } from "@/components/academy/exam-panel";
 import type { SharePayload } from "@/lib/share/link";
 import { notice, noticeStorageFailed } from "@/lib/ui/notice";
 import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    tabs: { build: "إنشاء البطاقات", study: "مراجعة", assist: "أسئلة وملخص" },
+    tabs: { build: "إنشاء البطاقات", study: "مراجعة", assist: "أسئلة وملخص", exam: "امتحان" },
     buildTitle: "الصق مادة المذاكرة",
     buildSub: "كل سطر بطاقة: المصطلح — التعريف. الفاصل شرطة أو Tab أو = أو نقطتان.",
     placeholder: "مثال:\nالتفاضل — دراسة معدل التغيّر\nالنهايات — القيمة التي يقترب منها التابع",
@@ -80,7 +81,7 @@ const text = {
     } as Record<string, string>,
   },
   en: {
-    tabs: { build: "Build cards", study: "Study", assist: "Questions & summary" },
+    tabs: { build: "Build cards", study: "Study", assist: "Questions & summary", exam: "Exam" },
     buildTitle: "Paste your study material",
     buildSub: "One card per line: term — definition. Separated by a dash, tab, = or colon.",
     placeholder: "Example:\nDerivative — the rate of change\nLimit — the value a function approaches",
@@ -148,7 +149,7 @@ const text = {
   },
 };
 
-type Tab = "build" | "study" | "assist";
+type Tab = "build" | "study" | "assist" | "exam";
 
 export function AcademyWorkspace() {
   const { lang, formatNumber } = useI18n();
@@ -368,7 +369,7 @@ export function AcademyWorkspace() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="inline-flex gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
-          {(["build", "study", "assist"] as Tab[]).map((value) => (
+          {(["build", "study", "assist", "exam"] as Tab[]).map((value) => (
             <button
               key={value}
               type="button"
@@ -623,6 +624,15 @@ export function AcademyWorkspace() {
               </>
             )}
           </div>
+        ) : tab === "exam" ? (
+          <ExamPanel
+            source={source}
+            onSource={setSource}
+            extracting={extracting}
+            extractError={extractError}
+            extractNote={extractNote}
+            onFile={(file) => void extractFromFile(file)}
+          />
         ) : (
           <div>
             <p className="text-[13px] font-semibold text-main">{L.assistTitle}</p>

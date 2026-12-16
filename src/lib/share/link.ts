@@ -8,7 +8,23 @@
 
 export type SharePayload =
   | { v: 1; kind: "deck"; title: string; cards: { f: string; b: string }[] }
-  | { v: 1; kind: "note"; title: string; body: string };
+  | { v: 1; kind: "note"; title: string; body: string }
+  /**
+   * An exam result card. Numbers only: the questions and the answers stay on
+   * the device they were graded on, so a shared result can never leak material.
+   */
+  | {
+      v: 1;
+      kind: "exam";
+      title: string;
+      correct: number;
+      total: number;
+      percent: number;
+      points: number;
+      level: number;
+      rank: string;
+      streak: number;
+    };
 
 const MAX_CARDS = 400;
 const MAX_FIELD = 4000;
@@ -74,6 +90,25 @@ function validate(value: unknown): SharePayload | null {
     return { v: 1, kind: "deck", title, cards };
   }
 
+  if (record.kind === "exam") {
+    const count = (value: unknown, max: number) =>
+      typeof value === "number" && Number.isFinite(value) ? Math.min(Math.max(0, Math.round(value)), max) : 0;
+    const total = count(record.total, 200);
+    if (total <= 0) return null;
+    return {
+      v: 1,
+      kind: "exam",
+      title,
+      correct: Math.min(count(record.correct, 200), total),
+      total,
+      percent: Math.min(count(record.percent, 100), 100),
+      points: count(record.points, 100000),
+      level: Math.max(1, count(record.level, 999)),
+      rank: typeof record.rank === "string" ? record.rank.slice(0, 40) : "",
+      streak: count(record.streak, 10000),
+    };
+  }
+
   if (record.kind === "note" && typeof record.body === "string") {
     return { v: 1, kind: "note", title, body: record.body.slice(0, MAX_BODY) };
   }
@@ -109,6 +144,13 @@ export function shareHref(encoded: string): string {
 }
 
 export function shareText(payload: SharePayload): string {
+  if (payload.kind === "exam") {
+    return [
+      payload.title,
+      `${payload.correct} / ${payload.total} · ${payload.percent}%`,
+      `${payload.points} XP · level ${payload.level}${payload.rank ? ` (${payload.rank})` : ""}`,
+    ].join("\n");
+  }
   if (payload.kind === "note") {
     return [payload.title, "", payload.body].join("\n").trim();
   }

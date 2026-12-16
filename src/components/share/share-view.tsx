@@ -70,7 +70,7 @@ export function ShareView() {
           {isDeck ? <Layers className="size-4" /> : isExam ? <Trophy className="size-4" /> : <FileText className="size-4" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-main" dir="auto">
+          <p className="break-words text-[14px] font-semibold leading-snug text-main" dir="auto">
             {payload.title || (isDeck ? L.sharedDeck : isExam ? L.sharedExam : L.sharedNote)}
           </p>
           <p className="mt-0.5 text-[12px] text-soft">
@@ -90,7 +90,7 @@ export function ShareView() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-soft">{L.examScore}</p>
-              <p className="truncate text-[15px] font-semibold text-main" dir="auto">
+              <p className="break-words text-[15px] font-semibold leading-snug text-main" dir="auto">
                 {payload.title || L.sharedExam}
               </p>
             </div>

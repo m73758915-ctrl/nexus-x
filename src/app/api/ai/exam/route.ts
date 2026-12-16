@@ -66,6 +66,8 @@ function buildPrompt(count: number, level: ExamDifficulty): string {
 const NOISE = [
   /\b[A-Z]{2,}\s?\d{3,}\b/, // PHYSA1301, MATH101
   /(ملخص المحاضرات|اسم الملف|كود المساق|رمز المساق|ساعات المكتب|توزيع الدرجات|أستاذ المادة|المعيد|المحاضر|اسم الطالب|الرقم الجامعي)/,
+  /(^|\s)(أ\.?د\.?|د\.|م\.|prof\.|dr\.)\s*[\u0600-\u06FF]/, // a lecturer or TA line: "د. إسماعيل الأستل"
+  /(تفاضل وتكامل|فيزياء|كيمياء|أحياء|رياضيات)\s*\(?[أ-ي]?\)?\s*[—–-]\s*(د|أ)/, // the course line that carries the lecturer
   /^\s*(صفحة|page)\s*\d+\s*$/i,
   /^\s*\d+\s*$/,
 ];

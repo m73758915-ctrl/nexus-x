@@ -4,12 +4,12 @@
  * XP: a small local ledger of things the person actually finished.
  *
  * It is not decoration. Points come from real actions — closing a Daily Life
- * task, finishing a focus session, marking a card known — and the first
- * action of a new day also keeps the streak alive. Everything lives in this
+ * task, finishing a focus session, marking a card known, finishing a generated
+ * exam — and the first action of a new day also keeps the streak alive. Everything lives in this
  * browser, so it works offline and survives a reload.
  */
 
-export type XpKind = "task" | "focus" | "card" | "day";
+export type XpKind = "task" | "focus" | "card" | "day" | "exam";
 
 export interface XpEvent {
   id: string;
@@ -34,6 +34,11 @@ export const XP_POINTS: Record<XpKind, number> = {
   focus: 15,
   card: 5,
   day: 5,
+  /**
+   * The floor for a finished exam. An exam pays what it earned (10 points per
+   * correct answer plus its bonuses), so the caller passes the amount.
+   */
+  exam: 10,
 };
 
 export const emptyXp: XpState = { total: 0, events: [], streakDays: 0, lastDay: null };
@@ -82,17 +87,24 @@ function writeXp(state: XpState) {
   }
 }
 
-/** Records one earned action and returns the ledger as it now stands. */
-export function awardXp(kind: XpKind): XpState {
+/**
+ * Records one earned action and returns the ledger as it now stands.
+ *
+ * `amount` overrides the fixed table for actions whose worth is worked out
+ * (an exam pays per correct answer), so there is still one ledger and one
+ * streak for the whole site.
+ */
+export function awardXp(kind: XpKind, amount = XP_POINTS[kind]): XpState {
   const state = readXp();
   const now = new Date();
   const today = xpDayKey(now);
   const events = [...state.events];
-  let total = state.total + XP_POINTS[kind];
+  const earned = Number.isFinite(amount) && amount > 0 ? Math.round(amount) : XP_POINTS[kind];
+  let total = state.total + earned;
   let streakDays = state.streakDays;
   let lastDay = state.lastDay;
 
-  events.unshift({ id: `${now.getTime()}-${kind}`, kind, points: XP_POINTS[kind], at: now.getTime() });
+  events.unshift({ id: `${now.getTime()}-${kind}`, kind, points: earned, at: now.getTime() });
 
   if (lastDay !== today) {
     streakDays = lastDay === dayBefore(today) ? Math.max(1, streakDays) + 1 : 1;

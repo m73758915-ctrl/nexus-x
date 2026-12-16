@@ -238,8 +238,13 @@ export function AcademyWorkspace() {
           if (payload.pagesRead) ranges.push(payload.pagesRead);
           if (typeof payload.totalPages === "number" && payload.totalPages > 0) total = payload.totalPages;
 
-          if (!total || start + PAGES_PER_READ > total) break;
+          // The page count is a hint, not the rule: keep asking for the next
+          // chunk until the file stops answering with new text.
+          if (total && start + PAGES_PER_READ > total) break;
           if (parts.join("\n\n").length > MAX_MATERIAL_CHARS) break;
+          const lastRange = (payload.pagesRead ?? "").split("-").map((value) => Number(value.trim()));
+          const reachedEnd = lastRange.length === 2 && lastRange[1] >= start && lastRange[1] < start + PAGES_PER_READ - 1;
+          if (reachedEnd) break;
           start += PAGES_PER_READ;
         }
 

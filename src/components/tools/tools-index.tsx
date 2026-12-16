@@ -13,9 +13,9 @@ const groupOrder: ToolGroup[] = ["text", "dev", "math", "security"];
 
 export function ToolsIndex() {
   const { t, lang, formatNumber } = useI18n();
-  // Every group starts closed: only the four list names show until one is
-  // tapped. Opening one never closes another.
-  const [openGroups, setOpenGroups] = useState<ToolGroup[]>([]);
+  // Every group starts open, so every tool is on the page at once. A group
+  // can still be folded away, and opening one never closes another.
+  const [openGroups, setOpenGroups] = useState<ToolGroup[]>(groupOrder);
   const isOpen = (group: ToolGroup) => openGroups.includes(group);
   const toggle = (group: ToolGroup) =>
     setOpenGroups((current) =>

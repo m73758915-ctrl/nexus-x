@@ -37,7 +37,7 @@ const text = {
     sub: "الصق مادة أو ارفع ملفاً، فيكتب الموقع امتحاناً من نفس المادة، تحلّه سؤالاً سؤالاً وتأخذ نقاطه.",
     privacy:
       "الملف الذي تختاره يُرفع إلى خادم الموقع ويُرسل إلى Gemini لقراءة نصه، ثم يُرسل النص إلى Gemini أيضاً ليكتب الامتحان. الموقع لا يحفظ الملف ولا النص ولا الامتحان، وGoogle قد تحتفظ بالطلب مدة تحددها سياستها الخاصة.",
-    limits: "الحد الأقصى للملف 6 ميغابايت، بصيغة JPG أو PNG أو WEBP أو PDF، ويُقرأ من PDF أول 6 صفحات فقط.",
+    limits: "الحد الأقصى للملف 6 ميغابايت، بصيغة JPG أو PNG أو WEBP أو PDF، ويُقرأ ملف PDF كاملاً صفحة بعد صفحة حتى 40000 حرف.",
     uploadTitle: "ارفع صورة أو PDF",
     uploadHint: "اسحب الملف هنا أو اضغط للاختيار — يُقرأ النص ويُوضع في الصندوق لتراجعه قبل الامتحان.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
@@ -115,7 +115,7 @@ const text = {
       upstream: "تعذّر الوصول إلى Gemini الآن. أعد المحاولة بعد قليل.",
       empty_reply: "وصل رد غير صالح من Gemini. أعد المحاولة.",
       bad_request: "تعذّر قراءة الطلب. أعد المحاولة.",
-      too_long: "المادة أطول من الحد. اختصرها إلى 12000 حرف.",
+      too_long: "المادة أطول من الحد. اختصرها إلى 40000 حرف.",
     } as Record<string, string>,
   },
   en: {
@@ -123,7 +123,7 @@ const text = {
     sub: "Paste material or upload a file, and the site writes an exam from it. Take it one question at a time and keep the points.",
     privacy:
       "A file you choose is uploaded to this site's server and sent to Google's Gemini to read its text, then that text goes to Gemini again to write the exam. This site keeps neither the file, the text nor the exam, and Google may keep the request for as long as its own policy allows.",
-    limits: "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF, and only the first 6 pages of a PDF are read.",
+    limits: "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF. A PDF is read page by page to the end, up to 40,000 characters.",
     uploadTitle: "Upload an image or PDF",
     uploadHint: "Drop a file here or click to choose — the text is read and placed in the box for you to review first.",
     extracting: "Extracting the text… this can take half a minute.",
@@ -201,7 +201,7 @@ const text = {
       upstream: "Could not reach Gemini right now. Try again shortly.",
       empty_reply: "Gemini sent an unusable reply. Try again.",
       bad_request: "That request could not be read. Try again.",
-      too_long: "The material is over the limit. Trim it to 12,000 characters.",
+      too_long: "The material is over the limit. Trim it to 40,000 characters.",
     } as Record<string, string>,
   },
 };
@@ -895,7 +895,7 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
               {busy ? L.generating : L.generate}
             </button>
             <span dir="ltr" className="tabular text-[12px] text-soft">
-              {formatNumber(material.length)} / {formatNumber(12000)}
+              {formatNumber(material.length)} / {formatNumber(40000)}
             </span>
           </div>
 

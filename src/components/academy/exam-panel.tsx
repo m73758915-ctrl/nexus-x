@@ -11,14 +11,15 @@ import { cn } from "@/lib/utils/cn";
 import { ShareDialog } from "@/components/share/share-dialog";
 import type { SharePayload } from "@/lib/share/link";
 import {
+  DIFFICULTIES,
   examBadges,
   gradeExam,
-  isRunRecorded,
   paperId,
   readExamRuns,
   saveExamRun,
   scoreExam,
   subjectBadges,
+  type ExamDifficulty,
   type ExamBadgeId,
   type ExamPaper,
   type ExamQuestion,
@@ -57,12 +58,23 @@ const text = {
     scoreTitle: "نتيجتك",
     percent: "النسبة",
     gained: (points: string) => `أُضيفت ${points} إلى سجل نقاطك.`,
-    breakdown: (base: string, bonus: string, multiplier: string) =>
-      `10 XP لكل جواب صحيح (${base}) + ${bonus} مكافأة النجاح${multiplier === "2" ? " × 2 للفضي" : ""}`,
+    difficultyTitle: "مستوى الامتحان",
+    difficulties: { easy: "سهل", medium: "متوسط", hard: "صعب" } as Record<ExamDifficulty, string>,
+    questionsFor: (count: string) => `${count} أسئلة`,
+    rows: {
+      correct: (count: string, base: string) => `${count} صحيحة × 10`,
+      base: (base: string) => `${base} XP`,
+      fail: "أقل من 50٪ — تُحتسب المحاولة بنصف النقاط",
+      bonus: "مكافأة النجاح (50٪ أو أكثر)",
+      level: (name: string, factor: string) => `مضاعف المستوى ${name} × ${factor}`,
+      silver: "فضي: 80٪ أو أكثر × 2",
+      repeat: (runs: string) => `إعادة لنفس الامتحان (${runs} سابقة)`,
+      total: "المجموع",
+    },
     toNextXp: (points: string) => `باقي ${points} XP للمستوى الجاي`,
     share: "شارك نتيجتك",
     tiers: { bronze: "برونزي", silver: "فضي", gold: "درجة كاملة", mastery: "إتقان المادة" },
-    noGain: "هذا الامتحان محسوب مرة واحدة، فإعادة المحاولة لا تضيف نقاطاً جديدة.",
+    noGain: "لا نقاط لهذه المحاولة. المحاولة الأولى هي التي تُحسب.",
     perfect: "كل الأسئلة صحيحة. امتحان كامل.",
     wrongTitle: "الأسئلة التي أخطأت فيها",
     yourAnswer: "جوابك",
@@ -132,12 +144,23 @@ const text = {
     scoreTitle: "Your score",
     percent: "Share",
     gained: (points: string) => `${points} added to your points record.`,
-    breakdown: (base: string, bonus: string, multiplier: string) =>
-      `10 XP for each right answer (${base}) + ${bonus} pass bonus${multiplier === "2" ? " × 2 for silver" : ""}`,
+    difficultyTitle: "Exam level",
+    difficulties: { easy: "Easy", medium: "Medium", hard: "Hard" } as Record<ExamDifficulty, string>,
+    questionsFor: (count: string) => `${count} questions`,
+    rows: {
+      correct: (count: string, base: string) => `${count} right × 10`,
+      base: (base: string) => `${base} XP`,
+      fail: "Below 50% — this attempt counts at half",
+      bonus: "Pass bonus (50% or more)",
+      level: (name: string, factor: string) => `${name} level × ${factor}`,
+      silver: "Silver: 80% or more × 2",
+      repeat: (runs: string) => `Repeat of the same exam (${runs} before)`,
+      total: "Total",
+    },
     toNextXp: (points: string) => `${points} XP to the next level`,
     share: "Share your result",
     tiers: { bronze: "Bronze", silver: "Silver", gold: "Full marks", mastery: "Subject mastered" },
-    noGain: "This exam counts once, so a retake adds no new points.",
+    noGain: "No points for this attempt. The first attempt is the one that counts.",
     perfect: "Every answer right. A perfect exam.",
     wrongTitle: "The ones you missed",
     yourAnswer: "Your answer",
@@ -242,6 +265,7 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
   const [loaded, setLoaded] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [difficulty, setDifficulty] = useState<ExamDifficulty>("medium");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -280,7 +304,7 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
       const response = await fetch("/api/ai/exam", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: material, lang }),
+        body: JSON.stringify({ text: material, lang, difficulty }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
         title?: string;
@@ -328,7 +352,7 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
     } finally {
       setBusy(false);
     }
-  }, [L, lang, material]);
+  }, [L, difficulty, lang, material]);
 
   const answer = (questionIndex: number, optionIndex: number) => {
     setAnswers((current) => {
@@ -341,33 +365,38 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
 
   const finish = (current: ExamPaper, given: number[]) => {
     const outcome = gradeExam(current, given);
-    const score = scoreExam(outcome.correct, outcome.total);
-    const firstTime = !isRunRecorded(runs, current.id);
-    let gained = 0;
+    const priorRuns = runs.filter((run) => run.id === current.id).length;
+    const score = scoreExam(outcome.correct, outcome.total, difficulty, priorRuns);
 
-    if (firstTime) {
-      const before = readXp().total;
-      awardXp("exam", score.points);
-      const after = readXp();
-      gained = after.total - before;
-      const record = saveExamRun({
-        id: current.id,
-        title: current.title,
-        at: Date.now(),
-        total: outcome.total,
-        correct: outcome.correct,
-        points: score.points,
-      });
-      setRuns(record.runs);
-      setStreakDays(after.streakDays);
-      if (!record.saved) noticeStorageFailed();
-      setResult({ outcome, score, gained, level: levelInfo(after.total), streak: after.streakDays, total: after.total });
-    } else {
-      const now = readXp();
-      setResult({ outcome, score, gained: 0, level: levelInfo(now.total), streak: now.streakDays, total: now.total });
-    }
+    // The ledger only ever adds: a weaker attempt earns less, it never takes
+    // back points the person already has.
+    const before = readXp().total;
+    if (score.points > 0) awardXp("exam", score.points);
+    const after = readXp();
+    const gained = after.total - before;
+
+    const record = saveExamRun({
+      id: current.id,
+      title: current.title,
+      at: Date.now(),
+      total: outcome.total,
+      correct: outcome.correct,
+      points: score.points,
+    });
+    setRuns(record.runs);
+    setStreakDays(after.streakDays);
+    if (!record.saved) noticeStorageFailed();
+
+    setResult({
+      outcome,
+      score,
+      gained,
+      level: levelInfo(after.total),
+      streak: after.streakDays,
+      total: after.total,
+    });
     setCelebrate(true);
-    if (gained > 0) notice(L.gained(`${formatNumber(score.points)} XP`));
+    if (gained > 0) notice(L.gained(`${formatNumber(gained)} XP`));
   };
 
   const resetPaper = (clearMaterial: boolean) => {
@@ -421,17 +450,48 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
                 {L.percent}: {formatNumber(result.outcome.percent)}{pct}
               </p>
             </div>
-            <div className="max-w-[46ch] text-end">
+            <div className="min-w-0 max-w-[46ch]">
               <p dir="ltr" className="tabular text-[13px] font-semibold text-ok">
                 {result.gained > 0 ? `+${formatNumber(result.gained)} XP` : L.noGain}
               </p>
-              <p dir="ltr" className="tabular mt-0.5 text-[12px] text-soft">
-                {formatNumber(result.score.base)} + {formatNumber(result.score.bonus)}
-                {result.score.multiplier > 1 ? ` × ${formatNumber(result.score.multiplier)}` : ""}
-              </p>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-soft">
-                {L.breakdown(formatNumber(result.score.base), formatNumber(result.score.bonus), formatNumber(result.score.multiplier))}
-              </p>
+              <dl className="mt-1 flex flex-col gap-0.5 text-[12px] leading-relaxed">
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-soft">{L.rows.correct(formatNumber(result.score.correct), formatNumber(result.score.base))}</dt>
+                  <dd dir="ltr" className="tabular text-muted">{formatNumber(result.score.base)} XP</dd>
+                </div>
+                {result.score.failFactor < 1 ? (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-warn">{L.rows.fail}</dt>
+                    <dd dir="ltr" className="tabular text-warn">× {formatNumber(result.score.failFactor)}</dd>
+                  </div>
+                ) : null}
+                {result.score.bonus > 0 ? (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-soft">{L.rows.bonus}</dt>
+                    <dd dir="ltr" className="tabular text-ok">+ {formatNumber(result.score.bonus)} XP</dd>
+                  </div>
+                ) : null}
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-soft">{L.rows.level(L.difficulties[difficulty], formatNumber(result.score.difficulty))}</dt>
+                  <dd dir="ltr" className="tabular text-muted">× {formatNumber(result.score.difficulty)}</dd>
+                </div>
+                {result.score.repeat < 1 ? (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-soft">{L.rows.repeat(formatNumber(result.score.priorRuns))}</dt>
+                    <dd dir="ltr" className="tabular text-warn">× {formatNumber(result.score.repeat)}</dd>
+                  </div>
+                ) : null}
+                {result.score.silver > 1 ? (
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-soft">{L.rows.silver}</dt>
+                    <dd dir="ltr" className="tabular text-main">× {formatNumber(result.score.silver)}</dd>
+                  </div>
+                ) : null}
+                <div className="flex items-baseline justify-between gap-3 border-t border-line pt-0.5">
+                  <dt className="font-semibold text-main">{L.rows.total}</dt>
+                  <dd dir="ltr" className="tabular font-semibold text-main">{formatNumber(result.score.points)} XP</dd>
+                </div>
+              </dl>
             </div>
           </div>
 
@@ -800,6 +860,29 @@ export function ExamPanel({ source, onSource, extracting, extractError, extractN
             className="nx-input nx-textarea mt-2 min-h-[140px] text-[12.5px]"
             aria-label={L.title}
           />
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-semibold text-soft">{L.difficultyTitle}</span>
+            <div role="group" aria-label={L.difficultyTitle} className="inline-flex gap-1 rounded-xl border border-line bg-main/[0.03] p-1">
+              {(["easy", "medium", "hard"] as ExamDifficulty[]).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={difficulty === level}
+                  onClick={() => setDifficulty(level)}
+                  className={cn(
+                    "rounded-lg px-2.5 py-1 text-[12px] font-medium transition",
+                    difficulty === level ? "bg-gradient-to-r from-accent/25 to-accent-2/20 text-main" : "text-muted hover:text-main",
+                  )}
+                >
+                  {L.difficulties[level]}
+                </button>
+              ))}
+            </div>
+            <span className="tabular text-[12px] text-soft">
+              {L.questionsFor(formatNumber(DIFFICULTIES[difficulty].questions))}
+            </span>
+          </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button

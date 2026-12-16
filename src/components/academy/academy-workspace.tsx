@@ -40,7 +40,7 @@ const text = {
     uploadPrivacy:
       "الملف الذي تختاره هنا يُرفع إلى خادم الموقع ويُرسل إلى Gemini من Google لقراءة نصه. لا نخزّن الملف ولا النص المستخرج عندنا، وGoogle قد تحتفظ بالطلب مدة تحددها سياستها الخاصة.",
     limits:
-      "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF، ويُقرأ من ملف PDF أول 6 صفحات فقط. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
+      "الحد الأقصى للملف 6 ميغابايت، وللصور JPG أو PNG أو WEBP أو PDF. يُقرأ ملف PDF كاملاً صفحة بعد صفحة، ويُوقف القراءة عند 40000 حرف. وقراءة النص العربي من صورة قد تكون غير دقيقة، فراجع النص في الصندوق قبل أن تنشئ البطاقات.",
     extracting: "جارٍ استخراج النص… قد يأخذ نصف دقيقة.",
     pagesRead: "قُرئت الصفحات",
     onePage: "قُرئت صفحة واحدة",
@@ -107,7 +107,7 @@ const text = {
     uploadPrivacy:
       "A file you choose here is uploaded to this site's server and sent to Google's Gemini to read its text. We keep neither the file nor the extracted text, and Google may keep the request for as long as its own policy allows.",
     limits:
-      "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF, and only the first 6 pages of a PDF are read. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
+      "Up to 6 MB per file, as a JPG, PNG, WEBP image or a PDF. A PDF is read page by page to the end, stopping at 40,000 characters. Reading Arabic from an image can be unreliable, so check the text in the box before you create the cards.",
     extracting: "Extracting the text… this can take half a minute.",
     pagesRead: "Pages read",
     onePage: "One page read",
@@ -150,6 +150,10 @@ const text = {
 };
 
 type Tab = "build" | "study" | "assist" | "exam";
+
+/** Pages asked from the extract route at a time, and the most material kept. */
+const PAGES_PER_READ = 6;
+const MAX_MATERIAL_CHARS = 40000;
 
 export function AcademyWorkspace() {
   const { lang, formatNumber } = useI18n();
@@ -197,33 +201,60 @@ export function AcademyWorkspace() {
           reader.readAsDataURL(file);
         });
 
-        const response = await fetch("/api/ai/extract", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: file.name, mimeType: file.type, data }),
-        });
+        // A long chapter is read in page ranges, so nothing is silently cut off.
+        const parts: string[] = [];
+        const ranges: string[] = [];
+        let total: number | null = null;
+        let start = 1;
+        for (let round = 0; round < 12; round += 1) {
+          const response = await fetch("/api/ai/extract", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              fileName: file.name,
+              mimeType: file.type,
+              data,
+              pages: { start, end: start + PAGES_PER_READ - 1 },
+            }),
+          });
 
-        const payload = (await response.json().catch(() => ({}))) as {
-          text?: string;
-          pagesRead?: string | null;
-          totalPages?: number | null;
-          error?: string;
-          message?: string;
-        };
+          const payload = (await response.json().catch(() => ({}))) as {
+            text?: string;
+            pagesRead?: string | null;
+            totalPages?: number | null;
+            error?: string;
+            message?: string;
+          };
 
-        if (!response.ok || !payload.text) {
-          setExtractError(L.errors[payload.error ?? "upstream"] ?? L.errors.upstream);
-          return;
+          if (!response.ok || !payload.text) {
+            if (parts.length === 0) {
+              setExtractError(L.errors[payload.error ?? "upstream"] ?? L.errors.upstream);
+              return;
+            }
+            break;
+          }
+
+          parts.push(payload.text.trim());
+          if (payload.pagesRead) ranges.push(payload.pagesRead);
+          if (typeof payload.totalPages === "number" && payload.totalPages > 0) total = payload.totalPages;
+
+          if (!total || start + PAGES_PER_READ > total) break;
+          if (parts.join("\n\n").length > MAX_MATERIAL_CHARS) break;
+          start += PAGES_PER_READ;
         }
 
-        const clean = payload.text.trim();
+        const clean = parts.join("\n\n").trim().slice(0, MAX_MATERIAL_CHARS);
+        if (!clean) {
+          setExtractError(L.errors.no_text);
+          return;
+        }
         setSource((current) => (current.trim() ? `${current.trimEnd()}\n\n${clean}` : clean));
         setExtractNote(
-          payload.pagesRead
-            ? payload.totalPages
-              ? `${L.pagesRead}: ${payload.pagesRead} / ${payload.totalPages}`
-              : `${L.pagesRead}: ${payload.pagesRead}`
-            : L.onePage,
+          total && total > PAGES_PER_READ
+            ? `${L.pagesRead}: ${ranges.join("، ")} / ${total}`
+            : ranges.length > 1
+              ? `${L.pagesRead}: ${ranges.join("، ")}`
+              : L.onePage,
         );
       } catch {
         setExtractError(L.errors.network);
@@ -337,8 +368,8 @@ export function AcademyWorkspace() {
     const stamp = Date.now().toString(36);
     const added = assist.questions.map((row, position) => ({
       id: `q${stamp}-${position}`,
-      front: row.q.slice(0, 300),
-      back: row.a.slice(0, 600),
+      front: row.q.slice(0, 900),
+      back: row.a.slice(0, 2000),
       known: false,
     }));
     persist([...cards, ...added]);
@@ -565,7 +596,7 @@ export function AcademyWorkspace() {
                     type="button"
                     onClick={() => setFlipped((value) => !value)}
                     className={cn(
-                      "mx-auto mt-3 flex min-h-[132px] w-full max-w-[560px] flex-col justify-center rounded-xl border px-5 py-6 text-center transition",
+                      "mx-auto mt-3 flex min-h-[240px] w-full max-w-[720px] flex-col justify-start rounded-2xl border px-5 py-5 text-start transition sm:px-7 sm:py-7",
                       flipped ? "border-accent/35 bg-accent/[0.09]" : "border-line bg-main/[0.02] hover:border-line-strong",
                     )}
                     aria-label={L.flip}
@@ -573,10 +604,18 @@ export function AcademyWorkspace() {
                     <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-soft">
                       {flipped ? L.back : L.front}
                     </span>
-                    <span className="mt-2 whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-main" dir="auto">
+                    <span
+                      className={cn(
+                        "mt-2.5 whitespace-pre-wrap break-words text-main",
+                        flipped
+                          ? "text-[14px] font-normal leading-[1.85]"
+                          : "text-[19px] font-semibold leading-[1.55] sm:text-[21px]",
+                      )}
+                      dir="auto"
+                    >
                       {flipped ? current.back : current.front}
                     </span>
-                    <span className="mt-3 text-[12px] text-soft">{L.flip}</span>
+                    <span className="mt-auto pt-4 text-[12px] text-soft">{L.flip}</span>
                   </button>
                 ) : null}
 

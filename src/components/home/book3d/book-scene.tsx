@@ -79,6 +79,7 @@ export function BookScene({
     // a dark studio for the film stills: key from the upper left, electric blue
     // and violet rim, no page backdrop. The site keeps its own background.
     const studio = new URLSearchParams(window.location.search).has("studio");
+    const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.95;
     const small = window.matchMedia("(max-width: 640px)").matches;
 
     const renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: "high-performance" });
@@ -105,7 +106,7 @@ export function BookScene({
     }
     const camera = new THREE.PerspectiveCamera(30, 1.62, 0.1, 40);
     camera.position.set(0, 1.32, 2.05);
-    const lookAt = new THREE.Vector3(0, 0.06, 0);
+    const lookAt = new THREE.Vector3(0, studio ? (portrait ? 0.055 : 0.0) : 0.06, 0);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
@@ -138,7 +139,7 @@ export function BookScene({
       const rim = new THREE.DirectionalLight(0x8fb4ff, 3.4);
       rim.position.set(1.4, 1.7, -2.6);
       scene.add(rim);
-      const violet = new THREE.PointLight(0x7b5cff, 1.9, 5.5, 2);
+      const violet = new THREE.PointLight(0x7b5cff, portrait ? 0.75 : 1.9, 5.5, 2);
       violet.position.set(-1.5, 1.1, -1.3);
       scene.add(violet);
     }
@@ -936,9 +937,9 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     if (r - b > 24 && r > 50) {
       // leather: near black and neutral, so the violet and blue only show where
       // a light actually catches it
-      pixels[i] = r * 0.2;
-      pixels[i + 1] = g * 0.2;
-      pixels[i + 2] = b * 0.22;
+      pixels[i] = r * 0.15;
+      pixels[i + 1] = g * 0.16;
+      pixels[i + 2] = b * 0.185;
       lr += pixels[i];
       lg += pixels[i + 1];
       lb += pixels[i + 2];

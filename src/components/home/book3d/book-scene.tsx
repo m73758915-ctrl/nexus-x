@@ -135,7 +135,7 @@ export function BookScene({
     if (studio) {
       // a cool rim that draws the far edge of the book, and a violet wash that
       // only ever touches the surface under it
-      const rim = new THREE.DirectionalLight(0x8fb4ff, 2.1);
+      const rim = new THREE.DirectionalLight(0x8fb4ff, 3.4);
       rim.position.set(1.4, 1.7, -2.6);
       scene.add(rim);
       const violet = new THREE.PointLight(0x7b5cff, 6.5, 7, 2);
@@ -171,7 +171,7 @@ export function BookScene({
       dustGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       const dust = new THREE.Points(
         dustGeo,
-        new THREE.PointsMaterial({ color: 0x9fb8ff, size: 0.011, transparent: true, opacity: 0.5, depthWrite: false, sizeAttenuation: true }),
+        new THREE.PointsMaterial({ color: 0x9fb8ff, size: 0.007, transparent: true, opacity: 0.35, depthWrite: false, sizeAttenuation: true }),
       );
       dust.name = "dust";
       scene.add(dust);
@@ -251,6 +251,8 @@ export function BookScene({
     let items: Item[] = [];
     let modelRoot: THREE.Object3D | null = null;
     let modelOpen: THREE.Object3D | null | undefined;
+    let modelCentre: { open: THREE.Vector3; closed: THREE.Vector3; openMinY: number; closedMinY: number; scale: number } | null = null;
+    let modelTop: { open: number; closed: number } | null = null;
     let modelClosed: THREE.Object3D | null | undefined;
     console.info("book scene: modelUrl =", String(modelUrl));
     if (modelUrl) {
@@ -266,12 +268,20 @@ export function BookScene({
             const closedMesh = root.getObjectByName("binder_notebook_closed");
             if (closedMesh) closedMesh.visible = false;
             const subject = openMesh ?? root;
-            const box = new THREE.Box3().setFromObject(subject);
-            const size = box.getSize(new THREE.Vector3());
-            const centre = box.getCenter(new THREE.Vector3());
-            const scale = 1.05 / Math.max(size.x, size.z);
+            // both states measured in the model's own space, before the book's
+            // mirror and scale touch them: the open spread is centred on its
+            // gutter, the closed book on its own cover, and each frame uses the
+            // box of whichever state is on screen
+            const openBox = new THREE.Box3().setFromObject(subject);
+            const closedBox = closedMesh ? new THREE.Box3().setFromObject(closedMesh) : openBox.clone();
+            const openSize = openBox.getSize(new THREE.Vector3());
+            const scale = 1.05 / Math.max(openSize.x, openSize.z);
+            const openCentre = openBox.getCenter(new THREE.Vector3());
+            const closedCentre = closedBox.getCenter(new THREE.Vector3());
             root.scale.setScalar(scale);
-            root.position.set(centre.x * scale * (mirror ? 1 : -1), -box.min.y * scale, -centre.z * scale);
+            root.position.set(openCentre.x * scale * (mirror ? 1 : -1), -openBox.min.y * scale, -openCentre.z * scale);
+            modelCentre = { open: openCentre, closed: closedCentre, openMinY: openBox.min.y, closedMinY: closedBox.min.y, scale };
+            modelTop = { open: openBox.max.y, closed: closedBox.max.y };
             const dressed = new Set<THREE.Material>();
             root.traverse((child) => {
               const mesh = child as THREE.Mesh;
@@ -288,27 +298,28 @@ export function BookScene({
             });
             book.add(root);
             if (studio) {
-              // the cover of the closed binder gets the mark: two bars of
-              // brushed metal crossed into an X, standing a hair proud of the leather
-              const cbox = new THREE.Box3().setFromObject(closedMesh ?? subject);
-              const csize = cbox.getSize(new THREE.Vector3());
-              const ccentre = cbox.getCenter(new THREE.Vector3());
-              const arm = Math.min(csize.x, csize.z) * 0.52;
+              // the outer cover of the closed binder gets the mark: two bars of
+              // brushed metal crossed into an X, standing a hair proud of the
+              // leather. Built in the model's own space so the book's mirror
+              // does not flip it off the cover.
+              const csize = closedBox.getSize(new THREE.Vector3());
+              const arm = Math.min(csize.x, csize.z) * 0.46;
               const metal = new THREE.MeshStandardMaterial({
                 color: 0xc9d2dc,
                 metalness: 1,
-                roughness: 0.32,
-                envMapIntensity: 1.6,
+                roughness: 0.3,
+                envMapIntensity: 1.8,
               });
               const emblem = new THREE.Group();
               for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-                const bar = new THREE.Mesh(new THREE.BoxGeometry(arm, 0.006, arm * 0.16), metal);
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(arm, arm * 0.055, arm * 0.17), metal);
                 bar.rotation.y = angle;
                 bar.castShadow = true;
                 emblem.add(bar);
               }
-              emblem.position.set(ccentre.x, cbox.max.y + 0.004, ccentre.z);
-              book.add(emblem);
+              emblem.scale.setScalar(1 / scale);
+              emblem.position.set(closedCentre.x, closedBox.max.y + arm * 0.02, closedCentre.z);
+              root.add(emblem);
             }
             modelRoot = root;
             modelOpen = openMesh;
@@ -347,7 +358,7 @@ export function BookScene({
       // a portrait screen gets the camera swung round so the spread comes
       // toward the viewer instead of lying across it, which is the only way a
       // two-page book fills a tall frame
-      az = camera.aspect < 0.95 ? 0.62 : 0.16;
+      az = studio ? (camera.aspect < 0.95 ? 0.78 : 0.52) : camera.aspect < 0.95 ? 0.62 : 0.16;
       const projected = 2.1 * Math.cos(az) + 0.22;
       const fitFor = (width: number, height: number) => {
         const byWidth = width / 2 / (half * camera.aspect);
@@ -355,7 +366,7 @@ export function BookScene({
         return Math.max(byWidth, byHeight) * 1.06;
       };
       fit = studio && modelUrl
-        ? { closed: fitFor(0.98, 0.66), open: fitFor(1.12, 0.78) }
+        ? { closed: fitFor(1.06, 0.72), open: fitFor(1.2, 0.84) }
         : modelUrl
         ? { closed: fitFor(1.5, 1.15), open: fitFor(1.62, 1.28) }
         : { closed: fitFor(1.16 * Math.cos(az) + 0.2, 0.92), open: fitFor(projected, 1.16) };
@@ -379,6 +390,16 @@ export function BookScene({
         const showClosed = state.open < 0.35;
         if (modelOpen) modelOpen.visible = !showClosed;
         if (modelClosed) modelClosed.visible = showClosed;
+        if (modelRoot && modelCentre) {
+          // whichever state is on screen is the one held in the middle of frame
+          const c = showClosed ? modelCentre.closed : modelCentre.open;
+          const minY = showClosed ? modelCentre.closedMinY : modelCentre.openMinY;
+          // the book group carries the mirror, so a plain negative offset is
+          // what puts the state's centre at the middle of the frame either way
+          modelRoot.position.x = -c.x * modelCentre.scale;
+          modelRoot.position.y = -minY * modelCentre.scale;
+          modelRoot.position.z = -c.z * modelCentre.scale;
+        }
       }
 
       // the built book slides so the closed book is centred on its cover and
@@ -390,7 +411,7 @@ export function BookScene({
       // being looked down on
       camera.position.set(
         dist * Math.sin(az) + Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
-        dist * 0.42 + 0.05,
+        dist * (studio ? 0.26 : 0.42) + 0.05,
         dist * Math.cos(az) * 0.98,
       );
       camera.lookAt(lookAt);
@@ -891,9 +912,9 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     const b = pixels[i + 2];
     if (r - b > 24 && r > 50) {
       // leather: almost black, a shade cooler so it never reads brown
-      pixels[i] = r * 0.17;
-      pixels[i + 1] = g * 0.17;
-      pixels[i + 2] = b * 0.21;
+      pixels[i] = r * 0.34;
+      pixels[i + 1] = g * 0.33;
+      pixels[i + 2] = b * 0.38;
     } else if (r > 140 && Math.abs(r - b) < 46) {
       // paper and page edges: a cool silver cast
       pixels[i] = Math.min(255, r * 1.0);

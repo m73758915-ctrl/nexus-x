@@ -1,26 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, CircleStop, KeyRound, Send, Sparkles, Trash2, UserRound } from "lucide-react";
+import { CircleStop, KeyRound, Send, Trash2, UserRound } from "lucide-react";
 import type { ChatModel } from "@/lib/ai/models";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ChatMarkdown } from "@/components/ai/chat-markdown";
+import { BROO_AVATAR } from "@/components/ai/broo-avatar";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    title: "NEXUS AI",
-    subtitle: "مساعد نصّي. اختر موديل المحادثة أو دع الوضع التلقائي يختار.",
+    title: "برو · NEXUS AI",
+    subtitle: "أنا برو، مساعدك في NEXUS X. اختر موديل المحادثة أو دع الوضع التلقائي يختار.",
     placeholder: "اكتب سؤالك… (Enter للإرسال، Shift+Enter لسطر جديد)",
     send: "إرسال",
     stop: "إيقاف",
     clear: "محادثة جديدة",
     you: "أنت",
-    assistant: "NEXUS AI",
-    thinking: "يفكّر…",
-    emptyTitle: "ابدأ بسؤال",
-    emptyBody: "اكتب سؤالك في الأسفل، أو ابدأ بأحد هذه:",
+    assistant: "برو",
+    thinking: "برو يفكّر…",
+    emptyTitle: "أهلاً، أنا برو",
+    emptyBody: "اسألني عن الدراسة أو البرمجة أو أدوات NEXUS X، أو ابدأ بأحد هذه:",
     suggestions: [
       "اشرح لي التكامل بالعكس بخطوات بسيطة",
       "لخّص لي هذا النص في خمس نقاط: ",
@@ -72,17 +73,17 @@ const text = {
     } as Record<string, string>,
   },
   en: {
-    title: "NEXUS AI",
-    subtitle: "A text assistant. Pick a model or let Auto choose.",
+    title: "Broo · NEXUS AI",
+    subtitle: "I’m Broo, your NEXUS X assistant. Pick a model or let Auto choose.",
     placeholder: "Ask anything… (Enter to send, Shift+Enter for a new line)",
     send: "Send",
     stop: "Stop",
     clear: "New chat",
     you: "You",
-    assistant: "NEXUS AI",
-    thinking: "Thinking…",
-    emptyTitle: "Start with a question",
-    emptyBody: "Type your question below, or start with one of these:",
+    assistant: "Broo",
+    thinking: "Broo is thinking…",
+    emptyTitle: "Hi, I’m Broo",
+    emptyBody: "Ask me about studying, coding, or the NEXUS X tools, or start with one of these:",
     suggestions: [
       "Explain integration by parts step by step",
       "Summarise this text in five bullets: ",
@@ -320,11 +321,12 @@ export function AiChat() {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
       <div className="nx-glass flex min-h-[460px] flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-          <span className="grid size-8 place-items-center rounded-lg border border-line bg-accent/10 text-accent">
-            <Bot className="size-4" />
+          <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-gold/50 bg-black shadow-[0_0_0_3px_var(--nx-accent-soft)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
           </span>
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-main" dir="ltr">
+            <p className="text-[13px] font-semibold text-main">
               {L.title}
             </p>
             <p className="truncate text-[12px] text-soft">{L.subtitle}</p>
@@ -372,8 +374,9 @@ export function AiChat() {
         <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-4" style={{ maxHeight: "58vh" }}>
           {showEmpty ? (
             <div className="mx-auto max-w-md py-6 text-center">
-              <span className="mx-auto grid size-11 place-items-center rounded-2xl border border-line bg-accent/10 text-accent">
-                <Sparkles className="size-5" />
+              <span className="mx-auto block size-24 overflow-hidden rounded-full border-2 border-gold/60 bg-black shadow-[0_0_0_6px_var(--nx-accent-soft),0_18px_40px_-18px_var(--nx-accent)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
               </span>
               <p className="mt-3 text-sm font-semibold text-main">{L.emptyTitle}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-soft">{L.emptyBody}</p>
@@ -401,10 +404,15 @@ export function AiChat() {
                   <span
                     className={cn(
                       "mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-line",
-                      isUser ? "bg-main/[0.04] text-muted" : "bg-accent/12 text-accent",
+                      isUser ? "bg-main/[0.04] text-muted" : "overflow-hidden border-gold/50 bg-black p-0",
                     )}
                   >
-                    {isUser ? <UserRound className="size-3.5" /> : <Bot className="size-3.5" />}
+                    {isUser ? (
+                      <UserRound className="size-3.5" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
+                    )}
                   </span>
                   <div className={cn("min-w-0 max-w-[85%]", isUser && "text-end")}>
                     <div
@@ -412,7 +420,7 @@ export function AiChat() {
                         "max-w-[68ch] break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed",
                         isUser
                           ? "whitespace-pre-wrap bg-gradient-to-br from-accent/22 to-accent-2/18 text-main"
-                          : "border border-line bg-main/[0.02] text-main",
+                          : "border border-gold/25 bg-accent/[0.06] text-main",
                       )}
                       dir="auto"
                     >

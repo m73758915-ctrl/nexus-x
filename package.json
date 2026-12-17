@@ -27,5 +27,9 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "NEXUS X — Everything You Need. One Universe."
+  "description": "NEXUS X \u2014 Everything You Need. One Universe.",
+  "overrides": {
+    "postcss": "^8.5.35",
+    "zod": "^4.6.6"
+  }
 }

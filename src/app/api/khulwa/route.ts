@@ -1,6 +1,15 @@
 import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
+import {
+  SESSION_COOKIE,
+  clearedCookie,
+  deviceLabel,
+  newDeviceId,
+  readSession,
+  sessionCookie,
+  signSession,
+} from "@/lib/khulwa/session";
 
 /**
  * الخلوة's own server route: one file, four actions.
@@ -85,6 +94,73 @@ function roomFrom(request: NextRequest): string | null {
   return readRoom(request.headers.get(ROOM_HEADER));
 }
 
+/** Nothing that reaches a log line may carry the room code or a token. */
+function safeError(error: unknown, room?: string | null): string {
+  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const stripped = room ? text.split(room).join("[room]") : text;
+  return stripped.replace(/[A-Za-z0-9_-]{20,}/g, "[redacted]").slice(0, 300);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Devices: one session each, and a registry that can end any of them          */
+/* -------------------------------------------------------------------------- */
+
+const REGISTRY_PREFIX = "sessions";
+const MAX_DEVICES = 40;
+const SEEN_WRITE_MS = 10 * 60 * 1000;
+
+interface Device {
+  id: string;
+  label: string;
+  createdAt: number;
+  lastSeenAt: number;
+  revokedAt?: number;
+}
+
+interface Registry {
+  devices: Device[];
+}
+
+async function readRegistry(room: string): Promise<Registry> {
+  try {
+    const stored = await get(`${REGISTRY_PREFIX}/${room}.json`, { access: "private" });
+    if (!stored || stored.statusCode !== 200) return { devices: [] };
+    const parsed = (await new Response(stored.stream).json()) as Registry;
+    return Array.isArray(parsed.devices) ? parsed : { devices: [] };
+  } catch {
+    return { devices: [] };
+  }
+}
+
+async function writeRegistry(room: string, registry: Registry): Promise<void> {
+  await put(`${REGISTRY_PREFIX}/${room}.json`, JSON.stringify(registry), {
+    access: "private",
+    contentType: "application/json",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+  });
+}
+
+/**
+ * The only gate. The room comes from the signed cookie, never from the request,
+ * and the registry is read fresh every time so a revocation is felt on the very
+ * next request instead of waiting out a cache.
+ */
+async function authorize(
+  request: NextRequest,
+): Promise<{ room: string; deviceId: string; error?: never } | { error: Response; room?: never; deviceId?: never }> {
+  const payload = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!payload) return { error: fail(401, "no_session") };
+  const registry = await readRegistry(payload.r);
+  const device = registry.devices.find((item) => item.id === payload.d);
+  if (!device || device.revokedAt) return { error: fail(401, "revoked") };
+  if (Date.now() - device.lastSeenAt > SEEN_WRITE_MS) {
+    device.lastSeenAt = Date.now();
+    await writeRegistry(payload.r, registry).catch(() => undefined);
+  }
+  return { room: payload.r, deviceId: payload.d };
+}
+
 function readRoom(value: string | null): string | null {
   if (!value) return null;
   const clean = value.trim().toLowerCase();
@@ -149,8 +225,9 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const action = params.get("action");
   // A URL that still carries ?room= is an old link: it grants nothing now.
-  const room = roomFrom(request);
-  if (!room) return fail(401, "no_room");
+  const gate = await authorize(request);
+  if (gate.error) return gate.error;
+  const room = gate.room;
 
   if (action === "list") {
     try {
@@ -167,9 +244,9 @@ export async function GET(request: NextRequest) {
         cursor = result.cursor;
       }
       found.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
-      return Response.json({ room, files: found });
+      return Response.json({ files: found });
     } catch (error) {
-      console.error("[khulwa] list failed", String(error));
+      console.error("[khulwa] list failed", safeError(error, room));
       return fail(502, "list_failed");
     }
   }
@@ -195,14 +272,17 @@ export async function GET(request: NextRequest) {
       entries.sort((a, b) => ((b as { at?: number }).at ?? 0) - ((a as { at?: number }).at ?? 0));
       return Response.json({ room, sessions: entries });
     } catch (error) {
-      console.error("[khulwa] log read failed", String(error));
+      console.error("[khulwa] log read failed", safeError(error, room));
       return fail(502, "log_failed");
     }
   }
 
   if (action === "file") {
-    const pathname = request.headers.get(PATH_HEADER) ?? "";
-    if (!pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_path");
+    // The page sends only the tail: the room prefix is added here, from the
+    // session, so the code is not carried by the client at all.
+    const tail = request.headers.get(PATH_HEADER) ?? "";
+    if (!tail || tail.startsWith("/") || tail.includes("..")) return fail(400, "bad_path");
+    const pathname = `khulwa/${room}/${tail}`;
     try {
       const blob = await get(pathname, { access: "private" });
       if (!blob || blob.statusCode !== 200) return fail(404, "not_found");
@@ -218,7 +298,7 @@ export async function GET(request: NextRequest) {
         },
       });
     } catch (error) {
-      console.error("[khulwa] read failed", String(error));
+      console.error("[khulwa] read failed", safeError(error, room));
       return fail(502, "read_failed");
     }
   }
@@ -229,7 +309,39 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail(403, "forbidden");
   const action = request.nextUrl.searchParams.get("action");
-  const headerRoom = roomFrom(request);
+
+  if (action === "pair") {
+    // The code is used once, here, and never again on this device.
+    const room = roomFrom(request);
+    if (!room) return fail(400, "bad_room");
+    const existing = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+    if (existing && existing.r === room) {
+      const known = await readRegistry(room);
+      const device = known.devices.find((item) => item.id === existing.d);
+      if (device && !device.revokedAt) {
+        return Response.json({ paired: true, deviceId: existing.d, room });
+      }
+    }
+    const registry = await readRegistry(room);
+    const device: Device = {
+      id: newDeviceId(),
+      label: deviceLabel(request.headers.get("user-agent")),
+      createdAt: Date.now(),
+      lastSeenAt: Date.now(),
+    };
+    const kept = registry.devices.filter((item) => !item.revokedAt).slice(-(MAX_DEVICES - 1));
+    const revoked = registry.devices.filter((item) => item.revokedAt).slice(-MAX_DEVICES);
+    await writeRegistry(room, { devices: [...revoked, ...kept, device] });
+    const token = signSession({ r: room, d: device.id, i: device.createdAt });
+    return Response.json(
+      { paired: true, deviceId: device.id, room },
+      { headers: { "Set-Cookie": sessionCookie(token) } },
+    );
+  }
+
+  const gate = await authorize(request);
+  if (gate.error) return gate.error;
+  const headerRoom = gate.room;
 
   if (action === "put") {
     let form: FormData;
@@ -264,7 +376,7 @@ export async function POST(request: NextRequest) {
         uploadedAt: new Date().toISOString(),
       });
     } catch (error) {
-      console.error("[khulwa] put failed", String(error));
+      console.error("[khulwa] put failed", safeError(error, room));
       return fail(502, "put_failed");
     }
   }
@@ -277,8 +389,9 @@ export async function POST(request: NextRequest) {
       return fail(400, "bad_request");
     }
     const room = headerRoom;
-    const pathname = typeof payload.path === "string" ? payload.path : "";
-    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
+    const tail = typeof payload.path === "string" ? payload.path : "";
+    if (!tail || tail.startsWith("/") || tail.includes("..")) return fail(400, "bad_request");
+    const pathname = `khulwa/${room}/${tail}`;
     const interfaceLanguage = payload.lang === "en" ? "en" : "ar";
     try {
       const file = await readBlobAsBase64(pathname);
@@ -311,7 +424,7 @@ export async function POST(request: NextRequest) {
       if (chapters.length === 0) return fail(502, "no_outline");
       return Response.json({ chapters });
     } catch (error) {
-      console.error("[khulwa] outline failed", String(error));
+      console.error("[khulwa] outline failed", safeError(error, room));
       return fail(502, "outline_failed");
     }
   }
@@ -332,11 +445,12 @@ export async function POST(request: NextRequest) {
       return fail(400, "bad_request");
     }
     const room = headerRoom;
-    const pathname = typeof payload.path === "string" ? payload.path : "";
+    const tail = typeof payload.path === "string" ? payload.path : "";
     const label = typeof payload.label === "string" ? payload.label.slice(0, 120) : "";
-    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..") || !label) {
+    if (!tail || tail.startsWith("/") || tail.includes("..") || !label) {
       return fail(400, "bad_request");
     }
+    const pathname = `khulwa/${room}/${tail}`;
     const from = typeof payload.from === "number" && payload.from > 0 ? Math.floor(payload.from) : null;
     const to = typeof payload.to === "number" && payload.to > 0 ? Math.floor(payload.to) : from;
     const count = typeof payload.count === "number" ? Math.min(10, Math.max(4, Math.floor(payload.count))) : 6;
@@ -386,7 +500,7 @@ export async function POST(request: NextRequest) {
         questions,
       });
     } catch (error) {
-      console.error("[khulwa] exam failed", String(error));
+      console.error("[khulwa] exam failed", safeError(error, room));
       return fail(502, "exam_failed");
     }
   }
@@ -421,7 +535,7 @@ export async function POST(request: NextRequest) {
       });
       return Response.json({ saved: true, record });
     } catch (error) {
-      console.error("[khulwa] log write failed", String(error));
+      console.error("[khulwa] log write failed", safeError(error, room));
       return fail(502, "log_failed");
     }
   }
@@ -435,22 +549,69 @@ export async function POST(request: NextRequest) {
     }
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
-    const pathnames = Array.isArray(payload.pathnames)
+    const tails = Array.isArray(payload.pathnames)
       ? payload.pathnames.filter((value): value is string => typeof value === "string")
       : [];
-    if (pathnames.length === 0 || pathnames.length > MAX_DELETE_BATCH) return fail(400, "bad_request");
-    if (pathnames.some((pathname) => !pathname.startsWith(`khulwa/${room}/`) || pathname.includes(".."))) {
+    if (tails.length === 0 || tails.length > MAX_DELETE_BATCH) return fail(400, "bad_request");
+    if (tails.some((tail) => !tail || tail.startsWith("/") || tail.includes(".."))) {
       return fail(400, "bad_path");
     }
+    const pathnames = tails.map((tail) => `khulwa/${room}/${tail}`);
     try {
       await del(pathnames);
       return Response.json({ deleted: pathnames.length });
     } catch (error) {
-      console.error("[khulwa] delete failed", String(error));
+      console.error("[khulwa] delete failed", safeError(error, room));
       return fail(502, "delete_failed");
     }
   }
 
+
+  if (action === "devices") {
+    const registry = await readRegistry(headerRoom);
+    const devices = registry.devices
+      .filter((item) => !item.revokedAt)
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
+      .map((item) => ({
+        id: item.id,
+        label: item.label,
+        createdAt: item.createdAt,
+        lastSeenAt: item.lastSeenAt,
+        current: item.id === gate.deviceId,
+      }));
+    return Response.json({ devices });
+  }
+
+  if (action === "revoke") {
+    let payload: { deviceId?: unknown };
+    try {
+      payload = (await request.json()) as { deviceId?: unknown };
+    } catch {
+      return fail(400, "bad_request");
+    }
+    const target = typeof payload.deviceId === "string" ? payload.deviceId : "";
+    const registry = await readRegistry(headerRoom);
+    const device = registry.devices.find((item) => item.id === target);
+    if (!device) return fail(404, "no_device");
+    device.revokedAt = Date.now();
+    await writeRegistry(headerRoom, registry);
+    // Revoking the device that asked also ends its own cookie.
+    const headers: Record<string, string> = {};
+    if (target === gate.deviceId) headers["Set-Cookie"] = clearedCookie();
+    return Response.json({ revoked: target }, { headers });
+  }
+
+  if (action === "revoke-all") {
+    const registry = await readRegistry(headerRoom);
+    const at = Date.now();
+    // The device that asks stays connected: cutting it off here would only
+    // re-pair it with the code it already holds, which is theatre.
+    registry.devices.forEach((item) => {
+      if (!item.revokedAt && item.id !== gate.deviceId) item.revokedAt = at;
+    });
+    await writeRegistry(headerRoom, registry);
+    return Response.json({ revoked: true });
+  }
 
   if (action === "rotate") {
     // A code that has been pasted somewhere can be retired: everything the room
@@ -458,6 +619,13 @@ export async function POST(request: NextRequest) {
     // string opens nothing at all.
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
+    let proof: { code?: unknown };
+    try {
+      proof = (await request.json()) as { code?: unknown };
+    } catch {
+      return fail(400, "bad_request");
+    }
+    if (typeof proof.code !== "string" || readRoom(proof.code) !== room) return fail(403, "no_code");
     const next = freshRoom();
     try {
       const moved: string[] = [];
@@ -479,9 +647,11 @@ export async function POST(request: NextRequest) {
         cursor = result.cursor;
       }
       if (moved.length > 0) await del(moved);
+      // Every device paired with the retired code is gone with it.
+      await del([`${REGISTRY_PREFIX}/${room}.json`]).catch(() => undefined);
       return Response.json({ room: next, moved: moved.length });
     } catch (error) {
-      console.error("[khulwa] rotate failed", String(error));
+      console.error("[khulwa] rotate failed", safeError(error, room));
       return fail(502, "rotate_failed");
     }
   }

@@ -239,15 +239,17 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
 
   useEffect(() => {
     if (stage !== "running") return;
+    // Only a hidden page pauses the session. Window blur is not the same thing:
+    // the browser's own camera permission sheet, a notification shade or the
+    // address bar all blur the page without the person leaving, and pausing on
+    // those made the camera look broken. Being away for real is caught by the
+    // page hiding and by the check-in.
     const onHidden = () => {
       if (document.visibilityState === "hidden") pause("hidden");
     };
-    const onBlur = () => pause("hidden");
     document.addEventListener("visibilitychange", onHidden);
-    window.addEventListener("blur", onBlur);
     return () => {
       document.removeEventListener("visibilitychange", onHidden);
-      window.removeEventListener("blur", onBlur);
     };
   }, [stage, pause]);
 

@@ -19,9 +19,6 @@ const SOUND_KEY = "nexus-sound";
 /**
  * The person's own choice about motion and sound, remembered locally.
  *
- * Sound starts off: nothing on this site makes a noise until the person turns
- * it on in the settings, and that choice is remembered.
- *
  * It only ever narrows what the device and the operating system allow:
  * `prefers-reduced-motion` still stops everything, because that is the person
  * telling their system they do not want motion. "reduced" keeps one slow
@@ -36,15 +33,15 @@ function applyMotion(pref: MotionPref) {
 
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const [motion, setMotionState] = useState<MotionPref>("on");
-  const [sound, setSoundState] = useState<SoundPref>("off");
+  const [sound, setSoundState] = useState<SoundPref>("on");
 
   useEffect(() => {
     let storedMotion: MotionPref = "on";
-    let storedSound: SoundPref = "off";
+    let storedSound: SoundPref = "on";
     try {
       const raw = window.localStorage.getItem(MOTION_KEY);
       if (raw === "on" || raw === "reduced" || raw === "off") storedMotion = raw;
-      if (window.localStorage.getItem(SOUND_KEY) === "on") storedSound = "on";
+      if (window.localStorage.getItem(SOUND_KEY) === "off") storedSound = "off";
     } catch {
       /* storage blocked: keep the defaults */
     }

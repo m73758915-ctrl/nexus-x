@@ -52,6 +52,13 @@ const copy = {
     empty: "ما انسجّل شي بعد.",
     denied: "المتصفح رفض فتح الكاميرا. بتقدر تسمح لها من إعدادات الموقع وتجرّب مرة ثانية.",
     unsupported: "هذا المتصفح ما بيدعم التسجيل. الكاميرا بتشتغل، بس الفيديو ما بينحفظ.",
+    needSession: "الكاميرا بتفتح مع بداية الجلسة. ابدأ جلسة وبعدها اضغط.",
+    errNotAllowed: "ما أعطيت إذن الكاميرا للموقع. من أيقونة القفل جنب العنوان في المتصفح: الأذونات ← الكاميرا ← السماح، وبعدها جرّب مرة ثانية.",
+    errNotFound: "المتصفح ما لاقى كاميرا على هذا الجهاز. إذا الكاميرا شغالة في تطبيق تاني، سكّره وجرّب.",
+    errNotReadable: "الكاميرا مشغولة بتطبيق تاني. سكّر التطبيق التاني وجرّب مرة ثانية.",
+    errSecurity: "المتصفح منع الكاميرا لأسباب أمان: الصفحة لازم تكون HTTPS، وإذا كنت بتفتح الموقع داخل متصفح تطبيق (فيسبوك أو انستغرام) افتحه في كروم أو سفاري.",
+    errNoApi: "هذا المتصفح ما بيعرض الكاميرا لصفحات الويب. جرّب كروم أو سفاري، أو حدّث المتصفح.",
+    errUnknown: (name: string) => `تعذّر فتح الكاميرا (${name}). جرّب مرة ثانية، وإذا تكرر ابعتلي هذا الاسم.`,
   },
   en: {
     title: "Camera presence",
@@ -78,6 +85,13 @@ const copy = {
     empty: "Nothing recorded yet.",
     denied: "The browser refused the camera. Allow it in the site settings and try again.",
     unsupported: "This browser cannot record video. The camera works, but the clip cannot be saved.",
+    needSession: "The camera opens with the session. Start a session, then press.",
+    errNotAllowed: "The site has no camera permission. In the browser's lock icon next to the address: Permissions, Camera, Allow, then try again.",
+    errNotFound: "The browser found no camera on this device. If another app is using it, close that app and try again.",
+    errNotReadable: "The camera is busy in another app. Close that app and try again.",
+    errSecurity: "The browser blocked the camera for security: the page must be HTTPS, and an in-app browser (Facebook, Instagram) has to be opened in Chrome or Safari.",
+    errNoApi: "This browser does not give web pages a camera. Try Chrome or Safari, or update the browser.",
+    errUnknown: (name: string) => `Could not open the camera (${name}). Try again, and send me that name if it repeats.`,
   },
 } as const;
 
@@ -86,7 +100,7 @@ export function CameraPresence({ active }: { active: boolean }) {
   const L = copy[lang];
 
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [denied, setDenied] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -130,14 +144,34 @@ export function CameraPresence({ active }: { active: boolean }) {
     }
   }, [stream]);
 
+  /**
+   * Every way this can fail gets its own sentence, and the raw error name is
+   * kept for the person to send back. A single "it did not work" would leave him
+   * guessing, which is exactly what happened the first time.
+   */
   const enable = async () => {
-    setDenied(false);
+    setFailure(null);
+    if (!active) {
+      // The button stays pressable so the tap is never swallowed in silence.
+      setFailure(L.needSession);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setFailure(L.errNoApi);
+      return;
+    }
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
       streamRef.current = media;
       setStream(media);
-    } catch {
-      setDenied(true);
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "UnknownError";
+      console.warn("[khulwa] camera refused:", name);
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") setFailure(L.errNotAllowed);
+      else if (name === "NotFoundError" || name === "DevicesNotFoundError") setFailure(L.errNotFound);
+      else if (name === "NotReadableError" || name === "TrackStartError") setFailure(L.errNotReadable);
+      else if (name === "SecurityError") setFailure(L.errSecurity);
+      else setFailure(L.errUnknown(name));
     }
   };
 
@@ -257,14 +291,17 @@ export function CameraPresence({ active }: { active: boolean }) {
           <button
             type="button"
             onClick={() => void enable()}
-            disabled={!active}
-            className="nx-primary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold disabled:opacity-45"
+            aria-disabled={!active}
+            className={cn(
+              "nx-primary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold",
+              !active && "opacity-60",
+            )}
           >
             <Camera className="size-4" />
             {L.enable}
           </button>
           {!active ? <p className="nx-xs text-soft">{lang === "ar" ? "بتنفتح مع بداية الجلسة." : "It opens when a session starts."}</p> : null}
-          {denied ? <p className="nx-xs text-danger">{L.denied}</p> : null}
+          {failure ? <p className="nx-xs leading-relaxed text-danger">{failure}</p> : null}
         </>
       ) : (
         <>

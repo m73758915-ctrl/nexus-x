@@ -138,7 +138,7 @@ export function BookScene({
       const rim = new THREE.DirectionalLight(0x8fb4ff, 3.4);
       rim.position.set(1.4, 1.7, -2.6);
       scene.add(rim);
-      const violet = new THREE.PointLight(0x7b5cff, 6.5, 7, 2);
+      const violet = new THREE.PointLight(0x7b5cff, 1.9, 5.5, 2);
       violet.position.set(-1.5, 1.1, -1.3);
       scene.add(violet);
     }
@@ -158,6 +158,14 @@ export function BookScene({
     ground.position.y = -0.0016;
     if (studio) {
       (ground.material as THREE.MeshBasicMaterial).color.setScalar(0.16);
+      const pool = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 2.4),
+        new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, depthWrite: false, opacity: 0.85 }),
+      );
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.y = 0.001;
+      pool.name = "pool";
+      scene.add(pool);
       // slow drifting dust in the light, sparse enough to read as air rather
       // than a screensaver
       const count = 160;
@@ -298,28 +306,37 @@ export function BookScene({
             });
             book.add(root);
             if (studio) {
-              // the outer cover of the closed binder gets the mark: two bars of
-              // brushed metal crossed into an X, standing a hair proud of the
-              // leather. Built in the model's own space so the book's mirror
-              // does not flip it off the cover.
+              // the cover of the closed binder gets the mark: an X extruded in
+              // brushed metal, standing a hair proud of the leather. Built in
+              // the model's own space so the book's mirror cannot flip it.
               const csize = closedBox.getSize(new THREE.Vector3());
-              const arm = Math.min(csize.x, csize.z) * 0.46;
+              const arm = Math.min(csize.x, csize.z) * 0.62;
               const metal = new THREE.MeshStandardMaterial({
-                color: 0xc9d2dc,
+                color: 0xd6dde6,
                 metalness: 1,
-                roughness: 0.3,
-                envMapIntensity: 1.8,
+                roughness: 0.28,
+                envMapIntensity: 2.1,
               });
-              const emblem = new THREE.Group();
-              for (const angle of [Math.PI / 4, -Math.PI / 4]) {
-                const bar = new THREE.Mesh(new THREE.BoxGeometry(arm, arm * 0.055, arm * 0.17), metal);
-                bar.rotation.y = angle;
-                bar.castShadow = true;
-                emblem.add(bar);
-              }
-              emblem.scale.setScalar(1 / scale);
-              emblem.position.set(closedCentre.x, closedBox.max.y + arm * 0.02, closedCentre.z);
-              root.add(emblem);
+              const shape = new THREE.Shape();
+              const pts: [number, number][] = [
+                [-0.5, -0.3], [-0.3, -0.5], [0, -0.16], [0.3, -0.5], [0.5, -0.3], [0.16, 0],
+                [0.5, 0.3], [0.3, 0.5], [0, 0.16], [-0.3, 0.5], [-0.5, 0.3], [-0.16, 0],
+              ];
+              pts.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+              shape.closePath();
+              const emblem = new THREE.Mesh(
+                new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }),
+                metal,
+              );
+              emblem.rotation.x = -Math.PI / 2;
+              emblem.castShadow = true;
+              emblem.receiveShadow = true;
+              const holder = new THREE.Group();
+              holder.add(emblem);
+              holder.rotation.y = -0.5;
+              holder.scale.setScalar(arm / scale);
+              holder.position.set(closedCentre.x, closedBox.max.y + 0.002, closedCentre.z);
+              root.add(holder);
             }
             modelRoot = root;
             modelOpen = openMesh;
@@ -366,7 +383,9 @@ export function BookScene({
         return Math.max(byWidth, byHeight) * 1.06;
       };
       fit = studio && modelUrl
-        ? { closed: fitFor(1.06, 0.72), open: fitFor(1.2, 0.84) }
+        ? camera.aspect < 0.95
+          ? { closed: fitFor(0.7, 0.54), open: fitFor(0.82, 0.62) }
+          : { closed: fitFor(1.06, 0.72), open: fitFor(1.2, 0.84) }
         : modelUrl
         ? { closed: fitFor(1.5, 1.15), open: fitFor(1.62, 1.28) }
         : { closed: fitFor(1.16 * Math.cos(az) + 0.2, 0.92), open: fitFor(projected, 1.16) };
@@ -411,7 +430,7 @@ export function BookScene({
       // being looked down on
       camera.position.set(
         dist * Math.sin(az) + Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
-        dist * (studio ? 0.26 : 0.42) + 0.05,
+        dist * (studio ? 0.33 : 0.42) + 0.05,
         dist * Math.cos(az) * 0.98,
       );
       camera.lookAt(lookAt);
@@ -906,20 +925,63 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     return;
   }
   const pixels = data.data;
+  let lr = 0;
+  let lg = 0;
+  let lb = 0;
+  let ln = 0;
   for (let i = 0; i < pixels.length; i += 4) {
     const r = pixels[i];
     const g = pixels[i + 1];
     const b = pixels[i + 2];
     if (r - b > 24 && r > 50) {
-      // leather: almost black, a shade cooler so it never reads brown
-      pixels[i] = r * 0.34;
-      pixels[i + 1] = g * 0.33;
-      pixels[i + 2] = b * 0.38;
+      // leather: near black and neutral, so the violet and blue only show where
+      // a light actually catches it
+      pixels[i] = r * 0.2;
+      pixels[i + 1] = g * 0.2;
+      pixels[i + 2] = b * 0.22;
+      lr += pixels[i];
+      lg += pixels[i + 1];
+      lb += pixels[i + 2];
+      ln += 1;
     } else if (r > 140 && Math.abs(r - b) < 46) {
       // paper and page edges: a cool silver cast
       pixels[i] = Math.min(255, r * 1.0);
       pixels[i + 1] = Math.min(255, g * 1.03);
       pixels[i + 2] = Math.min(255, b * 1.12);
+    }
+  }
+  // the atlas carries the original maker's mark in teal, on the cover and in
+  // one other spot. Nothing of another maker's identity survives on this cover:
+  // every teal pixel and the whole stamped disc are repainted in leather.
+  const leather = ln
+    ? { r: Math.round(lr / ln), g: Math.round(lg / ln), b: Math.round(lb / ln) }
+    : { r: 24, g: 20, b: 18 };
+  const disc = { x: canvas.width * 0.215, y: canvas.height * 0.308, r: canvas.width * 0.052 };
+  for (let y = 0; y < canvas.height; y += 1) {
+    for (let x = 0; x < canvas.width; x += 1) {
+      const i = (y * canvas.width + x) * 4;
+      const r = pixels[i];
+      const g = pixels[i + 1];
+      const b = pixels[i + 2];
+      const teal = b - r > 10 && g - r > 4 && b > 55;
+      const dx = x - disc.x;
+      const dy = y - disc.y;
+      const inDisc = dx * dx + dy * dy < disc.r * disc.r;
+      if (!teal && !inDisc) continue;
+      if (inDisc) {
+        // take the leather from just above the stamped disc, so the patch keeps
+        // the cover's own grain and tone instead of reading as a flat stain
+        const sy = Math.max(0, Math.round(y - disc.r * 2.3));
+        const si = (sy * canvas.width + x) * 4;
+        pixels[i] = pixels[si];
+        pixels[i + 1] = pixels[si + 1];
+        pixels[i + 2] = pixels[si + 2];
+        continue;
+      }
+      const grain = (((x * 7 + y * 13) % 11) - 5) * 0.9 + (((x * 31 + y * 17) % 5) - 2);
+      pixels[i] = Math.max(0, leather.r + grain);
+      pixels[i + 1] = Math.max(0, leather.g + grain);
+      pixels[i + 2] = Math.max(0, leather.b + grain);
     }
   }
   ctx.putImageData(data, 0, 0);

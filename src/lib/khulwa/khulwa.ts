@@ -504,7 +504,14 @@ export const khulwaText = {
     sounds: {
       heading: "صوت الخلوة",
       sub: "موسيقى هادئة تُولَّد داخل المتصفح: بلا ملفات تُنزّل، بلا حقوق مشكوك فيها، وبلا إيقاع يشدّك عن القراءة. تبدأ مع الجلسة وتوقف معها.",
-      moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي", wind: "ريح", ocean: "بحر", bell: "جرس", fire: "مدفأة", forest: "غابة" },
+      moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي", wind: "ريح", ocean: "بحر", bell: "جرس", fire: "مدفأة", forest: "غابة", file: "ملفّي" },
+      ownNote: "من جهازك، ما بينرفع على السيرفر.",
+      ownPick: "اختَر ملف صوت من جهازك",
+      ownClear: "امسح الملف",
+      ownBadFormat: "ما قدرنا نشغّل هذا الملف: المتصفح ما بيعرف صيغته. جرّب MP3 أو M4A أو WAV.",
+      ownTooBig: "الملف كبير كتير (فوق ٣٠ ميغا). جرّب ملف أصغر.",
+      ownFailed: "الملف انفتح بس ما اشتغل. جرّب ملف تاني.",
+      ownSaved: "الملف محفوظ على جهازك، وبيرجع لحاله إذا حدّثت الصفحة.",
       volume: "الصوت",
       blocked: "المتصفح منع تشغيل الصوت. اضغط على النوع مرة ثانية.",
     },
@@ -611,7 +618,14 @@ export const khulwaText = {
     sounds: {
       heading: "Room sound",
       sub: "Calm music generated inside the browser: nothing to download, no unclear rights, and no beat to pull you off the page. It starts with the session and stops with it.",
-      moods: { silence: "None", pad: "Pad", piano: "Piano", rain: "Rain", lofi: "Lo-fi", wind: "Wind", ocean: "Ocean", bell: "Bell", fire: "Fireplace", forest: "Forest" },
+      moods: { silence: "None", pad: "Pad", piano: "Piano", rain: "Rain", lofi: "Lo-fi", wind: "Wind", ocean: "Ocean", bell: "Bell", fire: "Fireplace", forest: "Forest", file: "My file" },
+      ownNote: "From your device. It is never uploaded.",
+      ownPick: "Choose an audio file from your device",
+      ownClear: "Remove the file",
+      ownBadFormat: "This file would not play: the browser does not know its format. Try MP3, M4A or WAV.",
+      ownTooBig: "That file is too big (over 30 MB). Try a smaller one.",
+      ownFailed: "The file opened but did not play. Try another one.",
+      ownSaved: "The file is kept on your device and comes back if you reload the page.",
       volume: "Volume",
       blocked: "The browser blocked audio. Press the mood again.",
     },
@@ -653,3 +667,87 @@ export const khulwaText = {
     },
   },
 } as const;
+
+/* -------------------------------------------------------------------------- */
+/* His own track                                                               */
+/* -------------------------------------------------------------------------- */
+
+export const OWN_MUSIC_MAX_BYTES = 30 * 1024 * 1024;
+const OWN_DB = "khulwa-music";
+const OWN_STORE = "files";
+const OWN_KEY = "own-track";
+
+function ownDb(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === "undefined") {
+      resolve(null);
+      return;
+    }
+    const request = indexedDB.open(OWN_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(OWN_STORE)) db.createObjectStore(OWN_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+}
+
+/** Kept on the device so a long session survives a reload. Never sent anywhere. */
+export async function saveOwnMusic(name: string, blob: Blob): Promise<void> {
+  const db = await ownDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(OWN_STORE, "readwrite");
+    tx.objectStore(OWN_STORE).put({ name, blob }, OWN_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+    tx.onabort = () => resolve();
+  });
+  db.close();
+}
+
+export async function loadOwnMusic(): Promise<{ name: string; blob: Blob } | null> {
+  const db = await ownDb();
+  if (!db) return null;
+  const stored = await new Promise<{ name?: string; blob?: Blob } | null>((resolve) => {
+    const tx = db.transaction(OWN_STORE, "readonly");
+    const request = tx.objectStore(OWN_STORE).get(OWN_KEY);
+    request.onsuccess = () => resolve((request.result as { name?: string; blob?: Blob }) ?? null);
+    request.onerror = () => resolve(null);
+  });
+  db.close();
+  if (!stored?.blob) return null;
+  return { name: stored.name ?? "track", blob: stored.blob };
+}
+
+export async function clearOwnMusic(): Promise<void> {
+  const db = await ownDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(OWN_STORE, "readwrite");
+    tx.objectStore(OWN_STORE).delete(OWN_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+    tx.onabort = () => resolve();
+  });
+  db.close();
+}
+
+/** Can this browser actually decode it? Asked before anything is stored. */
+export async function canDecode(blob: Blob): Promise<boolean> {
+  const Ctor =
+    typeof window === "undefined"
+      ? undefined
+      : window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return false;
+  const context = new Ctor();
+  try {
+    await context.decodeAudioData(await blob.arrayBuffer());
+    return true;
+  } catch {
+    return false;
+  } finally {
+    void context.close().catch(() => undefined);
+  }
+}

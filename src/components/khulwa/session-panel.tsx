@@ -8,6 +8,7 @@ import {
   CloudRain,
   Disc3,
   Droplets,
+  FileAudio,
   Flame,
   Loader2,
   Music,
@@ -58,6 +59,11 @@ import {
   type Material,
   type OutlineChapter,
   type RunningSession,
+  OWN_MUSIC_MAX_BYTES,
+  canDecode,
+  clearOwnMusic,
+  loadOwnMusic,
+  saveOwnMusic,
   type SessionRecord,
 } from "@/lib/khulwa/khulwa";
 import { cn } from "@/lib/utils/cn";
@@ -85,6 +91,7 @@ const MOOD_ICONS: Record<MoodKey, typeof CloudRain> = {
   bell: Bell,
   fire: Flame,
   forest: TreePine,
+  file: FileAudio,
 };
 
 const strip = {
@@ -112,6 +119,10 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const [level, setLevel] = useState(() => levelInfo(0));
   const [mood, setMood] = useState<MoodKey>("pad");
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
+  // His own track: a file from his device, kept in the browser only.
+  const [own, setOwn] = useState<{ name: string; blob: Blob } | null>(null);
+  const [ownError, setOwnError] = useState<string | null>(null);
+  const ownInput = useRef<HTMLInputElement | null>(null);
 
   // the exam leg
   const [chapters, setChapters] = useState<OutlineChapter[]>([]);
@@ -295,6 +306,67 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     };
   }, []);
 
+  useEffect(() => {
+    void loadOwnMusic().then((saved) => {
+      if (saved) setOwn(saved);
+    });
+  }, []);
+
+  const playOwn = useCallback(
+    async (item: { name: string; blob: Blob }, start: boolean) => {
+      if (!engine.current) engine.current = new MoodEngine();
+      if (!start) return;
+      const result = await engine.current.playFile(item.blob, volume);
+      if (result === "undecodable") setOwnError(L.sounds.ownBadFormat);
+      else if (result === "failed") setOwnError(L.sounds.ownFailed);
+      else setOwnError(null);
+    },
+    [L.sounds.ownBadFormat, L.sounds.ownFailed, volume],
+  );
+
+  const chooseOwn = useCallback(
+    async (file: File) => {
+      setOwnError(null);
+      if (file.size > OWN_MUSIC_MAX_BYTES) {
+        setOwnError(L.sounds.ownTooBig);
+        return;
+      }
+      const readable = await canDecode(file);
+      if (!readable) {
+        setOwnError(L.sounds.ownBadFormat);
+        return;
+      }
+      const item = { name: file.name, blob: file };
+      setOwn(item);
+      await saveOwnMusic(item.name, item.blob);
+      setMood("file");
+      try {
+        window.localStorage.setItem(MOOD_KEY, "file");
+      } catch {
+        /* ignore */
+      }
+      await playOwn(item, stage === "running");
+      notice(L.sounds.ownSaved);
+    },
+    [L.sounds.ownBadFormat, L.sounds.ownSaved, L.sounds.ownTooBig, playOwn, stage],
+  );
+
+  const dropOwn = useCallback(async () => {
+    setOwn(null);
+    setOwnError(null);
+    await clearOwnMusic();
+    if (mood === "file") {
+      engine.current?.stop();
+      engine.current = null;
+      setMood("silence");
+      try {
+        window.localStorage.setItem(MOOD_KEY, "silence");
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [mood]);
+
   const pickMood = useCallback(
     async (key: MoodKey) => {
       setMood(key);
@@ -345,7 +417,9 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setStage("running");
     // The music starts with the session, never on a page load: the click that
     // started the session is the gesture browsers want anyway.
-    if (mood !== "silence") {
+    if (mood === "file") {
+      if (own) void playOwn(own, true);
+    } else if (mood !== "silence") {
       if (!engine.current) engine.current = new MoodEngine();
       void engine.current.play(mood, volume).then((ok) => {
         if (!ok) notice(L.sounds.blocked, "error");
@@ -354,7 +428,9 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   };
 
   const resume = () => {
-    if (mood !== "silence") {
+    if (mood === "file") {
+      if (own) void playOwn(own, true);
+    } else if (mood !== "silence") {
       if (!engine.current) engine.current = new MoodEngine();
       void engine.current.play(mood, volume);
     }
@@ -874,7 +950,18 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
               <button
                 key={key}
                 type="button"
-                onClick={() => void pickMood(key)}
+                onClick={() => {
+                  if (key === "file") {
+                    if (own) {
+                      void pickMood("file");
+                      void playOwn(own, stage === "running");
+                    } else {
+                      ownInput.current?.click();
+                    }
+                    return;
+                  }
+                  void pickMood(key);
+                }}
                 aria-pressed={active}
                 className={cn(
                   "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[12.5px] font-medium transition",
@@ -886,6 +973,47 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
               </button>
             );
           })}
+        </div>
+
+        <input
+          ref={ownInput}
+          type="file"
+          accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void chooseOwn(file);
+          }}
+        />
+        <div className="rounded-lg border border-line bg-main/[0.02] px-2.5 py-2">
+          {own ? (
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-medium">{own.name}</p>
+                <p className="nx-xs mt-0.5 text-soft">{L.sounds.ownNote}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void dropOwn()}
+                className="nx-ghost shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-medium"
+              >
+                {L.sounds.ownClear}
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <p className="nx-xs leading-relaxed text-soft">{L.sounds.ownNote}</p>
+              <button
+                type="button"
+                onClick={() => ownInput.current?.click()}
+                className="nx-ghost shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-medium"
+              >
+                {L.sounds.ownPick}
+              </button>
+            </div>
+          )}
+          {ownError ? <p className="nx-xs mt-1 leading-relaxed text-danger">{ownError}</p> : null}
         </div>
 
         <label className="flex flex-col gap-1.5">

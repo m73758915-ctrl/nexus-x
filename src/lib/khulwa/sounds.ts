@@ -25,9 +25,10 @@ export type MoodKey =
   | "ocean"
   | "bell"
   | "fire"
-  | "forest";
+  | "forest"
+  | "file";
 
-export const MOODS: MoodKey[] = ["silence", "pad", "piano", "rain", "lofi", "wind", "ocean", "bell", "fire", "forest"];
+export const MOODS: MoodKey[] = ["silence", "pad", "piano", "rain", "lofi", "wind", "ocean", "bell", "fire", "forest", "file"];
 
 /** Low by default: it sits under reading, not over it. */
 export const DEFAULT_VOLUME = 0.22;
@@ -82,7 +83,7 @@ export class MoodEngine {
     this.volume = volume;
     this.teardown();
     this.mood = mood;
-    if (mood === "silence") return true;
+    if (mood === "silence" || mood === "file") return true;
 
     const rig = this.ensure();
     if (!rig) return false;
@@ -560,6 +561,55 @@ export class MoodEngine {
       breeze.disconnect();
       breezeDepth.disconnect();
     });
+  }
+
+  /* ---------------------------------------------------------- his file ---- */
+  /**
+   * His own track, played from the device. It is decoded here and played from
+   * memory: nothing leaves the browser, and there is no upload path in this
+   * file at all. Looped, and it fades with the same volume control as the rest
+   * because it reaches the speakers through the same master gain.
+   */
+  async playFile(blob: Blob, volume = this.volume): Promise<"ok" | "undecodable" | "failed"> {
+    this.volume = volume;
+    this.teardown();
+    this.mood = "file";
+    const rig = this.ensure();
+    if (!rig) return "failed";
+    const { context, master } = rig;
+    try {
+      if (context.state === "suspended") await context.resume();
+    } catch {
+      return "failed";
+    }
+    const now = context.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 1.4);
+    let buffer: AudioBuffer;
+    try {
+      buffer = await context.decodeAudioData(await blob.arrayBuffer());
+    } catch {
+      return "undecodable";
+    }
+    try {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(master);
+      source.start();
+      this.cleanups.push(() => {
+        try {
+          source.stop();
+        } catch {
+          /* already stopped */
+        }
+        source.disconnect();
+      });
+    } catch {
+      return "failed";
+    }
+    return "ok";
   }
 
   setVolume(volume: number) {

@@ -675,7 +675,9 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
               </div>
             ) : exam ? (
               <>
-                <p className="nx-xs text-soft">{S.examSub(exam.scope)}</p>
+                <p className="nx-xs text-soft">
+                  {S.examSub(lang === "ar" ? chapter?.labelLocal || exam.scope : exam.scope)}
+                </p>
                 {/* dir=auto: an Arabic exam reads right to left, an English one
                     left to right, and the question number sits at the start of
                     the line either way. */}

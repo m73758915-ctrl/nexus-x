@@ -1343,3 +1343,11 @@ html[dir="rtl"] .nx-book__cover::before {
   color: var(--nx-soft);
   opacity: 0.75;
 }
+
+/* the 3D scene paints its own room, so the overlay is only a frame for it */
+.nx-intro[data-scene="3d"] {
+  background: transparent;
+}
+.nx-intro[data-scene="3d"] .nx-book {
+  display: none;
+}

@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useMotion } from "@/components/providers/motion-provider";
 import { BookObject, type BookPhase } from "@/components/home/book-object";
+import { BookScene } from "@/components/home/book3d/book-scene";
+import { useTheme } from "@/components/providers/theme-provider";
 
 const copy = {
   ar: {
@@ -39,6 +41,13 @@ const VISIT_KEY = "nexus-book-intro-v1";
 export function BookIntro() {
   const { lang } = useI18n();
   const { motion } = useMotion();
+  const { theme } = useTheme();
+  // ?intro=3d puts the scene in front of this person only; everyone else keeps
+  // the drawing. It is off unless the parameter is there.
+  const [three, setThree] = useState(false);
+  useEffect(() => {
+    setThree(new URLSearchParams(window.location.search).get("intro") === "3d");
+  }, []);
   const pathname = usePathname();
   const L = copy[lang];
   const [phase, setPhase] = useState<BookPhase | null>(null);
@@ -113,6 +122,16 @@ export function BookIntro() {
     return clearTimers;
   }, [pathname, motion, dismiss, clearTimers]);
 
+  // let the landing page know the room is free again, so it does not build its
+  // own scene while this one is still on screen
+  useEffect(() => {
+    if (!phase) {
+      window.dispatchEvent(new Event("nx-intro-done"));
+      return;
+    }
+    window.dispatchEvent(new Event("nx-intro-start"));
+  }, [phase]);
+
   useEffect(() => {
     if (!phase) return;
     const onKey = (event: KeyboardEvent) => {
@@ -130,11 +149,16 @@ export function BookIntro() {
   return (
     <div
       className="nx-intro"
+      data-scene={three ? "3d" : "flat"}
       data-leaving={leaving ? "true" : "false"}
       onPointerDown={dismiss}
       role="presentation"
     >
-      <BookObject phase={phase} title={L.name} tagline={L.tagline} live={phase === "hold"} />
+      {three ? (
+        <BookScene phase={phase} title={L.name} tagline={L.tagline} mirror={lang === "ar"} light={theme === "light"} backdrop live={phase === "hold"} />
+      ) : (
+        <BookObject phase={phase} title={L.name} tagline={L.tagline} live={phase === "hold"} />
+      )}
       <button type="button" className="nx-intro__skip" onClick={dismiss}>
         {L.skip}
       </button>

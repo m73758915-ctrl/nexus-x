@@ -102,7 +102,7 @@ export function BookScene({
     const key = new THREE.DirectionalLight(0xfff3dc, 1.45);
     key.position.set(2.1, 3.5, 2.3);
     key.castShadow = true;
-    key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -1.9;
     key.shadow.camera.right = 1.9;
     key.shadow.camera.top = 1.9;
@@ -292,6 +292,7 @@ export function BookScene({
         const step = 1 / 60;
         for (let t = 0; t < seconds; t += step) update(step);
         renderer.render(scene, camera);
+        (window as unknown as { __bookScene?: THREE.Scene }).__bookScene = scene;
       };
     }
 
@@ -466,7 +467,7 @@ function buildBook({
   // the spine: a half round of cloth wrapping the block's edge, joining the two
   // boards so nothing shows through the gutter
   const spine = new THREE.Mesh(
-    new RoundedBoxGeometry(0.024, BLOCK_H + 0.012, BOARD_D, 2, 0.006),
+    new RoundedBoxGeometry(0.026, BLOCK_H + 0.004, BOARD_D, 2, 0.012),
     new THREE.MeshPhysicalMaterial({
       color: 0x0a2c24,
       roughness: 0.7,
@@ -477,7 +478,7 @@ function buildBook({
       sheenColor: new THREE.Color(0x5f9d8a),
     }),
   );
-  spine.position.set(SPINE_X - 0.006, 0.012 + BLOCK_H / 2, 0);
+  spine.position.set(SPINE_X - 0.004, 0.012 + BLOCK_H / 2 - 0.002, 0);
   spine.castShadow = true;
   spine.receiveShadow = true;
   book.add(spine);

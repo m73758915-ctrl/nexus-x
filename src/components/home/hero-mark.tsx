@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { BookObject } from "@/components/home/book-object";
+import { BookScene } from "@/components/home/book3d/book-scene";
+import { useTheme } from "@/components/providers/theme-provider";
 
 const copy = {
   ar: { tagline: "كل ما تحتاجه. كون واحد." },
@@ -18,7 +20,25 @@ const copy = {
  */
 export function HeroMark() {
   const { lang } = useI18n();
+  const { theme } = useTheme();
   const ref = useRef<HTMLDivElement>(null);
+  const [three, setThree] = useState(false);
+
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const on = new URLSearchParams(window.location.search).get("intro") === "3d";
+    setThree(on);
+    if (!on) return;
+    // one scene at a time: wait for the intro to leave before building this one
+    const done = () => setReady(true);
+    window.addEventListener("nx-intro-done", done);
+    const timer = window.setTimeout(done, 6500);
+    return () => {
+      window.removeEventListener("nx-intro-done", done);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -65,7 +85,11 @@ export function HeroMark() {
     <div ref={ref} className="nx-mark nx-mark--book">
       <span className="nx-mark__halo" />
       <div className="nx-mark__tilt">
-        <BookObject phase="hold" title="NEXUS X" tagline={copy[lang].tagline} live />
+        {three && ready ? (
+          <BookScene phase="hold" title="NEXUS X" tagline={copy[lang].tagline} mirror={lang === "ar"} light={theme === "light"} live />
+        ) : (
+          <BookObject phase="hold" title="NEXUS X" tagline={copy[lang].tagline} live />
+        )}
       </div>
     </div>
   );

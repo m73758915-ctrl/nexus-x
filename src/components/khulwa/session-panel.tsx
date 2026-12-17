@@ -907,7 +907,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
       </section>
 
       <div className="lg:col-start-2">
-        <CameraPresence active={stage === "running" && running} />
+        <CameraPresence active={stage === "running" && running} sessionMs={(session?.durationSec ?? length * 60) * 1000} />
       </div>
 
       {/* ------------------------------ history ----------------------------- */}

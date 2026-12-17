@@ -315,7 +315,10 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const playOwn = useCallback(
     async (item: { name: string; blob: Blob }, start: boolean) => {
       if (!engine.current) engine.current = new MoodEngine();
-      if (!start) return;
+      if (!start) {
+        setOwnError(null);
+        return;
+      }
       const result = await engine.current.playFile(item.blob, volume);
       if (result === "undecodable") setOwnError(L.sounds.ownBadFormat);
       else if (result === "failed") setOwnError(L.sounds.ownFailed);
@@ -326,16 +329,24 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
 
   const chooseOwn = useCallback(
     async (file: File) => {
+      // The line under the row belongs to the file the row is showing. When a
+      // good file is already there, a bad attempt speaks as a passing notice
+      // instead, so nothing red ever sits under a file that plays fine.
+      const complain = (message: string) => {
+        if (own) notice(message, "error");
+        else setOwnError(message);
+      };
       setOwnError(null);
       if (file.size > OWN_MUSIC_MAX_BYTES) {
-        setOwnError(L.sounds.ownTooBig);
+        complain(L.sounds.ownTooBig);
         return;
       }
       const readable = await canDecode(file);
       if (!readable) {
-        setOwnError(L.sounds.ownBadFormat);
+        complain(L.sounds.ownBadFormat);
         return;
       }
+      setOwnError(null);
       const item = { name: file.name, blob: file };
       setOwn(item);
       await saveOwnMusic(item.name, item.blob);
@@ -348,7 +359,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
       await playOwn(item, stage === "running");
       notice(L.sounds.ownSaved);
     },
-    [L.sounds.ownBadFormat, L.sounds.ownSaved, L.sounds.ownTooBig, playOwn, stage],
+    [L.sounds.ownBadFormat, L.sounds.ownSaved, L.sounds.ownTooBig, own, playOwn, stage],
   );
 
   const dropOwn = useCallback(async () => {

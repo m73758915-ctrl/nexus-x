@@ -278,12 +278,12 @@ export function groundTexture(light: boolean, size = 512) {
   const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.02, size / 2, size / 2, size * 0.5);
   if (light) {
     g.addColorStop(0, "rgba(236, 222, 196, 0.9)");
-    g.addColorStop(0.32, "rgba(228, 212, 184, 0.45)");
-    g.addColorStop(0.62, "rgba(220, 204, 176, 0)");
+    g.addColorStop(0.16, "rgba(228, 212, 184, 0.4)");
+    g.addColorStop(0.36, "rgba(220, 204, 176, 0)");
   } else {
     g.addColorStop(0, "rgba(34, 60, 49, 0.9)");
-    g.addColorStop(0.32, "rgba(20, 38, 31, 0.42)");
-    g.addColorStop(0.62, "rgba(12, 24, 19, 0)");
+    g.addColorStop(0.16, "rgba(20, 38, 31, 0.38)");
+    g.addColorStop(0.36, "rgba(12, 24, 19, 0)");
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);

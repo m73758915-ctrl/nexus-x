@@ -123,7 +123,7 @@ export function BookScene({
     // the surface the book rests on, drawn in the scene: warm where the light
     // pools, fading out at the edges so it never draws a hard line
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 14),
+      new THREE.PlaneGeometry(46, 46),
       new THREE.MeshBasicMaterial({
         map: groundTexture(light),
         transparent: true,
@@ -215,6 +215,7 @@ export function BookScene({
     let elapsed = 0;
 
     let fit = { closed: 2.0, open: 3.2 };
+    let az = 0.16;
     const resize = () => {
       const rect = host.getBoundingClientRect();
       const w = Math.max(1, rect.width);
@@ -223,12 +224,20 @@ export function BookScene({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       const half = Math.tan((camera.fov * Math.PI) / 360);
-      // keep the whole object in frame at any width: the closed book, then the
-      // open spread, with room above for what comes out of the gutter
-      fit = {
-        closed: 1.16 / 2 / (half * camera.aspect) * 1.22,
-        open: 2.12 / 2 / (half * camera.aspect) * 1.14,
+      // fit the whole object at any shape of screen: whichever of width and
+      // height is tighter wins, so a portrait phone does not pull the camera
+      // back into the distance
+      // a portrait screen gets the camera swung round so the spread comes
+      // toward the viewer instead of lying across it, which is the only way a
+      // two-page book fills a tall frame
+      az = camera.aspect < 0.95 ? 0.62 : 0.16;
+      const projected = 2.1 * Math.cos(az) + 0.22;
+      const fitFor = (width: number, height: number) => {
+        const byWidth = width / 2 / (half * camera.aspect);
+        const byHeight = height / 2 / half;
+        return Math.max(byWidth, byHeight) * 1.06;
       };
+      fit = { closed: fitFor(1.16 * Math.cos(az) + 0.2, 0.92), open: fitFor(projected, 1.16) };
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -251,9 +260,9 @@ export function BookScene({
       // a low three-quarter view: the book rests on a surface rather than
       // being looked down on
       camera.position.set(
-        Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
-        dist * 0.46 + 0.05,
-        dist * 0.95,
+        dist * Math.sin(az) + Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
+        dist * 0.42 + 0.05,
+        dist * Math.cos(az) * 0.98,
       );
       camera.lookAt(lookAt);
       ground.position.x = book.position.x;
@@ -327,7 +336,7 @@ export function BookScene({
   }, [title, tagline, mirror, live, backdrop, light]);
 
   return (
-    <div ref={hostRef} className={className} aria-hidden="true">
+    <div ref={hostRef} className={className} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
       <div ref={iconsRef} style={{ position: "absolute", width: 0, height: 0, overflow: "hidden", opacity: 0 }}>
         {sections
           .filter((section) => section.key !== "home")
@@ -355,7 +364,7 @@ type BookRefs = {
 
 const BLOCK_W = 0.94;
 const BLOCK_D = 0.64;
-const BLOCK_H = 0.078;
+const BLOCK_H = 0.052;
 const BOARD = 1.0;
 const BOARD_D = 0.68;
 const SPINE_X = -0.47;

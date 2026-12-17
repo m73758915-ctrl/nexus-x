@@ -6,6 +6,7 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker";
+import { FloatingBroo } from "@/components/ai/floating-broo";
 import { siteUrl } from "@/lib/site/url";
 import { toolCount } from "@/lib/site/counts";
 import { arNumbered, counted, enNumbered } from "@/lib/i18n/plural";
@@ -131,6 +132,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className={`${inter.variable} ${plexArabic.variable} antialiased`}>
         <AppProviders>
           <AppShell>{children}</AppShell>
+          <FloatingBroo />
         </AppProviders>
         <ServiceWorkerRegistrar />
       </body>

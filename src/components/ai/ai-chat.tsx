@@ -7,6 +7,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ChatMarkdown } from "@/components/ai/chat-markdown";
 import { BROO_AVATAR } from "@/components/ai/broo-avatar";
+import { BROO_WORKING } from "@/components/ai/broo-working";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -397,8 +398,9 @@ export function AiChat() {
               </div>
             </div>
           ) : (
-            messages.map((message) => {
+            messages.map((message, index) => {
               const isUser = message.role === "user";
+              const isGenerating = !isUser && streaming && index === messages.length - 1;
               return (
                 <div key={message.id} className={cn("flex gap-2.5", isUser ? "flex-row-reverse" : "flex-row")}>
                   <span
@@ -426,11 +428,26 @@ export function AiChat() {
                     >
                       {isUser ? (
                         message.content
-                      ) : message.content ? (
-                        <ChatMarkdown text={message.content} />
-                      ) : streaming ? (
-                        <span className="text-soft">{L.thinking}</span>
-                      ) : null}
+                      ) : (
+                        <>
+                          {isGenerating ? (
+                            <span className="mb-2 flex items-center gap-2.5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={BROO_WORKING}
+                                alt={L.thinking}
+                                className="size-24 shrink-0 animate-pulse rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
+                              />
+                              {!message.content ? <span className="text-soft">{L.thinking}</span> : null}
+                            </span>
+                          ) : null}
+                          {message.content ? (
+                            <ChatMarkdown text={message.content} />
+                          ) : !isGenerating && streaming ? (
+                            <span className="text-soft">{L.thinking}</span>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                     {!isUser && message.content ? (
                       <CopyButton value={message.content} className="mt-1 border-0 px-1.5 py-0.5 text-[12px]" />

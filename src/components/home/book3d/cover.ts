@@ -60,64 +60,13 @@ export function paintCoverDesign(
     ctx.fillRect(px - r, py - r, r * 2, r * 2);
   }
 
-  // --- gold frame and corner plates ----------------------------------------
-  const inset = cw * 0.03;
-  ctx.strokeStyle = gold(cx, cy, cx + cw, cy + ch);
-  ctx.lineWidth = Math.max(1.5, cw * 0.01);
-  ctx.strokeRect(cx + inset, cy + inset, cw - inset * 2, ch - inset * 2);
-  ctx.lineWidth = Math.max(1, cw * 0.004);
-  ctx.strokeStyle = "rgba(214,176,92,0.55)";
-  ctx.strokeRect(cx + inset * 1.9, cy + inset * 1.9, cw - inset * 3.8, ch - inset * 3.8);
-
-  const corner = (cx: number, cy: number, sx: number, sy: number) => {
-    const s = w * 0.17;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(sx, sy);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(s, 0);
-    ctx.lineTo(s, s * 0.16);
-    ctx.lineTo(s * 0.16, s * 0.16);
-    ctx.lineTo(s * 0.16, s);
-    ctx.lineTo(0, s);
-    ctx.closePath();
-    ctx.fillStyle = gold(0, 0, s, s);
-    ctx.fill();
-    // an inner cut so the plate reads as filigree rather than a solid triangle
-    ctx.beginPath();
-    ctx.moveTo(s * 0.2, s * 0.2);
-    ctx.lineTo(s * 0.72, s * 0.2);
-    ctx.lineTo(s * 0.2, s * 0.72);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(10,12,10,0.92)";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(s * 0.34, s * 0.34, s * 0.1, 0, Math.PI * 2);
-    ctx.fillStyle = gold(0, 0, s, s);
-    ctx.fill();
-    ctx.restore();
-  };
-  const cin = cw * 0.03;
-  corner(cx + cin, cy + cin, 1, 1);
-  corner(cx + cw - cin, cy + cin, -1, 1);
-  corner(cx + cin, cy + ch - cin, 1, -1);
-  corner(cx + cw - cin, cy + ch - cin, -1, -1);
-
-  // --- spine bands along the hinge edge ------------------------------------
-  const bandW = cw * 0.05;
-  for (let i = 0; i < 5; i += 1) {
-    const by = cy + ch * (0.14 + i * 0.18);
-    ctx.fillStyle = gold(cx, by, cx + bandW, by);
-    ctx.fillRect(cx + cw * 0.012, by, bandW, ch * 0.022);
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(cx + cw * 0.012, by + ch * 0.022, bandW, ch * 0.005);
-  }
-
+  // the gold at the corners is real geometry on the book, not paint: the
+  // cover itself carries no painted border, only the mark, the wordmark and
+  // the credit, centred with a margin on every side
   // --- the X ---------------------------------------------------------------
   const xCentre = cx + cw * 0.5;
   const yCentre = cy + ch * 0.24;
-  const size = cw * 0.4;
+  const size = cw * 0.44;
   const arm = size * 0.3;
   const pts: [number, number][] = [
     [-0.5, -0.5], [-0.5 + arm / size, -0.5], [0, -arm / size / 2], [0.5 - arm / size, -0.5], [0.5, -0.5],

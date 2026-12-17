@@ -131,16 +131,21 @@ export function BookScene({
     key.shadow.blurSamples = 12;
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(studio ? 0x3ad98a : 0x9fc9bd, studio ? 0.7 : 0.35);
+    const fill = new THREE.DirectionalLight(studio ? 0x3ad98a : 0x9fc9bd, studio ? 0.45 : 0.35);
     fill.position.set(studio ? 2.6 : -2.4, 1.4, studio ? -1.4 : 1.2);
     scene.add(fill);
     scene.add(new THREE.AmbientLight(studio ? 0x0a0f18 : 0x2a3a33, studio ? 0.35 : 0.28));
     if (studio) {
       // a cool rim that draws the far edge of the book, and a violet wash that
       // only ever touches the surface under it
-      const rim = new THREE.DirectionalLight(0x39e08c, 3.6);
+      const rim = new THREE.DirectionalLight(0xbfe0ff, 2.1);
       rim.position.set(1.4, 1.7, -2.6);
       scene.add(rim);
+      // the page block on the right is paper, not a green light bar: a small
+      // warm source on that side keeps it reading as off-white
+      const paper = new THREE.PointLight(0xfff1d6, 2.6, 3.2, 2);
+      paper.position.set(1.15, 0.55, 0.75);
+      scene.add(paper);
       const violet = new THREE.PointLight(0x2fd27e, portrait ? 0.9 : 2.2, 5.5, 2);
       violet.position.set(-1.5, 1.1, -1.3);
       scene.add(violet);
@@ -404,7 +409,7 @@ export function BookScene({
               });
               const csize2 = closedBox.getSize(new THREE.Vector3());
               const armLen = Math.min(csize2.x, csize2.z) * 0.14;
-              const bar = Math.min(csize2.x, csize2.z) * 0.022;
+              const bar = Math.min(csize2.x, csize2.z) * 0.034;
               const inset = Math.min(csize2.x, csize2.z) * 0.07;
               const corners: [number, number, number, number][] = [
                 [closedBox.min.x + inset, closedBox.min.z + inset, 1, 1],
@@ -1066,7 +1071,10 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
   ctx.putImageData(data, 0, 0);
 
   // the front cover panel in the atlas, and the NEXUS X design painted into it
-  paintCoverDesign(ctx, 26 * S, 8 * S, 286 * S, 376 * S, 88 * S, 8 * S, 212 * S, 376 * S);
+  // the design is laid out inside the cover face's own unwrap, inset on all
+  // four sides: the face samples u 0.116..0.263, v 0.035..0.370 of the atlas,
+  // which at this canvas scale is x 238..539, y 72..758
+  paintCoverDesign(ctx, 26 * S, 8 * S, 286 * S, 376 * S, 128 * S, 53 * S, 133 * S, 309 * S);
 
   const dressed = new THREE.CanvasTexture(canvas);
   dressed.colorSpace = THREE.SRGBColorSpace;

@@ -5,8 +5,9 @@ import {
   BookOpen,
   CheckCircle2,
   CloudRain,
-  Flame,
+  Disc3,
   Loader2,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -18,7 +19,7 @@ import {
 import { useI18n } from "@/components/providers/i18n-provider";
 import { notice } from "@/lib/ui/notice";
 import { awardXp, levelInfo, readXp } from "@/lib/xp/store";
-import { AmbientEngine, type SoundKey } from "@/lib/khulwa/sounds";
+import { DEFAULT_VOLUME, MOODS, MoodEngine, type MoodKey } from "@/lib/khulwa/sounds";
 import { CameraPresence } from "@/components/khulwa/camera-presence";
 import { HistoryChart } from "@/components/khulwa/history-chart";
 import { MathLine } from "@/components/khulwa/math-line";
@@ -28,8 +29,9 @@ import {
   DAILY_POINTS_CAP,
   DAILY_SESSION_CAP,
   FLOOR_POINTS,
+  MOOD_KEY,
   SESSION_LENGTHS,
-  SOUND_KEY,
+  VOLUME_KEY,
   clockText,
   clearSession,
   examBonus,
@@ -67,11 +69,12 @@ import { cn } from "@/lib/utils/cn";
  * adds nothing, and nothing here can subtract from the total.
  */
 
-const SOUND_ICONS: Record<SoundKey, typeof CloudRain> = {
+const MOOD_ICONS: Record<MoodKey, typeof CloudRain> = {
   silence: VolumeX,
+  pad: Waves,
+  piano: Music,
   rain: CloudRain,
-  waves: Waves,
-  fire: Flame,
+  lofi: Disc3,
 };
 
 const strip = {
@@ -97,8 +100,8 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const [history, setHistory] = useState<SessionRecord[]>([]);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [level, setLevel] = useState(() => levelInfo(0));
-  const [sound, setSound] = useState<SoundKey>("silence");
-  const [volume, setVolume] = useState(0.35);
+  const [mood, setMood] = useState<MoodKey>("pad");
+  const [volume, setVolume] = useState(DEFAULT_VOLUME);
 
   // the exam leg
   const [chapters, setChapters] = useState<OutlineChapter[]>([]);
@@ -123,7 +126,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const [checkin, setCheckin] = useState(false);
   const [checkinLeft, setCheckinLeft] = useState(CHECKIN_GRACE_SEC);
 
-  const engine = useRef<AmbientEngine | null>(null);
+  const engine = useRef<MoodEngine | null>(null);
   const finishing = useRef(false);
   const nextCheck = useRef(CHECKIN_EVERY_MIN * 60);
   const pausedByUs = useRef(false);
@@ -141,7 +144,9 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
       .then(setHistory)
       .catch(() => setHistoryFailed(true));
     try {
-      const rawVolume = Number(window.localStorage.getItem(SOUND_KEY));
+      const storedMood = window.localStorage.getItem(MOOD_KEY);
+      if (storedMood && MOODS.includes(storedMood as MoodKey)) setMood(storedMood as MoodKey);
+      const rawVolume = Number(window.localStorage.getItem(VOLUME_KEY));
       if (Number.isFinite(rawVolume) && rawVolume > 0 && rawVolume <= 1) setVolume(rawVolume);
     } catch {
       /* ignore */
@@ -174,6 +179,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     finishing.current = true;
     const minutes = session ? Math.round(session.durationSec / 60) : length;
     clearSession();
+    engine.current?.stop();
     setCheckin(false);
     setStage("scope");
     setChapters([]);
@@ -210,6 +216,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   /* ---- the room only counts while the person is there -------------------- */
   const pause = useCallback(
     (why?: "hidden") => {
+      engine.current?.stop();
       setSession((current) => {
         if (!current || !current.running) return current;
         const left = current.endsAt ? Math.max(0, (current.endsAt - Date.now()) / 1000) : current.remainingSec;
@@ -276,30 +283,34 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     };
   }, []);
 
-  const pickSound = useCallback(
-    async (key: SoundKey) => {
+  const pickMood = useCallback(
+    async (key: MoodKey) => {
+      setMood(key);
+      try {
+        window.localStorage.setItem(MOOD_KEY, key);
+      } catch {
+        /* ignore */
+      }
       if (key === "silence") {
         engine.current?.stop();
         engine.current = null;
-        setSound("silence");
         return;
       }
-      if (!engine.current) engine.current = new AmbientEngine();
+      // Choosing a mood while the session runs starts it at once; otherwise it
+      // waits for the next session, because nothing here plays on a page load.
+      if (stage !== "running") return;
+      if (!engine.current) engine.current = new MoodEngine();
       const ok = await engine.current.play(key, volume);
-      if (!ok) {
-        notice(L.sounds.blocked, "error");
-        return;
-      }
-      setSound(key);
+      if (!ok) notice(L.sounds.blocked, "error");
     },
-    [L.sounds.blocked, volume],
+    [L.sounds.blocked, volume, stage],
   );
 
   const changeVolume = useCallback((next: number) => {
     setVolume(next);
     engine.current?.setVolume(next);
     try {
-      window.localStorage.setItem(SOUND_KEY, String(next));
+      window.localStorage.setItem(VOLUME_KEY, String(next));
     } catch {
       /* ignore */
     }
@@ -320,9 +331,21 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setRemaining(fresh.durationSec);
     saveRunningSession(fresh);
     setStage("running");
+    // The music starts with the session, never on a page load: the click that
+    // started the session is the gesture browsers want anyway.
+    if (mood !== "silence") {
+      if (!engine.current) engine.current = new MoodEngine();
+      void engine.current.play(mood, volume).then((ok) => {
+        if (!ok) notice(L.sounds.blocked, "error");
+      });
+    }
   };
 
   const resume = () => {
+    if (mood !== "silence") {
+      if (!engine.current) engine.current = new MoodEngine();
+      void engine.current.play(mood, volume);
+    }
     setSession((current) => {
       if (!current) return current;
       const next: RunningSession = { ...current, running: true, endsAt: Date.now() + current.remainingSec * 1000 };
@@ -333,6 +356,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   };
 
   const reset = () => {
+    engine.current?.stop();
     clearSession();
     const fresh = idleSession(length);
     setSession(fresh);
@@ -831,14 +855,14 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          {(["silence", "rain", "waves", "fire"] as SoundKey[]).map((key) => {
-            const Icon = SOUND_ICONS[key];
-            const active = sound === key;
+          {MOODS.map((key) => {
+            const Icon = MOOD_ICONS[key];
+            const active = mood === key;
             return (
               <button
                 key={key}
                 type="button"
-                onClick={() => void pickSound(key)}
+                onClick={() => void pickMood(key)}
                 aria-pressed={active}
                 className={cn(
                   "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[12.5px] font-medium transition",
@@ -846,7 +870,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 )}
               >
                 <Icon className="size-4 shrink-0" strokeWidth={1.8} />
-                <span className="truncate">{L.sounds[key]}</span>
+                <span className="truncate">{L.sounds.moods[key]}</span>
               </button>
             );
           })}
@@ -876,7 +900,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
               {lang === "ar" ? `المستوى ${formatNumber(level.level)}` : `Level ${formatNumber(level.level)}`}
             </span>
           </div>
-          {sound !== "silence" ? <Volume2 className="size-4 text-accent" strokeWidth={1.8} /> : <VolumeX className="size-4 text-soft" strokeWidth={1.8} />}
+          {mood !== "silence" ? <Volume2 className="size-4 text-accent" strokeWidth={1.8} /> : <VolumeX className="size-4 text-soft" strokeWidth={1.8} />}
         </div>
       </section>
 

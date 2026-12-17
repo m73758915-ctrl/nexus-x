@@ -1,21 +1,26 @@
 "use client";
 
 /**
- * The room's background sound, built from noise instead of files.
+ * The room's sound: four moods, all synthesised here.
  *
- * A study room that ships three ambient tracks means three audio files to
- * download, three licences to honour and three things that break offline. Noise
- * through a filter is a few hundred bytes of code, starts instantly, works with
- * no network, and is quiet enough to sit under reading for an hour. The engine
- * is created on the first press (browsers refuse audio before a gesture) and
- * torn down when the room is left, so nothing keeps playing behind another page.
+ * Every mood is built from oscillators and filtered noise, so there is no track
+ * to license, nothing to download, nothing to stream, and no loop point to hear:
+ * the sound simply keeps going until the room stops it. That also keeps the
+ * section light — the whole library is a few hundred lines of code rather than
+ * four audio files.
+ *
+ * The moods are deliberately unrhythmic. A pad breathes on slow, unequal
+ * periods; the piano plays single notes with long tails and irregular gaps; the
+ * lo-fi chord changes every few seconds over a quiet tape hiss. Nothing here
+ * counts time for the person, because the timer is already doing that.
  */
 
-export type SoundKey = "silence" | "rain" | "waves" | "fire";
+export type MoodKey = "silence" | "pad" | "piano" | "rain" | "lofi";
 
-export const SOUND_KEYS: SoundKey[] = ["silence", "rain", "waves", "fire"];
+export const MOODS: MoodKey[] = ["silence", "pad", "piano", "rain", "lofi"];
 
-type Cleanup = () => void;
+/** Low by default: it sits under reading, not over it. */
+export const DEFAULT_VOLUME = 0.22;
 
 function noiseBuffer(context: AudioContext, seconds: number, kind: "white" | "brown"): AudioBuffer {
   const length = Math.floor(context.sampleRate * seconds);
@@ -27,8 +32,6 @@ function noiseBuffer(context: AudioContext, seconds: number, kind: "white" | "br
     if (kind === "white") {
       data[i] = white * 0.6;
     } else {
-      // A leaky integrator turns white noise into the deeper brown noise that
-      // reads as water or wind rather than as hiss.
       last = (last + 0.02 * white) / 1.02;
       data[i] = last * 3.2;
     }
@@ -36,22 +39,16 @@ function noiseBuffer(context: AudioContext, seconds: number, kind: "white" | "br
   return buffer;
 }
 
-function loopSource(context: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode {
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  return source;
-}
-
-export class AmbientEngine {
+export class MoodEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
-  private teardown: Cleanup | null = null;
-  private key: SoundKey = "silence";
-  private volume = 0.35;
+  private cleanups: (() => void)[] = [];
+  private timers: ReturnType<typeof setTimeout>[] = [];
+  private mood: MoodKey = "silence";
+  private volume = DEFAULT_VOLUME;
 
-  get current(): SoundKey {
-    return this.key;
+  get current(): MoodKey {
+    return this.mood;
   }
 
   private ensure(): { context: AudioContext; master: GainNode } | null {
@@ -64,163 +61,228 @@ export class AmbientEngine {
     if (!Ctor) return null;
     const context = new Ctor();
     const master = context.createGain();
-    master.gain.value = 0;
+    master.gain.value = 0.0001;
     master.connect(context.destination);
     this.context = context;
     this.master = master;
     return { context, master };
   }
 
-  /** Plays one soundscape, replacing whatever was playing. Returns false when audio is unavailable. */
-  async play(key: SoundKey, volume = this.volume): Promise<boolean> {
+  async play(mood: MoodKey, volume = this.volume): Promise<boolean> {
     this.volume = volume;
-    this.stopVoices();
-    this.key = key;
-    if (key === "silence") return true;
+    this.teardown();
+    this.mood = mood;
+    if (mood === "silence") return true;
 
     const rig = this.ensure();
     if (!rig) return false;
     const { context, master } = rig;
-
     try {
       if (context.state === "suspended") await context.resume();
     } catch {
       return false;
     }
 
-    const voices: Cleanup[] = [];
-    const start = (source: AudioBufferSourceNode) => {
-      source.start();
-      voices.push(() => {
-        try {
-          source.stop();
-        } catch {
-          /* already stopped */
-        }
-        source.disconnect();
-      });
-    };
-
-    if (key === "rain") {
-      const source = loopSource(context, noiseBuffer(context, 4, "white"));
-      const high = context.createBiquadFilter();
-      high.type = "highpass";
-      high.frequency.value = 500;
-      const low = context.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 5200;
-      const body = context.createGain();
-      body.gain.value = 0.5;
-      source.connect(high).connect(low).connect(body).connect(master);
-      start(source);
-      voices.push(() => {
-        high.disconnect();
-        low.disconnect();
-        body.disconnect();
-      });
-    }
-
-    if (key === "waves") {
-      const source = loopSource(context, noiseBuffer(context, 6, "brown"));
-      const low = context.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 600;
-      const body = context.createGain();
-      body.gain.value = 0.55;
-      source.connect(low).connect(body).connect(master);
-      // Two slow cycles: the filter breathes the hiss, the gain swells it.
-      const sweep = context.createOscillator();
-      sweep.frequency.value = 0.045;
-      const sweepDepth = context.createGain();
-      sweepDepth.gain.value = 320;
-      sweep.connect(sweepDepth).connect(low.frequency);
-      const swell = context.createOscillator();
-      swell.frequency.value = 0.06;
-      const swellDepth = context.createGain();
-      swellDepth.gain.value = 0.22;
-      swell.connect(swellDepth).connect(body.gain);
-      start(source);
-      sweep.start();
-      swell.start();
-      voices.push(() => {
-        try {
-          sweep.stop();
-          swell.stop();
-        } catch {
-          /* already stopped */
-        }
-        sweep.disconnect();
-        swell.disconnect();
-        sweepDepth.disconnect();
-        swellDepth.disconnect();
-        low.disconnect();
-        body.disconnect();
-      });
-    }
-
-    if (key === "fire") {
-      const source = loopSource(context, noiseBuffer(context, 5, "brown"));
-      const low = context.createBiquadFilter();
-      low.type = "lowpass";
-      low.frequency.value = 1100;
-      const body = context.createGain();
-      body.gain.value = 0.4;
-      source.connect(low).connect(body).connect(master);
-      start(source);
-      voices.push(() => {
-        low.disconnect();
-        body.disconnect();
-      });
-
-      // Crackles: short band-passed bursts at irregular gaps. Irregular is the
-      // point — an even rhythm reads as a machine, not a fire.
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      let alive = true;
-      const crackle = () => {
-        if (!alive || !this.context || !this.master) return;
-        const context2 = this.context;
-        const burst = context2.createBufferSource();
-        const length = Math.floor(context2.sampleRate * 0.07);
-        const buffer = context2.createBuffer(1, length, context2.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < length; i += 1) {
-          const decay = 1 - i / length;
-          data[i] = (Math.random() * 2 - 1) * decay * decay;
-        }
-        burst.buffer = buffer;
-        const band = context2.createBiquadFilter();
-        band.type = "bandpass";
-        band.frequency.value = 1400 + Math.random() * 1800;
-        band.Q.value = 0.9;
-        const gain = context2.createGain();
-        gain.gain.value = 0.16 + Math.random() * 0.2;
-        burst.connect(band).connect(gain).connect(this.master);
-        burst.start();
-        burst.onended = () => {
-          burst.disconnect();
-          band.disconnect();
-          gain.disconnect();
-        };
-        timer = setTimeout(crackle, 90 + Math.random() * 700);
-      };
-      timer = setTimeout(crackle, 200);
-      voices.push(() => {
-        alive = false;
-        if (timer) clearTimeout(timer);
-      });
-    }
-
-    const teardown = () => {
-      voices.forEach((fn) => fn());
-    };
-    this.teardown = teardown;
-
-    // Fade in: a hard start on a silent room is a click in the ear.
     const now = context.currentTime;
     master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(master.gain.value, now);
-    master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 0.6);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 1.4);
+
+    if (mood === "pad") this.buildPad(context, master);
+    if (mood === "rain") this.buildRain(context, master);
+    if (mood === "piano") this.buildPiano(context, master);
+    if (mood === "lofi") this.buildLofi(context, master);
     return true;
+  }
+
+  /* ---------------------------------------------------------------- pad ---- */
+  private buildPad(context: AudioContext, master: GainNode) {
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 900;
+    filter.Q.value = 0.4;
+    filter.connect(master);
+    const notes = [220, 261.63, 329.63, 164.81];
+    notes.forEach((frequency, index) => {
+      const osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = frequency;
+      osc.detune.value = index % 2 === 0 ? -4 : 5;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.12 / notes.length, context.currentTime);
+      // Each note breathes on its own period, so they never line up into a beat.
+      const lfo = context.createOscillator();
+      lfo.frequency.value = 0.035 + index * 0.011;
+      const depth = context.createGain();
+      depth.gain.value = 0.09 / notes.length;
+      lfo.connect(depth).connect(gain.gain);
+      osc.connect(gain).connect(filter);
+      osc.start();
+      lfo.start();
+      this.cleanups.push(() => {
+        try {
+          osc.stop();
+          lfo.stop();
+        } catch {
+          /* already stopped */
+        }
+        osc.disconnect();
+        lfo.disconnect();
+        gain.disconnect();
+        depth.disconnect();
+      });
+    });
+    this.cleanups.push(() => filter.disconnect());
+  }
+
+  /* --------------------------------------------------------------- rain ---- */
+  private buildRain(context: AudioContext, master: GainNode) {
+    const source = context.createBufferSource();
+    source.buffer = noiseBuffer(context, 4, "white");
+    source.loop = true;
+    const high = context.createBiquadFilter();
+    high.type = "highpass";
+    high.frequency.value = 500;
+    const low = context.createBiquadFilter();
+    low.type = "lowpass";
+    low.frequency.value = 5200;
+    const body = context.createGain();
+    body.gain.value = 0.5;
+    source.connect(high).connect(low).connect(body).connect(master);
+    source.start();
+    this.cleanups.push(() => {
+      try {
+        source.stop();
+      } catch {
+        /* already stopped */
+      }
+      source.disconnect();
+      high.disconnect();
+      low.disconnect();
+      body.disconnect();
+    });
+  }
+
+  /* -------------------------------------------------------------- piano ---- */
+  private buildPiano(context: AudioContext, master: GainNode) {
+    const tone = context.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 2200;
+    tone.connect(master);
+
+    // A minor pentatonic: no interval in it can sound wrong next to another.
+    const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
+    let previous = 3;
+
+    const note = () => {
+      if (!this.context) return;
+      // A small step from the last note rather than a random jump: it reads as
+      // a line of music instead of a scatter of tones.
+      const step = Math.random() < 0.5 ? -1 : 1;
+      const index = Math.min(scale.length - 1, Math.max(0, previous + step * (Math.random() < 0.7 ? 1 : 2)));
+      previous = index;
+      const frequency = scale[index];
+      const at = context.currentTime;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.22, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 2.6);
+      const fundamental = context.createOscillator();
+      fundamental.type = "triangle";
+      fundamental.frequency.value = frequency;
+      const shimmer = context.createOscillator();
+      shimmer.type = "sine";
+      shimmer.frequency.value = frequency * 2.002;
+      const shimmerGain = context.createGain();
+      shimmerGain.gain.value = 0.25;
+      fundamental.connect(gain);
+      shimmer.connect(shimmerGain).connect(gain);
+      gain.connect(tone);
+      fundamental.start(at);
+      shimmer.start(at);
+      fundamental.stop(at + 2.8);
+      shimmer.stop(at + 2.8);
+      fundamental.onended = () => {
+        fundamental.disconnect();
+        shimmer.disconnect();
+        shimmerGain.disconnect();
+        gain.disconnect();
+      };
+      // Irregular gaps: the ear stops predicting, and stops counting.
+      const next = 1400 + Math.random() * 2200;
+      this.timers.push(setTimeout(note, next));
+    };
+
+    this.timers.push(setTimeout(note, 400));
+    this.cleanups.push(() => tone.disconnect());
+  }
+
+  /* --------------------------------------------------------------- lofi ---- */
+  private buildLofi(context: AudioContext, master: GainNode) {
+    const warm = context.createBiquadFilter();
+    warm.type = "lowpass";
+    warm.frequency.value = 1200;
+    warm.Q.value = 0.6;
+    warm.connect(master);
+
+    // Tape hiss, very low, so the silence between chords has a floor.
+    const hiss = context.createBufferSource();
+    hiss.buffer = noiseBuffer(context, 3, "white");
+    hiss.loop = true;
+    const hissFilter = context.createBiquadFilter();
+    hissFilter.type = "bandpass";
+    hissFilter.frequency.value = 3200;
+    hissFilter.Q.value = 0.7;
+    const hissGain = context.createGain();
+    hissGain.gain.value = 0.012;
+    hiss.connect(hissFilter).connect(hissGain).connect(master);
+    hiss.start();
+
+    // Four chords, a bar each, played soft and left to bleed into the next.
+    const chords = [
+      [220, 261.63, 329.63],
+      [196, 246.94, 293.66],
+      [174.61, 220, 261.63],
+      [196, 246.94, 329.63],
+    ];
+    let chordIndex = 0;
+
+    const chord = () => {
+      if (!this.context) return;
+      const notes = chords[chordIndex % chords.length];
+      chordIndex += 1;
+      const at = context.currentTime;
+      notes.forEach((frequency, index) => {
+        const osc = context.createOscillator();
+        osc.type = index === 0 ? "triangle" : "sine";
+        osc.frequency.value = frequency;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.07, at + 0.9);
+        gain.gain.linearRampToValueAtTime(0.0001, at + 7.4);
+        osc.connect(gain).connect(warm);
+        osc.start(at);
+        osc.stop(at + 7.6);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+      });
+      this.timers.push(setTimeout(chord, 7400));
+    };
+
+    this.timers.push(setTimeout(chord, 200));
+    this.cleanups.push(() => {
+      try {
+        hiss.stop();
+      } catch {
+        /* already stopped */
+      }
+      hiss.disconnect();
+      hissFilter.disconnect();
+      hissGain.disconnect();
+      warm.disconnect();
+    });
   }
 
   setVolume(volume: number) {
@@ -228,21 +290,21 @@ export class AmbientEngine {
     if (!this.context || !this.master) return;
     const now = this.context.currentTime;
     this.master.gain.cancelScheduledValues(now);
-    this.master.gain.setValueAtTime(this.master.gain.value, now);
-    this.master.gain.linearRampToValueAtTime(this.key === "silence" ? 0 : this.volume, now + 0.2);
+    this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
+    this.master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 0.25);
   }
 
-  private stopVoices() {
-    if (this.teardown) {
-      this.teardown();
-      this.teardown = null;
-    }
+  private teardown() {
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.timers = [];
+    this.cleanups.forEach((cleanup) => cleanup());
+    this.cleanups = [];
   }
 
   /** Fades out, then releases the audio graph. */
   stop() {
-    this.key = "silence";
-    this.stopVoices();
+    this.mood = "silence";
+    this.teardown();
     const context = this.context;
     const master = this.master;
     this.context = null;
@@ -250,11 +312,11 @@ export class AmbientEngine {
     if (!context || !master) return;
     const now = context.currentTime;
     master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(master.gain.value, now);
-    master.gain.linearRampToValueAtTime(0, now + 0.25);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(0.0001, now + 0.9);
     setTimeout(() => {
       master.disconnect();
       void context.close().catch(() => undefined);
-    }, 400);
+    }, 1100);
   }
 }

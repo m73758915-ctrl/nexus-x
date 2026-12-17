@@ -59,7 +59,8 @@ export function sessionPoints(correct: number): number {
 export const ROOM_KEY = "nexus-khulwa-room-v1";
 export const SESSION_KEY = "nexus-khulwa-session-v1";
 export const AWARD_KEY = "nexus-khulwa-award-v1";
-export const SOUND_KEY = "nexus-khulwa-sound-v1";
+export const MOOD_KEY = "nexus-khulwa-mood-v1";
+export const VOLUME_KEY = "nexus-khulwa-volume-v1";
 export const MATERIAL_KEY = "nexus-khulwa-material-v1";
 
 /* -------------------------------------------------------------------------- */
@@ -501,14 +502,11 @@ export const khulwaText = {
       reviewWrong: "خطأ",
     },
     sounds: {
-      heading: "صوت الخلفية",
-      sub: "يُولَّد داخل المتصفح، بلا ملفات تُنزّل.",
-      silence: "صمت",
-      rain: "مطر",
-      waves: "أمواج",
-      fire: "مدفأة",
+      heading: "صوت الخلوة",
+      sub: "موسيقى هادئة تُولَّد داخل المتصفح: بلا ملفات تُنزّل، بلا حقوق مشكوك فيها، وبلا إيقاع يشدّك عن القراءة. تبدأ مع الجلسة وتوقف معها.",
+      moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي" },
       volume: "الصوت",
-      blocked: "المتصفح منع تشغيل الصوت. اضغط على الصوت مرة ثانية.",
+      blocked: "المتصفح منع تشغيل الصوت. اضغط على النوع مرة ثانية.",
     },
     library: {
       heading: "ملفاتك",
@@ -611,14 +609,11 @@ export const khulwaText = {
       reviewWrong: "Wrong",
     },
     sounds: {
-      heading: "Background sound",
-      sub: "Generated inside the browser: nothing to download.",
-      silence: "Silence",
-      rain: "Rain",
-      waves: "Waves",
-      fire: "Fireplace",
+      heading: "Room sound",
+      sub: "Calm music generated inside the browser: nothing to download, no unclear rights, and no beat to pull you off the page. It starts with the session and stops with it.",
+      moods: { silence: "None", pad: "Pad", piano: "Piano", rain: "Rain", lofi: "Lo-fi" },
       volume: "Volume",
-      blocked: "The browser blocked audio. Press the sound again.",
+      blocked: "The browser blocked audio. Press the mood again.",
     },
     library: {
       heading: "Your files",

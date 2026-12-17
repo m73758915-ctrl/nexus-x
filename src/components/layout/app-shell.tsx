@@ -9,7 +9,6 @@ import { GlobalSearch } from "@/components/search/global-search";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
 import { ActionNote } from "@/components/ui/action-note";
-import { playClick } from "@/lib/audio/click";
 
 const COLLAPSE_KEY = "nexus-sidebar-collapsed";
 
@@ -37,18 +36,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
-  }, []);
-
-  // One delegated listener: a real interaction gets a tick, nothing else does.
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (!event.isTrusted) return;
-      const target = event.target as Element | null;
-      if (target?.closest("[data-nx-sound-toggle]")) return;
-      if (target?.closest("button, a, [role=tab], input[type=checkbox], summary")) playClick();
-    };
-    document.addEventListener("click", onClick, { passive: true });
-    return () => document.removeEventListener("click", onClick);
   }, []);
 
   useEffect(() => {

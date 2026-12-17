@@ -23,11 +23,16 @@ function ensureContext(): AudioContext | null {
   }
 }
 
+/**
+ * Sound is off until the person asks for it. The site used to tick on every
+ * tap; a site that makes noise before you asked it to is a site you close, so
+ * the stored preference has to say "on" explicitly before anything plays.
+ */
 export function soundEnabled(): boolean {
   try {
-    return window.localStorage.getItem("nexus-sound") !== "off";
+    return window.localStorage.getItem("nexus-sound") === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 

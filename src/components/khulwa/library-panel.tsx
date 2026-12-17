@@ -14,10 +14,6 @@ import {
   khulwaText,
   listMaterials,
   downloadMaterial,
-  fetchDevices,
-  revokeAllDevices,
-  revokeDevice,
-  type Device,
   materialBlobUrl,
   openMaterial,
   rotateRoom,
@@ -39,15 +35,6 @@ import { cn } from "@/lib/utils/cn";
  */
 
 const KINDS: MaterialKind[] = ["summary", "exam", "other"];
-
-function shortWhen(at: number, lang: "ar" | "en"): string {
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : "en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(at));
-}
 
 /** A private file drawn from a blob URL: the room code never reaches the <img>. */
 function PrivateThumb({ room, pathname }: { room: string; pathname: string }) {
@@ -87,7 +74,6 @@ export function LibraryPanel() {
   const [pending, setPending] = useState<{ id: number; name: string }[]>([]);
   const [dragging, setDragging] = useState(false);
   const [codeDraft, setCodeDraft] = useState("");
-  const [devices, setDevices] = useState<Device[]>([]);
   const input = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async (code: string) => {
@@ -107,41 +93,6 @@ export function LibraryPanel() {
     setRoom(code);
     void load(code);
   }, [load]);
-
-  const loadDevices = useCallback(async (code: string) => {
-    try {
-      setDevices(await fetchDevices(code));
-    } catch {
-      setDevices([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (room) void loadDevices(room);
-  }, [room, loadDevices, files.length]);
-
-  const kill = useCallback(
-    async (deviceId: string) => {
-      try {
-        await revokeDevice(room, deviceId);
-        notice(C.deviceRevoked);
-        await loadDevices(room);
-      } catch {
-        notice(C.devicesFailed, "error");
-      }
-    },
-    [room, C, loadDevices],
-  );
-
-  const killOthers = useCallback(async () => {
-    try {
-      await revokeAllDevices(room);
-      notice(C.devicesRevokedAll);
-      await loadDevices(room);
-    } catch {
-      notice(C.devicesFailed, "error");
-    }
-  }, [room, C, loadDevices]);
 
   const send = useCallback(
     async (list: FileList | File[]) => {
@@ -198,12 +149,11 @@ export function LibraryPanel() {
       writeRoom(next);
       setRoom(next);
       await load(next);
-      await loadDevices(next);
       notice(C.rotateDone);
     } catch {
       notice(C.rotateFailed, "error");
     }
-  }, [room, C, load, loadDevices]);
+  }, [room, C, load]);
 
   const openRoom = useCallback(async () => {
     if (!writeRoom(codeDraft)) {
@@ -448,45 +398,6 @@ export function LibraryPanel() {
             <RefreshCw className="size-3.5" />
             {C.rotate}
           </button>
-
-          <div className="mt-3 border-t border-line pt-2.5">
-            <p className="nx-label text-soft">{C.devicesTitle}</p>
-            {devices.length === 0 ? (
-              <p className="nx-xs mt-1 text-soft">{C.devicesEmpty}</p>
-            ) : (
-              <ul className="mt-1.5 flex flex-col gap-1.5">
-                {devices.map((device) => (
-                  <li key={device.id} className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] font-medium">
-                        {device.label}
-                        {device.current ? ` · ${C.deviceThis}` : ""}
-                      </p>
-                      <p className="nx-xs mt-0.5 text-soft">
-                        {C.deviceLast(shortWhen(device.lastSeenAt, lang))} · {C.deviceFirst(shortWhen(device.createdAt, lang))}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void kill(device.id)}
-                      className="nx-ghost shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-medium hover:!text-danger"
-                    >
-                      {C.deviceRevoke}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {devices.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => void killOthers()}
-                className="nx-ghost mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] font-medium"
-              >
-                {C.devicesRevokeAll}
-              </button>
-            ) : null}
-          </div>
         </section>
 
         <section className="nx-panel p-4" aria-labelledby="khulwa-switch">

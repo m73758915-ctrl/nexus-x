@@ -182,70 +182,15 @@ export function cleanFileName(name: string): string {
 const ROOM_HEADER = "x-khulwa-room";
 const PATH_HEADER = "x-khulwa-path";
 
-/** The store keeps files under the room; requests name only what follows it. */
-export function fileTail(room: string, pathname: string): string {
-  const prefix = `khulwa/${room}/`;
-  return pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
-}
-
-let pairing: Promise<boolean> | null = null;
-
-/**
- * The code is used once per device, here. Everything after this rides on the
- * session cookie the server sets, so the code stops travelling.
- */
-export function resetSession(): void {
-  pairing = null;
-}
-
-export function ensureSession(room: string): Promise<boolean> {
-  if (!pairing) {
-    pairing = fetch("/api/khulwa?action=pair", { method: "POST", headers: { [ROOM_HEADER]: room } })
-      .then((response) => response.ok)
-      .catch(() => false);
-  }
-  return pairing;
-}
-
-export interface Device {
-  id: string;
-  label: string;
-  createdAt: number;
-  lastSeenAt: number;
-  current: boolean;
-}
-
-export async function fetchDevices(room: string): Promise<Device[]> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=devices", { cache: "no-store" });
-  if (!response.ok) throw new Error(`devices failed: ${response.status}`);
-  const payload = (await response.json()) as { devices?: Device[] };
-  return Array.isArray(payload.devices) ? payload.devices : [];
-}
-
-export async function revokeDevice(room: string, deviceId: string): Promise<void> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ deviceId }),
-  });
-  if (!response.ok) throw new Error(`revoke failed: ${response.status}`);
-}
-
-export async function revokeAllDevices(room: string): Promise<void> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=revoke-all", { method: "POST" });
-  if (!response.ok) throw new Error(`revoke-all failed: ${response.status}`);
+function roomHeaders(room: string, pathname?: string): HeadersInit {
+  const headers: Record<string, string> = { [ROOM_HEADER]: room };
+  if (pathname) headers[PATH_HEADER] = pathname;
+  return headers;
 }
 
 /** One private file, fetched with the room in a header and handed back as a blob. */
 export async function materialBlobUrl(room: string, pathname: string): Promise<string> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=file", {
-    headers: { [PATH_HEADER]: fileTail(room, pathname) },
-    cache: "no-store",
-  });
+  const response = await fetch("/api/khulwa?action=file", { headers: roomHeaders(room, pathname), cache: "no-store" });
   if (!response.ok) throw new Error(`file failed: ${response.status}`);
   return URL.createObjectURL(await response.blob());
 }
@@ -267,23 +212,15 @@ export async function downloadMaterial(room: string, pathname: string, name: str
 
 /** Retires a code that has been pasted somewhere: everything moves, then the old one is emptied. */
 export async function rotateRoom(room: string): Promise<string> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=rotate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: room }),
-  });
+  const response = await fetch("/api/khulwa?action=rotate", { method: "POST", headers: roomHeaders(room) });
   if (!response.ok) throw new Error(`rotate failed: ${response.status}`);
   const payload = (await response.json()) as { room?: string };
   if (!payload.room || !ROOM_PATTERN.test(payload.room)) throw new Error("rotate failed");
-  // The old session died with the old code: the next call pairs with the new one.
-  resetSession();
   return payload.room;
 }
 
 export async function listMaterials(room: string): Promise<Material[]> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=list", { cache: "no-store" });
+  const response = await fetch("/api/khulwa?action=list", { headers: roomHeaders(room), cache: "no-store" });
   if (!response.ok) throw new Error(`list failed: ${response.status}`);
   const payload = (await response.json()) as { files?: Material[] };
   return Array.isArray(payload.files) ? payload.files : [];
@@ -295,18 +232,16 @@ export async function uploadMaterial(room: string, kind: MaterialKind, file: Fil
   form.set("kind", kind);
   form.set("name", cleanFileName(file.name));
   form.set("file", file);
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=put", { method: "POST", body: form });
+  const response = await fetch("/api/khulwa?action=put", { method: "POST", headers: roomHeaders(room), body: form });
   if (!response.ok) throw new Error(`upload failed: ${response.status}`);
   return (await response.json()) as Material;
 }
 
 export async function deleteMaterials(room: string, pathnames: string[]): Promise<void> {
-  await ensureSession(room);
   const response = await fetch("/api/khulwa?action=delete", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pathnames: pathnames.map((pathname) => fileTail(room, pathname)) }),
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
+    body: JSON.stringify({ pathnames }),
   });
   if (!response.ok) throw new Error(`delete failed: ${response.status}`);
 }
@@ -343,11 +278,10 @@ export async function fetchOutline(
   pathname: string,
   lang: "ar" | "en",
 ): Promise<OutlineChapter[]> {
-  await ensureSession(room);
   const response = await fetch("/api/khulwa?action=outline", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path: fileTail(room, pathname), lang }),
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
+    body: JSON.stringify({ path: pathname, lang }),
   });
   if (!response.ok) throw new Error(`outline failed: ${response.status}`);
   const payload = (await response.json()) as { chapters?: OutlineChapter[] };
@@ -360,12 +294,11 @@ export async function generateExam(
   chapter: OutlineChapter,
   lang: "ar" | "en",
 ): Promise<SessionExam> {
-  await ensureSession(room);
   const response = await fetch("/api/khulwa?action=exam", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
     body: JSON.stringify({
-      path: fileTail(room, pathname),
+      path: pathname,
       label: chapter.label,
       from: chapter.from,
       to: chapter.to,
@@ -394,18 +327,16 @@ export interface SessionRecord {
 }
 
 export async function fetchHistory(room: string): Promise<SessionRecord[]> {
-  await ensureSession(room);
-  const response = await fetch("/api/khulwa?action=log", { cache: "no-store" });
+  const response = await fetch("/api/khulwa?action=log", { headers: roomHeaders(room), cache: "no-store" });
   if (!response.ok) throw new Error(`log failed: ${response.status}`);
   const payload = (await response.json()) as { sessions?: SessionRecord[] };
   return Array.isArray(payload.sessions) ? payload.sessions : [];
 }
 
 export async function saveSessionRecord(room: string, record: SessionRecord): Promise<void> {
-  await ensureSession(room);
   const response = await fetch("/api/khulwa?action=log", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
     body: JSON.stringify({ ...record }),
   });
   if (!response.ok) throw new Error(`log write failed: ${response.status}`);
@@ -646,16 +577,6 @@ export const khulwaText = {
       roomSub: "نفس الرمز على جهاز ثاني يفتح نفس الملفات ونفس السجل.",
       copy: "انسخ الرمز",
       copied: "انتسخ",
-      devicesTitle: "الأجهزة المتصلة",
-      devicesEmpty: "ما في أجهزة متصلة بعد.",
-      deviceThis: "هذا الجهاز",
-      deviceRevoke: "أوقف",
-      devicesRevokeAll: "أوقف كل الأجهزة الثانية",
-      deviceFirst: (when: string) => `من ${when}`,
-      deviceLast: (when: string) => `آخر استخدام ${when}`,
-      deviceRevoked: "انقطع الجهاز.",
-      devicesRevokedAll: "انقطعوا كلهم. هذا الجهاز بقي شغال.",
-      devicesFailed: "تعذّر تحميل الأجهزة.",
       rotate: "بدّل رمز الغرفة",
       rotateAsk: "بينتقل كل شي بالغرفة لرمز جديد، والرمز القديم بيبطل يفتح أي شي. نكمّل؟",
       rotateDone: "صار في رمز جديد. القديم ما بيفتح شي.",
@@ -774,16 +695,6 @@ export const khulwaText = {
       roomSub: "The same code on another device opens the same files and the same history.",
       copy: "Copy the code",
       copied: "Copied",
-      devicesTitle: "Connected devices",
-      devicesEmpty: "No devices connected yet.",
-      deviceThis: "this device",
-      deviceRevoke: "Stop",
-      devicesRevokeAll: "Stop all the other devices",
-      deviceFirst: (when: string) => `since ${when}`,
-      deviceLast: (when: string) => `last used ${when}`,
-      deviceRevoked: "That device is cut off.",
-      devicesRevokedAll: "All the others are cut off. This device still works.",
-      devicesFailed: "Could not load the devices.",
       rotate: "Change the room code",
       rotateAsk: "Everything in the room moves to a new code, and the old one stops opening anything. Continue?",
       rotateDone: "There is a new code. The old one opens nothing.",

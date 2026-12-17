@@ -9,7 +9,7 @@ import { formatJson } from "@/lib/tools/json";
 
 const text = {
   ar: {
-    placeholder: '{ "name": "NEXUS X", "tools": 10 }',
+    placeholder: '{ "name": "OFOQ", "tools": 10 }',
     input: "الإدخال",
     result: "النتيجة",
     indent: "المسافة البادئة",
@@ -23,7 +23,7 @@ const text = {
     invalid: "JSON غير صالح",
   },
   en: {
-    placeholder: '{ "name": "NEXUS X", "tools": 10 }',
+    placeholder: '{ "name": "OFOQ", "tools": 10 }',
     input: "Input",
     result: "Result",
     indent: "Indent",

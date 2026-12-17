@@ -240,7 +240,7 @@ export async function GET(request: NextRequest) {
         cursor = result.cursor;
       }
       found.sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
-      return Response.json({ room, files: found });
+      return Response.json({ files: found }, { headers: PRIVATE });
     } catch (error) {
       console.error("[khulwa] list failed", String(error));
       return fail(502, "list_failed");

@@ -175,15 +175,52 @@ export function cleanFileName(name: string): string {
   return (cleaned.length > 90 ? cleaned.slice(cleaned.length - 90) : cleaned) || "file";
 }
 
-export function materialUrl(room: string, pathname: string, download = false): string {
-  const params = new URLSearchParams({ action: "file", room, path: pathname });
-  if (download) params.set("download", "1");
-  return `/api/khulwa?${params.toString()}`;
+/**
+ * The room code travels as a header, never in a URL: a link that carries it
+ * would be a key left in the address bar, the history and any screenshot.
+ */
+const ROOM_HEADER = "x-khulwa-room";
+const PATH_HEADER = "x-khulwa-path";
+
+function roomHeaders(room: string, pathname?: string): HeadersInit {
+  const headers: Record<string, string> = { [ROOM_HEADER]: room };
+  if (pathname) headers[PATH_HEADER] = pathname;
+  return headers;
+}
+
+/** One private file, fetched with the room in a header and handed back as a blob. */
+export async function materialBlobUrl(room: string, pathname: string): Promise<string> {
+  const response = await fetch("/api/khulwa?action=file", { headers: roomHeaders(room, pathname), cache: "no-store" });
+  if (!response.ok) throw new Error(`file failed: ${response.status}`);
+  return URL.createObjectURL(await response.blob());
+}
+
+export async function openMaterial(room: string, pathname: string): Promise<void> {
+  const url = await materialBlobUrl(room, pathname);
+  window.open(url, "_blank", "noopener,noreferrer");
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function downloadMaterial(room: string, pathname: string, name: string): Promise<void> {
+  const url = await materialBlobUrl(room, pathname);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Retires a code that has been pasted somewhere: everything moves, then the old one is emptied. */
+export async function rotateRoom(room: string): Promise<string> {
+  const response = await fetch("/api/khulwa?action=rotate", { method: "POST", headers: roomHeaders(room) });
+  if (!response.ok) throw new Error(`rotate failed: ${response.status}`);
+  const payload = (await response.json()) as { room?: string };
+  if (!payload.room || !ROOM_PATTERN.test(payload.room)) throw new Error("rotate failed");
+  return payload.room;
 }
 
 export async function listMaterials(room: string): Promise<Material[]> {
-  const params = new URLSearchParams({ action: "list", room });
-  const response = await fetch(`/api/khulwa?${params.toString()}`, { cache: "no-store" });
+  const response = await fetch("/api/khulwa?action=list", { headers: roomHeaders(room), cache: "no-store" });
   if (!response.ok) throw new Error(`list failed: ${response.status}`);
   const payload = (await response.json()) as { files?: Material[] };
   return Array.isArray(payload.files) ? payload.files : [];
@@ -192,11 +229,10 @@ export async function listMaterials(room: string): Promise<Material[]> {
 /** Sends one file through the section's own route and returns it as stored. */
 export async function uploadMaterial(room: string, kind: MaterialKind, file: File): Promise<Material> {
   const form = new FormData();
-  form.set("room", room);
   form.set("kind", kind);
   form.set("name", cleanFileName(file.name));
   form.set("file", file);
-  const response = await fetch("/api/khulwa?action=put", { method: "POST", body: form });
+  const response = await fetch("/api/khulwa?action=put", { method: "POST", headers: roomHeaders(room), body: form });
   if (!response.ok) throw new Error(`upload failed: ${response.status}`);
   return (await response.json()) as Material;
 }
@@ -204,8 +240,8 @@ export async function uploadMaterial(room: string, kind: MaterialKind, file: Fil
 export async function deleteMaterials(room: string, pathnames: string[]): Promise<void> {
   const response = await fetch("/api/khulwa?action=delete", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ room, pathnames }),
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
+    body: JSON.stringify({ pathnames }),
   });
   if (!response.ok) throw new Error(`delete failed: ${response.status}`);
 }
@@ -244,8 +280,8 @@ export async function fetchOutline(
 ): Promise<OutlineChapter[]> {
   const response = await fetch("/api/khulwa?action=outline", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ room, path: pathname, lang }),
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
+    body: JSON.stringify({ path: pathname, lang }),
   });
   if (!response.ok) throw new Error(`outline failed: ${response.status}`);
   const payload = (await response.json()) as { chapters?: OutlineChapter[] };
@@ -260,9 +296,8 @@ export async function generateExam(
 ): Promise<SessionExam> {
   const response = await fetch("/api/khulwa?action=exam", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
     body: JSON.stringify({
-      room,
       path: pathname,
       label: chapter.label,
       from: chapter.from,
@@ -292,8 +327,7 @@ export interface SessionRecord {
 }
 
 export async function fetchHistory(room: string): Promise<SessionRecord[]> {
-  const params = new URLSearchParams({ action: "log", room });
-  const response = await fetch(`/api/khulwa?${params.toString()}`, { cache: "no-store" });
+  const response = await fetch("/api/khulwa?action=log", { headers: roomHeaders(room), cache: "no-store" });
   if (!response.ok) throw new Error(`log failed: ${response.status}`);
   const payload = (await response.json()) as { sessions?: SessionRecord[] };
   return Array.isArray(payload.sessions) ? payload.sessions : [];
@@ -302,8 +336,8 @@ export async function fetchHistory(room: string): Promise<SessionRecord[]> {
 export async function saveSessionRecord(room: string, record: SessionRecord): Promise<void> {
   const response = await fetch("/api/khulwa?action=log", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ room, ...record }),
+    headers: { ...roomHeaders(room), "Content-Type": "application/json" },
+    body: JSON.stringify({ ...record }),
   });
   if (!response.ok) throw new Error(`log write failed: ${response.status}`);
 }
@@ -543,6 +577,10 @@ export const khulwaText = {
       roomSub: "نفس الرمز على جهاز ثاني يفتح نفس الملفات ونفس السجل.",
       copy: "انسخ الرمز",
       copied: "انتسخ",
+      rotate: "بدّل رمز الغرفة",
+      rotateAsk: "بينتقل كل شي بالغرفة لرمز جديد، والرمز القديم بيبطل يفتح أي شي. نكمّل؟",
+      rotateDone: "صار في رمز جديد. القديم ما بيفتح شي.",
+      rotateFailed: "تعذّر تبديل الرمز. جرّب مرة ثانية.",
       copyFailed: "تعذّر النسخ. حدّد الرمز وانسخه يدوياً.",
       switchTitle: "افتح غرفة برمز",
       switchPlaceholder: "الصق الرمز هنا",
@@ -657,6 +695,10 @@ export const khulwaText = {
       roomSub: "The same code on another device opens the same files and the same history.",
       copy: "Copy the code",
       copied: "Copied",
+      rotate: "Change the room code",
+      rotateAsk: "Everything in the room moves to a new code, and the old one stops opening anything. Continue?",
+      rotateDone: "There is a new code. The old one opens nothing.",
+      rotateFailed: "Could not change the code. Try again.",
       copyFailed: "The browser refused the copy. Select the code and copy it by hand.",
       switchTitle: "Open a room by code",
       switchPlaceholder: "Paste the code here",

@@ -66,6 +66,25 @@ function sameOrigin(request: NextRequest): boolean {
   }
 }
 
+/**
+ * The room code never rides in a URL. The page sends it as a header on every
+ * call, so a stored link, a history entry or a screenshot of the address bar
+ * carries nothing that opens the room.
+ */
+const ROOM_HEADER = "x-khulwa-room";
+const PATH_HEADER = "x-khulwa-path";
+
+/** A fresh code with the same shape the browser makes: 24 lower-case hex. */
+function freshRoom(): string {
+  const bytes = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function roomFrom(request: NextRequest): string | null {
+  return readRoom(request.headers.get(ROOM_HEADER));
+}
+
 function readRoom(value: string | null): string | null {
   if (!value) return null;
   const clean = value.trim().toLowerCase();
@@ -129,8 +148,9 @@ async function readBlobAsBase64(pathname: string): Promise<{ data: string; mimeT
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const action = params.get("action");
-  const room = readRoom(params.get("room"));
-  if (!room) return fail(400, "bad_room");
+  // A URL that still carries ?room= is an old link: it grants nothing now.
+  const room = roomFrom(request);
+  if (!room) return fail(401, "no_room");
 
   if (action === "list") {
     try {
@@ -181,7 +201,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (action === "file") {
-    const pathname = params.get("path") ?? "";
+    const pathname = request.headers.get(PATH_HEADER) ?? "";
     if (!pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_path");
     try {
       const blob = await get(pathname, { access: "private" });
@@ -209,6 +229,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail(403, "forbidden");
   const action = request.nextUrl.searchParams.get("action");
+  const headerRoom = roomFrom(request);
 
   if (action === "put") {
     let form: FormData;
@@ -217,7 +238,7 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
-    const room = readRoom(typeof form.get("room") === "string" ? (form.get("room") as string) : null);
+    const room = headerRoom;
     const kindRaw = typeof form.get("kind") === "string" ? (form.get("kind") as string) : "";
     const kind = KINDS.has(kindRaw) ? kindRaw : "";
     const file = form.get("file");
@@ -255,7 +276,7 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
-    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
+    const room = headerRoom;
     const pathname = typeof payload.path === "string" ? payload.path : "";
     if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
     const interfaceLanguage = payload.lang === "en" ? "en" : "ar";
@@ -310,7 +331,7 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
-    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
+    const room = headerRoom;
     const pathname = typeof payload.path === "string" ? payload.path : "";
     const label = typeof payload.label === "string" ? payload.label.slice(0, 120) : "";
     if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..") || !label) {
@@ -377,8 +398,8 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
-    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
-    if (!room) return fail(400, "bad_room");
+    const room = headerRoom;
+    if (!room) return fail(401, "no_room");
     const at = Date.now();
     const minutes = Math.min(600, Math.max(0, Math.round(Number(payload.minutes) || 0)));
     const record = {
@@ -412,8 +433,8 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
-    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
-    if (!room) return fail(400, "bad_room");
+    const room = headerRoom;
+    if (!room) return fail(401, "no_room");
     const pathnames = Array.isArray(payload.pathnames)
       ? payload.pathnames.filter((value): value is string => typeof value === "string")
       : [];
@@ -427,6 +448,41 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       console.error("[khulwa] delete failed", String(error));
       return fail(502, "delete_failed");
+    }
+  }
+
+
+  if (action === "rotate") {
+    // A code that has been pasted somewhere can be retired: everything the room
+    // owns is copied to a new code, then the old code is emptied, so the old
+    // string opens nothing at all.
+    const room = headerRoom;
+    if (!room) return fail(401, "no_room");
+    const next = freshRoom();
+    try {
+      const moved: string[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+        const result = await list({ prefix: `khulwa/${room}/`, cursor, limit: LIST_PAGE });
+        for (const blob of result.blobs) {
+          const stored = await get(blob.pathname, { access: "private" });
+          if (!stored || stored.statusCode !== 200) continue;
+          const tail = blob.pathname.slice(`khulwa/${room}/`.length);
+          await put(`khulwa/${next}/${tail}`, stored.stream, {
+            access: "private",
+            contentType: stored.blob.contentType || "application/octet-stream",
+            addRandomSuffix: false,
+          });
+          moved.push(blob.pathname);
+        }
+        if (!result.hasMore || !result.cursor) break;
+        cursor = result.cursor;
+      }
+      if (moved.length > 0) await del(moved);
+      return Response.json({ room: next, moved: moved.length });
+    } catch (error) {
+      console.error("[khulwa] rotate failed", String(error));
+      return fail(502, "rotate_failed");
     }
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, ExternalLink, FileText, Image as ImageIcon, Loader2, Search, Trash2, Upload } from "lucide-react";
+import { Copy, Download, ExternalLink, FileText, Image as ImageIcon, Loader2, RefreshCw, Search, Trash2, Upload } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { notice } from "@/lib/ui/notice";
 import {
@@ -13,7 +13,10 @@ import {
   isAccepted,
   khulwaText,
   listMaterials,
-  materialUrl,
+  downloadMaterial,
+  materialBlobUrl,
+  openMaterial,
+  rotateRoom,
   readRoom,
   uploadMaterial,
   writeRoom,
@@ -32,6 +35,29 @@ import { cn } from "@/lib/utils/cn";
  */
 
 const KINDS: MaterialKind[] = ["summary", "exam", "other"];
+
+/** A private file drawn from a blob URL: the room code never reaches the <img>. */
+function PrivateThumb({ room, pathname }: { room: string; pathname: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let url: string | null = null;
+    void materialBlobUrl(room, pathname)
+      .then((made) => {
+        url = made;
+        if (alive) setSrc(made);
+        else URL.revokeObjectURL(made);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [room, pathname]);
+  if (!src) return <ImageIcon className="size-4" strokeWidth={1.8} />;
+  // eslint-disable-next-line @next/next/no-img-element -- a private file held as a blob, sized by CSS
+  return <img src={src} alt="" className="size-full object-cover" />;
+}
 
 export function LibraryPanel() {
   const { lang, formatNumber } = useI18n();
@@ -115,6 +141,19 @@ export function LibraryPanel() {
       notice(C.copyFailed, "error");
     }
   }, [room, C]);
+
+  const rotate = useCallback(async () => {
+    if (!window.confirm(C.rotateAsk)) return;
+    try {
+      const next = await rotateRoom(room);
+      writeRoom(next);
+      setRoom(next);
+      await load(next);
+      notice(C.rotateDone);
+    } catch {
+      notice(C.rotateFailed, "error");
+    }
+  }, [room, C, load]);
 
   const openRoom = useCallback(async () => {
     if (!writeRoom(codeDraft)) {
@@ -279,8 +318,7 @@ export function LibraryPanel() {
                 <li key={file.pathname} className="flex items-center gap-3 py-2">
                   <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-main/[0.03] text-soft">
                     {isImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- a private file served by the section's own route, sized by CSS
-                      <img src={materialUrl(room, file.pathname)} alt="" loading="lazy" className="size-full object-cover" />
+                      <PrivateThumb room={room} pathname={file.pathname} />
                     ) : file.name.toLowerCase().endsWith(".pdf") ? (
                       <FileText className="size-4" strokeWidth={1.8} />
                     ) : (
@@ -299,23 +337,23 @@ export function LibraryPanel() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {canPreview(file) ? (
-                      <a
-                        href={materialUrl(room, file.pathname)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => void openMaterial(room, file.pathname)}
                         className="nx-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium"
                       >
                         <ExternalLink className="size-3.5" />
                         <span className="hidden sm:inline">{C.open}</span>
-                      </a>
+                      </button>
                     ) : null}
-                    <a
-                      href={materialUrl(room, file.pathname, true)}
+                    <button
+                      type="button"
+                      onClick={() => void downloadMaterial(room, file.pathname, file.name)}
                       className="nx-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium"
                     >
                       <Download className="size-3.5" />
                       <span className="hidden sm:inline">{C.download}</span>
-                    </a>
+                    </button>
                     <button
                       type="button"
                       onClick={() => void remove(file)}
@@ -351,6 +389,14 @@ export function LibraryPanel() {
           >
             <Copy className="size-3.5" />
             {C.copy}
+          </button>
+          <button
+            type="button"
+            onClick={() => void rotate()}
+            className="nx-ghost mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium"
+          >
+            <RefreshCw className="size-3.5" />
+            {C.rotate}
           </button>
         </section>
 

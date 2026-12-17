@@ -283,13 +283,13 @@ async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,
-  )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+  )}:streamGenerateContent?alt=sse`;
 
   let upstream: Response;
   try {
     upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents,
         systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },

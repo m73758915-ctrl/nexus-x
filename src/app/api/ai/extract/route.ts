@@ -129,13 +129,13 @@ async function handle(request: NextRequest, visitor: ReturnType<typeof aiVisitor
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  )}:generateContent`;
 
   let upstream: Response;
   try {
     upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ inlineData: { mimeType, data } }, { text: prompt }] }],
         generationConfig: { temperature: 0, maxOutputTokens: AI_EXTRACT_MAX_OUTPUT_TOKENS },

@@ -138,13 +138,13 @@ async function fromGemini(material: string, signal: AbortSignal, fastFail: boole
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  )}:generateContent`;
 
   let upstream: Response;
   try {
     upstream = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: `${PROMPT}\n\n---\n${material}` }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: AI_MAX_OUTPUT_TOKENS },

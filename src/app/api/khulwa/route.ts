@@ -119,24 +119,30 @@ async function overRate(room: string, action: string): Promise<boolean> {
   const cap = RATE_LIMITS[action];
   if (!cap) return false;
   const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
-  const path = `${LIMIT_PREFIX}/${room}/${action}-${bucket}.json`;
+  const prefix = `${LIMIT_PREFIX}/${room}/${action}-${bucket}-`;
   let count = 0;
   try {
-    const stored = await get(path, { access: "private" });
-    if (stored && stored.statusCode === 200) {
-      const parsed = (await new Response(stored.stream).json()) as { count?: number };
-      count = typeof parsed.count === "number" ? parsed.count : 0;
-    }
+    const result = await list({ prefix, limit: cap + 1 });
+    count = result.blobs.length;
   } catch {
     count = 0;
   }
+  if (count === 0) {
+    // First call in this hour: clear the markers of the hours before it.
+    try {
+      const older = await list({ prefix: `${LIMIT_PREFIX}/${room}/${action}-`, limit: 200 });
+      const stale = older.blobs.filter((blob) => !blob.pathname.startsWith(prefix)).map((blob) => blob.pathname);
+      if (stale.length > 0) await del(stale);
+    } catch {
+      /* housekeeping is best effort */
+    }
+  }
   if (count >= cap) return true;
   try {
-    await put(path, JSON.stringify({ count: count + 1 }), {
+    await put(`${prefix}${Math.random().toString(36).slice(2, 8)}.json`, "1", {
       access: "private",
       contentType: "application/json",
       addRandomSuffix: false,
-      allowOverwrite: true,
     });
   } catch {
     /* counting is best effort */

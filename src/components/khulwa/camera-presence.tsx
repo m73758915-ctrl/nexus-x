@@ -446,7 +446,11 @@ export function CameraPresence({
             {saving ? <p className="nx-xs mt-1 text-soft">{L.slow}</p> : null}
           </div>
 
-          {clip ? (
+
+          {failure ? <p className="nx-xs leading-relaxed text-danger">{failure}</p> : null}
+        </>
+      )}
+      {clip ? (
             <div className="flex flex-col gap-2 border-t border-line pt-2">
               <p className="nx-label text-soft">{L.preview}</p>
               <video src={clip.url} controls playsInline className="w-full rounded-lg border border-line" />
@@ -472,11 +476,7 @@ export function CameraPresence({
                 </span>
               </div>
             </div>
-          ) : null}
-
-          {failure ? <p className="nx-xs leading-relaxed text-danger">{failure}</p> : null}
-        </>
-      )}
+      ) : null}
     </section>
   );
 }

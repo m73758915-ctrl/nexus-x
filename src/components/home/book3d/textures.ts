@@ -306,22 +306,22 @@ export function studioTexture(size = 1024): THREE.Texture {
   ctx.fillRect(0, 0, size, size);
 
   const base = ctx.createRadialGradient(size * 0.42, size * 0.3, size * 0.05, size * 0.5, size * 0.5, size * 0.78);
-  base.addColorStop(0, "#121a26");
-  base.addColorStop(0.55, "#080b12");
+  base.addColorStop(0, "#101a14");
+  base.addColorStop(0.55, "#070b09");
   base.addColorStop(1, "#030407");
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, size, size);
 
   const blue = ctx.createRadialGradient(size * 0.18, size * 0.12, 0, size * 0.18, size * 0.12, size * 0.55);
-  blue.addColorStop(0, "rgba(40,90,220,0.34)");
-  blue.addColorStop(0.5, "rgba(24,52,140,0.12)");
+  blue.addColorStop(0, "rgba(214,150,54,0.30)");
+  blue.addColorStop(0.5, "rgba(120,80,26,0.12)");
   blue.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = blue;
   ctx.fillRect(0, 0, size, size);
 
   const violet = ctx.createRadialGradient(size * 0.86, size * 0.82, 0, size * 0.86, size * 0.82, size * 0.6);
-  violet.addColorStop(0, "rgba(104,60,220,0.26)");
-  violet.addColorStop(0.55, "rgba(60,30,130,0.09)");
+  violet.addColorStop(0, "rgba(32,168,104,0.26)");
+  violet.addColorStop(0.55, "rgba(18,86,54,0.10)");
   violet.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = violet;
   ctx.fillRect(0, 0, size, size);

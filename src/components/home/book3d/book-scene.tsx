@@ -6,6 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sections } from "@/lib/sections";
+import { paintCoverDesign } from "./cover";
 import {
   backdropTexture,
   clothNormalMap,
@@ -80,6 +81,7 @@ export function BookScene({
     // and violet rim, no page backdrop. The site keeps its own background.
     const studio = new URLSearchParams(window.location.search).has("studio");
     const portrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.95;
+    const uvprobe = new URLSearchParams(window.location.search).has("uvprobe");
     const small = window.matchMedia("(max-width: 640px)").matches;
 
     const renderer = new THREE.WebGLRenderer({ antialias: !small, alpha: true, powerPreference: "high-performance" });
@@ -106,14 +108,14 @@ export function BookScene({
     }
     const camera = new THREE.PerspectiveCamera(30, 1.62, 0.1, 40);
     camera.position.set(0, 1.32, 2.05);
-    const lookAt = new THREE.Vector3(0, studio ? (portrait ? 0.055 : 0.0) : 0.06, 0);
+    const lookAt = new THREE.Vector3(0, studio ? 0.42 : 0.06, 0);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
     scene.environmentIntensity = studio ? 0.22 : 0.8;
 
-    const key = new THREE.DirectionalLight(0xfff3dc, studio ? 3.4 : 1.45);
+    const key = new THREE.DirectionalLight(studio ? 0xffd79a : 0xfff3dc, studio ? 3.6 : 1.45);
     key.position.set(studio ? -2.3 : 2.1, 3.5, studio ? 1.9 : 2.3);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
@@ -129,17 +131,17 @@ export function BookScene({
     key.shadow.blurSamples = 12;
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(studio ? 0x3f7bff : 0x9fc9bd, studio ? 0.55 : 0.35);
+    const fill = new THREE.DirectionalLight(studio ? 0x3ad98a : 0x9fc9bd, studio ? 0.7 : 0.35);
     fill.position.set(studio ? 2.6 : -2.4, 1.4, studio ? -1.4 : 1.2);
     scene.add(fill);
     scene.add(new THREE.AmbientLight(studio ? 0x0a0f18 : 0x2a3a33, studio ? 0.35 : 0.28));
     if (studio) {
       // a cool rim that draws the far edge of the book, and a violet wash that
       // only ever touches the surface under it
-      const rim = new THREE.DirectionalLight(0x8fb4ff, 3.4);
+      const rim = new THREE.DirectionalLight(0x39e08c, 3.6);
       rim.position.set(1.4, 1.7, -2.6);
       scene.add(rim);
-      const violet = new THREE.PointLight(0x7b5cff, portrait ? 0.75 : 1.9, 5.5, 2);
+      const violet = new THREE.PointLight(0x2fd27e, portrait ? 0.9 : 2.2, 5.5, 2);
       violet.position.set(-1.5, 1.1, -1.3);
       scene.add(violet);
     }
@@ -159,6 +161,26 @@ export function BookScene({
     ground.position.y = -0.0016;
     if (studio) {
       (ground.material as THREE.MeshBasicMaterial).color.setScalar(0.16);
+      const platform = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7, 0.78, 0.05, 72),
+        new THREE.MeshStandardMaterial({ color: 0x23261f, metalness: 0.95, roughness: 0.32 }),
+      );
+      platform.position.y = -0.03;
+      platform.receiveShadow = true;
+      scene.add(platform);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0x0d1a12,
+        emissive: 0x2fe08a,
+        emissiveIntensity: 2.6,
+        metalness: 0.4,
+        roughness: 0.3,
+      });
+      for (const [radius, tube, yy] of [[0.46, 0.006, 0.005], [0.58, 0.005, 0.005], [0.72, 0.008, 0.005]]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 10, 128), ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = yy;
+        scene.add(ring);
+      }
       const pool = new THREE.Mesh(
         new THREE.PlaneGeometry(2.4, 2.4),
         new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, depthWrite: false, opacity: 0.85 }),
@@ -301,44 +323,40 @@ export function BookScene({
                 for (const material of materials) {
                   if (!studio || dressed.has(material)) continue;
                   dressed.add(material);
+                  if (uvprobe) {
+                    const c = document.createElement("canvas");
+                    c.width = 1024;
+                    c.height = 1024;
+                    const g = c.getContext("2d")!;
+                    for (let x = 0; x < 1024; x += 1) {
+                      for (let y = 0; y < 1024; y += 1) {
+                        g.fillStyle = `rgb(${Math.round((x / 1024) * 255)},${Math.round((y / 1024) * 255)},64)`;
+                        g.fillRect(x, y, 1, 1);
+                      }
+                    }
+                    g.strokeStyle = "rgba(0,0,0,0.85)";
+                    g.lineWidth = 2;
+                    for (let i = 0; i <= 1024; i += 128) {
+                      g.beginPath();
+                      g.moveTo(i, 0);
+                      g.lineTo(i, 1024);
+                      g.moveTo(0, i);
+                      g.lineTo(1024, i);
+                      g.stroke();
+                    }
+                    const probe = new THREE.CanvasTexture(c);
+                    probe.colorSpace = THREE.SRGBColorSpace;
+                    probe.flipY = (material as THREE.MeshStandardMaterial).map?.flipY ?? false;
+                    // unlit, so a pixel's colour is exactly its UV and the atlas
+                    // rectangle behind a face can be read off the render
+                    mesh.material = new THREE.MeshBasicMaterial({ map: probe });
+                    continue;
+                  }
                   dressForStudio(material as THREE.MeshStandardMaterial);
                 }
               }
             });
             book.add(root);
-            if (studio) {
-              // the cover of the closed binder gets the mark: an X extruded in
-              // brushed metal, standing a hair proud of the leather. Built in
-              // the model's own space so the book's mirror cannot flip it.
-              const csize = closedBox.getSize(new THREE.Vector3());
-              const arm = Math.min(csize.x, csize.z) * 0.62;
-              const metal = new THREE.MeshStandardMaterial({
-                color: 0xd6dde6,
-                metalness: 1,
-                roughness: 0.28,
-                envMapIntensity: 2.1,
-              });
-              const shape = new THREE.Shape();
-              const pts: [number, number][] = [
-                [-0.5, -0.3], [-0.3, -0.5], [0, -0.16], [0.3, -0.5], [0.5, -0.3], [0.16, 0],
-                [0.5, 0.3], [0.3, 0.5], [0, 0.16], [-0.3, 0.5], [-0.5, 0.3], [-0.16, 0],
-              ];
-              pts.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
-              shape.closePath();
-              const emblem = new THREE.Mesh(
-                new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }),
-                metal,
-              );
-              emblem.rotation.x = -Math.PI / 2;
-              emblem.castShadow = true;
-              emblem.receiveShadow = true;
-              const holder = new THREE.Group();
-              holder.add(emblem);
-              holder.rotation.y = -0.5;
-              holder.scale.setScalar(arm / scale);
-              holder.position.set(closedCentre.x, closedBox.max.y + 0.002, closedCentre.z);
-              root.add(holder);
-            }
             modelRoot = root;
             modelOpen = openMesh;
             modelClosed = closedMesh;
@@ -385,8 +403,8 @@ export function BookScene({
       };
       fit = studio && modelUrl
         ? camera.aspect < 0.95
-          ? { closed: fitFor(0.7, 0.54), open: fitFor(0.82, 0.62) }
-          : { closed: fitFor(1.06, 0.72), open: fitFor(1.2, 0.84) }
+          ? { closed: fitFor(0.62, 0.72), open: fitFor(0.66, 0.76) }
+          : { closed: fitFor(0.58, 0.78), open: fitFor(0.64, 0.84) }
         : modelUrl
         ? { closed: fitFor(1.5, 1.15), open: fitFor(1.62, 1.28) }
         : { closed: fitFor(1.16 * Math.cos(az) + 0.2, 0.92), open: fitFor(projected, 1.16) };
@@ -407,6 +425,14 @@ export function BookScene({
       if (modelUrl) {
         book.position.x = 0;
         book.rotation.y = live ? Math.sin(elapsed * 0.25) * 0.08 : 0;
+        if (studio) {
+          // upright on its platform, front cover to the camera, leaning a
+          // little toward the viewer. Turned rather than mirrored, so the type
+          // on the cover reads the right way round.
+          book.rotation.x = Math.PI / 2 - 0.16;
+          book.rotation.y = 0.12;
+          book.position.y = 0.44;
+        }
         const showClosed = state.open < 0.35;
         if (modelOpen) modelOpen.visible = !showClosed;
         if (modelClosed) modelClosed.visible = showClosed;
@@ -431,7 +457,7 @@ export function BookScene({
       // being looked down on
       camera.position.set(
         dist * Math.sin(az) + Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
-        dist * (studio ? 0.33 : 0.42) + 0.05,
+        dist * (studio ? 0.45 : 0.42) + 0.05,
         dist * Math.cos(az) * 0.98,
       );
       camera.lookAt(lookAt);
@@ -913,12 +939,14 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
   const source = material.map;
   const image = source?.image as (HTMLImageElement & { width: number; height: number }) | undefined;
   if (!source || !image || !image.width) return;
+  // painted at twice the atlas so the cover type is crisp on the object
+  const S = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
+  canvas.width = image.width * S;
+  canvas.height = image.height * S;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.drawImage(image, 0, 0);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   let data: ImageData;
   try {
     data = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -926,73 +954,62 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     return;
   }
   const pixels = data.data;
-  let lr = 0;
-  let lg = 0;
-  let lb = 0;
-  let ln = 0;
+  const at = (x: number, y: number) => (y * canvas.width + x) * 4;
+
+  // the whole atlas goes near black and neutral, so gold and green are the only
+  // colours the object carries
   for (let i = 0; i < pixels.length; i += 4) {
     const r = pixels[i];
     const g = pixels[i + 1];
     const b = pixels[i + 2];
-    if (r - b > 24 && r > 50) {
-      // leather: near black and neutral, so the violet and blue only show where
-      // a light actually catches it
-      pixels[i] = r * 0.15;
-      pixels[i + 1] = g * 0.16;
-      pixels[i + 2] = b * 0.185;
-      lr += pixels[i];
-      lg += pixels[i + 1];
-      lb += pixels[i + 2];
-      ln += 1;
-    } else if (r > 140 && Math.abs(r - b) < 46) {
-      // paper and page edges: a cool silver cast
-      pixels[i] = Math.min(255, r * 1.0);
-      pixels[i + 1] = Math.min(255, g * 1.03);
-      pixels[i + 2] = Math.min(255, b * 1.12);
+    if (r > 140 && Math.abs(r - b) < 46) {
+      pixels[i] = Math.min(255, r * 0.98);
+      pixels[i + 1] = Math.min(255, g * 1.02);
+      pixels[i + 2] = Math.min(255, b * 1.0);
+    } else {
+      // everything that is not paper is leather, and all of it goes black:
+      // the spine wrap, the boards and the strap alike
+      pixels[i] = r * 0.11;
+      pixels[i + 1] = g * 0.12;
+      pixels[i + 2] = b * 0.12;
     }
   }
-  // the atlas carries the original maker's mark in teal, on the cover and in
-  // one other spot. Nothing of another maker's identity survives on this cover:
-  // every teal pixel and the whole stamped disc are repainted in leather.
-  const leather = ln
-    ? { r: Math.round(lr / ln), g: Math.round(lg / ln), b: Math.round(lb / ln) }
-    : { r: 24, g: 20, b: 18 };
+
+  // the original maker's mark is a teal disc stamped into the leather: every
+  // teal pixel goes, and the disc is filled from the leather just above it
   const disc = { x: canvas.width * 0.215, y: canvas.height * 0.308, r: canvas.width * 0.052 };
   for (let y = 0; y < canvas.height; y += 1) {
     for (let x = 0; x < canvas.width; x += 1) {
-      const i = (y * canvas.width + x) * 4;
+      const i = at(x, y);
       const r = pixels[i];
       const g = pixels[i + 1];
       const b = pixels[i + 2];
-      const teal = b - r > 10 && g - r > 4 && b > 55;
+      const teal = b - r > 8 && g - r > 3 && b > 45;
       const dx = x - disc.x;
       const dy = y - disc.y;
       const inDisc = dx * dx + dy * dy < disc.r * disc.r;
       if (!teal && !inDisc) continue;
-      if (inDisc) {
-        // take the leather from just above the stamped disc, so the patch keeps
-        // the cover's own grain and tone instead of reading as a flat stain
-        const sy = Math.max(0, Math.round(y - disc.r * 2.3));
-        const si = (sy * canvas.width + x) * 4;
-        pixels[i] = pixels[si];
-        pixels[i + 1] = pixels[si + 1];
-        pixels[i + 2] = pixels[si + 2];
-        continue;
-      }
-      const grain = (((x * 7 + y * 13) % 11) - 5) * 0.9 + (((x * 31 + y * 17) % 5) - 2);
-      pixels[i] = Math.max(0, leather.r + grain);
-      pixels[i + 1] = Math.max(0, leather.g + grain);
-      pixels[i + 2] = Math.max(0, leather.b + grain);
+      const sy = Math.max(0, Math.round(y - disc.r * 2.3));
+      const si = at(x, sy);
+      pixels[i] = pixels[si];
+      pixels[i + 1] = pixels[si + 1];
+      pixels[i + 2] = pixels[si + 2];
     }
   }
   ctx.putImageData(data, 0, 0);
+
+  // the front cover panel in the atlas, and the NEXUS X design painted into it
+  paintCoverDesign(ctx, 26 * S, 8 * S, 286 * S, 376 * S, 88 * S, 8 * S, 212 * S, 376 * S);
+
   const dressed = new THREE.CanvasTexture(canvas);
   dressed.colorSpace = THREE.SRGBColorSpace;
   dressed.flipY = source.flipY;
   dressed.wrapS = source.wrapS;
   dressed.wrapT = source.wrapT;
+  dressed.anisotropy = 8;
   dressed.needsUpdate = true;
   material.map = dressed;
-  material.roughness = Math.min(1, material.roughness * 1.05);
+  material.roughness = 0.62;
+  material.metalness = 0.1;
   material.needsUpdate = true;
 }

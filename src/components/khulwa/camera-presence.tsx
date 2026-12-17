@@ -29,27 +29,59 @@ const FRAME_H = 360;
 const PLAYBACK_FPS = 10;
 const MAX_FRAMES = 900;
 const JPEG_QUALITY = 0.6;
+/** every frame owns this much of the finished soundtrack */
+const SLOT_SEC = 1 / PLAYBACK_FPS;
+/** the overlap that keeps one grain from clicking into the next */
+const FADE_SEC = 0.02;
+/** the soundtrack is kept at this rate: room sound, not a concert */
+const AUDIO_RATE = 16000;
+/** how much live sound is kept around to take a grain from */
+const RING_SEC = 0.5;
+
+/**
+ * The sound, honestly.
+ *
+ * The picture is 21x faster than the session, so the sound cannot simply come
+ * along: the same samples played 21x faster is a chipmunk tape, and the same
+ * samples played at the right speed are a track far longer than the video.
+ *
+ * What is built instead: every frame carries the real room sound from the
+ * moment that frame was taken, at its own pitch, for a tenth of a second. One
+ * hundred milliseconds of room every couple of seconds, crossfaded into the
+ * next, so the result is the room fast-forwarded, not the room sped up.
+ */
+type Mic = {
+  ctx: AudioContext;
+  proc: ScriptProcessorNode;
+  src: MediaStreamAudioSourceNode;
+  sink: GainNode;
+  ring: Float32Array;
+  at: number;
+};
 
 const copy = {
   ar: {
     title: "الحضور بالكاميرا",
     off: "الكاميرا مسكّرة",
     on: "الكاميرا شغالة",
-    enable: "شغّل الكاميرا",
+    enable: "شغّل الكاميرا والميكروفون",
     stop: "أوقفها",
-    consentTitle: "شو بصير بالضبط قبل ما توافق",
+    consentTitle: "قبل ما يفتح المتصفح نافذة الإذن، اقرأ هاد",
     consent: [
-      "الكاميرا بتفتح بس لما تضغط «شغّل الكاميرا»، والمتصفح بيسألك أول مرة.",
-      "بتشتغل طول الجلسة بس، وبتنطفي لحالها لما الجلسة تخلص أو توقفها.",
-      "الصورة بتنعرض على شاشتك أنت بس: ما في رفع للسيرفر ولا لأي مكان تاني، وما في تعرّف على الوجه ولا تحليل.",
-      "الصوت ما بينسجّل أبداً، الكاميرا بس.",
+      "المتصفح رح يسألك إذنين: الكاميرا، والميكروفون.",
+      "إذا سمحت للاثنين: الجلسة بتتصوّر، وبيطلع فيديو مسرّع بصوت الغرفة معه.",
+      "إذا رفضت الميكروفون بس: الفيديو بيطلع بدون صوت، وكل شي تاني بيمشي زي ما هو.",
+      "إذا رفضت الكاميرا: ما في فيديو، بس الجلسة والمؤقت والنقاط بيكملوا عادي.",
+      "الصورة والصوت بيضلوا على جهازك أنت: ما في رفع للسيرفر ولا لأي مكان تاني، وما في تعرّف على الوجه ولا تحليل للصوت.",
       "بتوقفها بضغطة وحدة في أي وقت، والجلسة بتكمل عادي بدونها.",
     ],
     studyTitle: "ادرس معي",
-    studySub: "بيسجّل جلستك ويطلعلك فيديو مسرّع تشوف فيه نفسك بتشتغل. بينزل على جهازك، وما بينرفع على السيرفر.",
+    studySub: "بيسجّل جلستك ويطلعلك فيديو مسرّع بصوت الغرفة، بتشوف فيه نفسك بتشتغل. بينزل على جهازك، وما بينرفع على السيرفر.",
     start: "سجّل الجلسة",
     stopRec: "وقّف وسرّع",
     recording: "عم بسجّل",
+    soundOn: "مع الصوت",
+    soundOff: "بدون صوت",
     frames: (n: number) => `${n} صورة`,
     estimate: (seconds: number) => `الناتج حوالي ${seconds} ثانية`,
     saving: "عم بجهّز الفيديو…",
@@ -78,21 +110,24 @@ const copy = {
     title: "Camera presence",
     off: "Camera off",
     on: "Camera on",
-    enable: "Turn the camera on",
+    enable: "Turn on the camera and microphone",
     stop: "Turn it off",
-    consentTitle: "Exactly what happens, before you agree",
+    consentTitle: "Before the browser asks, this is what it asks",
     consent: [
-      "The camera opens only when you press “Turn the camera on”, and the browser asks once.",
-      "It runs only during the session, and stops by itself when the session ends or you stop it.",
-      "The picture is shown on your screen only: nothing is uploaded anywhere, and there is no face recognition or analysis.",
-      "Sound is never recorded. Video only.",
+      "The browser asks for two things: the camera, and the microphone.",
+      "Allow both: the session is recorded, and you get a sped-up video with the sound of the room.",
+      "Refuse the microphone only: the video comes out silent and everything else works the same.",
+      "Refuse the camera: there is no video, and the session, the timer and the points carry on.",
+      "The picture and the sound stay on your device: nothing is uploaded anywhere, and there is no face recognition or audio analysis.",
       "One tap stops it at any time, and the session carries on without it.",
     ],
     studyTitle: "Study with me",
-    studySub: "Records your session and gives you a sped-up video of yourself working. It saves to your device, never to the server.",
+    studySub: "Records your session and gives you a sped-up video with the sound of the room. It saves to your device, never to the server.",
     start: "Record the session",
     stopRec: "Stop and speed up",
     recording: "Recording",
+    soundOn: "with sound",
+    soundOff: "silent",
     frames: (n: number) => `${n} frames`,
     estimate: (seconds: number) => `About ${seconds}s of video`,
     saving: "Building the video…",
@@ -119,9 +154,11 @@ const copy = {
   },
 } as const;
 
-function pickMimeType(): string | null {
+function pickMimeType(withSound: boolean): string | null {
   if (typeof MediaRecorder === "undefined") return null;
-  const candidates = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  const candidates = withSound
+    ? ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+    : ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
   for (const type of candidates) {
     try {
       if (MediaRecorder.isTypeSupported(type)) return type;
@@ -130,6 +167,49 @@ function pickMimeType(): string | null {
     }
   }
   return null;
+}
+
+/** Downsample one grain of live sound to the rate the soundtrack is kept at. */
+function grainFrom(ring: Float32Array, at: number, rate: number): Float32Array {
+  const want = Math.round((SLOT_SEC + FADE_SEC) * AUDIO_RATE);
+  const out = new Float32Array(want);
+  const span = Math.round((SLOT_SEC + FADE_SEC) * rate);
+  const step = rate / AUDIO_RATE;
+  const start = ((at - span) % ring.length + ring.length) % ring.length;
+  for (let i = 0; i < want; i += 1) {
+    const pos = start + i * step;
+    const base = Math.floor(pos) % ring.length;
+    const next = (base + 1) % ring.length;
+    const frac = pos - Math.floor(pos);
+    out[i] = ring[base] * (1 - frac) + ring[next] * frac;
+  }
+  return out;
+}
+
+/** Glue the grains back together: one slot per frame, crossfaded, at real pitch. */
+function buildSoundtrack(grains: Float32Array[]): Float32Array | null {
+  if (grains.length === 0) return null;
+  const slot = Math.round(SLOT_SEC * AUDIO_RATE);
+  const fade = Math.round(FADE_SEC * AUDIO_RATE);
+  const total = slot * grains.length;
+  const out = new Float32Array(total);
+  grains.forEach((grain, index) => {
+    const at = index * slot - fade;
+    for (let i = 0; i < grain.length; i += 1) {
+      const target = at + i;
+      if (target < 0 || target >= total) continue;
+      const head = i < fade ? i / fade : 1;
+      const tail = i > grain.length - fade ? (grain.length - i) / fade : 1;
+      out[target] += grain[i] * Math.min(head, tail);
+    }
+  });
+  // Room sound is quiet; lift it to something audible without turning hiss into a roar.
+  let peak = 0;
+  for (let i = 0; i < total; i += 1) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak < 0.004) return null;
+  const gain = Math.min(8, 0.7 / peak);
+  for (let i = 0; i < total; i += 1) out[i] *= gain;
+  return out;
 }
 
 export function CameraPresence({
@@ -150,16 +230,33 @@ export function CameraPresence({
   const [saving, setSaving] = useState(false);
   const [frames, setFrames] = useState(0);
   const [clip, setClip] = useState<{ url: string; type: string; bytes: number } | null>(null);
-  const [showConsent, setShowConsent] = useState(false);
+  const [hasSound, setHasSound] = useState(false);
   /** how long the finished video will be, decided when recording starts */
   const [plannedSec, setPlannedSec] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const shots = useRef<string[]>([]);
+  const grains = useRef<Float32Array[]>([]);
+  const mic = useRef<Mic | null>(null);
   const grabber = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAt = useRef<number>(0);
-  const gapRef = useRef<number>(2000);
+
+  const stopMic = useCallback(() => {
+    const current = mic.current;
+    mic.current = null;
+    if (!current) return;
+    current.proc.onaudioprocess = null;
+    try {
+      current.src.disconnect();
+      current.proc.disconnect();
+      current.sink.disconnect();
+    } catch {
+      /* already gone */
+    }
+    void current.ctx.close().catch(() => undefined);
+    setHasSound(false);
+  }, [setHasSound]);
 
   const stopCamera = useCallback(() => {
     if (grabber.current) {
@@ -167,14 +264,21 @@ export function CameraPresence({
       grabber.current = null;
     }
     setRecording(false);
+    stopMic();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setStream(null);
-  }, []);
+  }, [stopMic]);
 
   useEffect(() => {
     return () => {
       if (grabber.current) clearInterval(grabber.current);
+      if (mic.current) {
+        const dead = mic.current;
+        mic.current = null;
+        dead.proc.onaudioprocess = null;
+        void dead.ctx.close().catch(() => undefined);
+      }
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     };
@@ -197,18 +301,62 @@ export function CameraPresence({
       setFailure(L.errNoApi);
       return;
     }
+    // One ask for both, from his tap: the browser shows its own prompt for the
+    // camera and the microphone right after this explanation. If the microphone
+    // is what he refuses, the camera still comes up and the video is silent.
+    let media: MediaStream | null = null;
+    let refused: unknown = null;
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
-      streamRef.current = media;
-      setStream(media);
+      media = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480 },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
     } catch (error) {
-      const name = error instanceof Error ? error.name : "UnknownError";
+      refused = error;
+      try {
+        media = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      } catch (second) {
+        refused = second;
+      }
+    }
+    if (!media) {
+      const name = refused instanceof Error ? refused.name : "UnknownError";
       console.warn("[khulwa] camera refused:", name);
       if (name === "NotAllowedError" || name === "PermissionDeniedError") setFailure(L.errNotAllowed);
       else if (name === "NotFoundError" || name === "DevicesNotFoundError") setFailure(L.errNotFound);
       else if (name === "NotReadableError" || name === "TrackStartError") setFailure(L.errNotReadable);
       else if (name === "SecurityError") setFailure(L.errSecurity);
       else setFailure(L.errUnknown(name));
+      return;
+    }
+    streamRef.current = media;
+    setStream(media);
+    const audio = media.getAudioTracks()[0];
+    if (!audio) return;
+    try {
+      const ctx = new AudioContext();
+      await ctx.resume().catch(() => undefined);
+      const src = ctx.createMediaStreamSource(new MediaStream([audio]));
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const ring = new Float32Array(Math.ceil(ctx.sampleRate * RING_SEC));
+      const sink = ctx.createGain();
+      sink.gain.value = 0;
+      const state: Mic = { ctx, proc, src, sink, ring, at: 0 };
+      proc.onaudioprocess = (event) => {
+        const input = event.inputBuffer.getChannelData(0);
+        for (let i = 0; i < input.length; i += 1) {
+          state.ring[state.at] = input[i];
+          state.at = (state.at + 1) % state.ring.length;
+        }
+      };
+      src.connect(proc);
+      proc.connect(sink);
+      sink.connect(ctx.destination);
+      mic.current = state;
+      setHasSound(true);
+    } catch {
+      // No sound is a smaller loss than no video: keep the camera, keep going.
+      stopMic();
     }
   };
 
@@ -223,6 +371,9 @@ export function CameraPresence({
     if (!context) return;
     context.drawImage(video, 0, 0, FRAME_W, FRAME_H);
     shots.current.push(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
+    // The same moment of room sound, kept at its own pitch for this frame.
+    const live = mic.current;
+    if (live) grains.current.push(grainFrom(live.ring, live.at, live.ctx.sampleRate));
     setFrames(shots.current.length);
   }, []);
 
@@ -235,7 +386,7 @@ export function CameraPresence({
       setFailure(L.needSession);
       return;
     }
-    if (!pickMimeType()) {
+    if (!pickMimeType(mic.current !== null)) {
       setFailure(L.unsupported);
       return;
     }
@@ -245,6 +396,7 @@ export function CameraPresence({
       setClip(null);
     }
     shots.current = [];
+    grains.current = [];
     setFrames(0);
     startedAt.current = Date.now();
     setRecording(true);
@@ -252,7 +404,6 @@ export function CameraPresence({
     // The gap follows the session length: a 25-minute sitting becomes about a
     // minute and a half, and a 90-minute one does not become a huge file.
     const gap = Math.max(2000, Math.round(sessionMs / 700));
-    gapRef.current = gap;
     setPlannedSec(Math.round(Math.min(MAX_FRAMES, Math.ceil(sessionMs / gap)) / PLAYBACK_FPS));
     grabber.current = setInterval(grabFrame, gap);
   };
@@ -264,7 +415,8 @@ export function CameraPresence({
     }
     setRecording(false);
     const captured: string[] = shots.current.slice();
-    const mimeType = pickMimeType();
+    const sound = buildSoundtrack(grains.current.slice());
+    const mimeType = pickMimeType(sound !== null);
     if (captured.length === 0 || !mimeType) {
       setFailure(L.unsupported);
       return;
@@ -277,8 +429,26 @@ export function CameraPresence({
       const context = canvas.getContext("2d");
       if (!context) throw new Error("no-context");
       const out = canvas.captureStream(PLAYBACK_FPS);
+      // The soundtrack plays out at the same speed the frames are drawn, so the
+      // sound and the picture line up without either of them being re-pitched.
+      let audioSource: AudioBufferSourceNode | null = null;
+      const audioCtx = sound ? mic.current?.ctx ?? new AudioContext() : null;
+      if (sound && audioCtx) {
+        await audioCtx.resume().catch(() => undefined);
+        const buffer = audioCtx.createBuffer(1, sound.length, AUDIO_RATE);
+        buffer.copyToChannel(new Float32Array(sound), 0);
+        const destination = audioCtx.createMediaStreamDestination();
+        audioSource = audioCtx.createBufferSource();
+        audioSource.buffer = buffer;
+        audioSource.connect(destination);
+        destination.stream.getAudioTracks().forEach((track) => out.addTrack(track));
+      }
       const chunks: Blob[] = [];
-      const recorder = new MediaRecorder(out, { mimeType, videoBitsPerSecond: 1_600_000 });
+      const recorder = new MediaRecorder(out, {
+        mimeType,
+        videoBitsPerSecond: 1_600_000,
+        ...(sound ? { audioBitsPerSecond: 64_000 } : {}),
+      });
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data);
       };
@@ -286,6 +456,7 @@ export function CameraPresence({
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
       });
       recorder.start();
+      audioSource?.start();
       const images = await Promise.all(
         captured.map(
           (source) =>
@@ -302,12 +473,16 @@ export function CameraPresence({
         context.drawImage(image, 0, 0, FRAME_W, FRAME_H);
         await new Promise((resolve) => setTimeout(resolve, 1000 / PLAYBACK_FPS));
       }
+      // Let the last grain finish so the sound is not cut off at the end.
+      if (audioSource) await new Promise((resolve) => setTimeout(resolve, Math.round(FADE_SEC * 1000) + 120));
+      audioSource?.stop();
       recorder.stop();
       const blob = await finished;
       out.getTracks().forEach((track) => track.stop());
       const url = URL.createObjectURL(blob);
       setClip({ url, type: blob.type || mimeType, bytes: blob.size });
       shots.current = [];
+      grains.current = [];
       setFrames(0);
       notice(L.saved);
     } catch {
@@ -332,6 +507,7 @@ export function CameraPresence({
     if (clip) URL.revokeObjectURL(clip.url);
     setClip(null);
     shots.current = [];
+    grains.current = [];
     setFrames(0);
     notice(L.discarded);
   };
@@ -353,22 +529,14 @@ export function CameraPresence({
 
       {!stream ? (
         <>
-          <button
-            type="button"
-            onClick={() => setShowConsent((open) => !open)}
-            aria-expanded={showConsent}
-            className="nx-ghost inline-flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium"
-          >
-            <span>{L.consentTitle}</span>
-            <span aria-hidden="true">{showConsent ? "−" : "+"}</span>
-          </button>
-          {showConsent ? (
-            <ul className="flex list-disc flex-col gap-1 ps-4 text-[12px] leading-relaxed text-muted">
+          <div className="rounded-xl border border-line bg-main/[0.02] p-3">
+            <p className="nx-label text-soft">{L.consentTitle}</p>
+            <ul className="mt-1.5 flex list-disc flex-col gap-1.5 ps-4 text-[12px] leading-relaxed text-muted">
               {L.consent.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-          ) : null}
+          </div>
           <button
             type="button"
             onClick={() => void enable()}
@@ -429,6 +597,7 @@ export function CameraPresence({
               <span className="nx-chip nx-num tabular-nums">
                 <span className="size-1.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />
                 {L.recording} · {L.frames(frames)}
+                {hasSound ? ` · ${L.soundOn}` : ` · ${L.soundOff}`}
               </span>
             ) : null}
             {saving ? (

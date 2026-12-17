@@ -504,7 +504,7 @@ export const khulwaText = {
     sounds: {
       heading: "صوت الخلوة",
       sub: "موسيقى هادئة تُولَّد داخل المتصفح: بلا ملفات تُنزّل، بلا حقوق مشكوك فيها، وبلا إيقاع يشدّك عن القراءة. تبدأ مع الجلسة وتوقف معها.",
-      moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي" },
+      moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي", wind: "ريح", ocean: "بحر", bell: "جرس", fire: "مدفأة", forest: "غابة" },
       volume: "الصوت",
       blocked: "المتصفح منع تشغيل الصوت. اضغط على النوع مرة ثانية.",
     },
@@ -611,7 +611,7 @@ export const khulwaText = {
     sounds: {
       heading: "Room sound",
       sub: "Calm music generated inside the browser: nothing to download, no unclear rights, and no beat to pull you off the page. It starts with the session and stops with it.",
-      moods: { silence: "None", pad: "Pad", piano: "Piano", rain: "Rain", lofi: "Lo-fi" },
+      moods: { silence: "None", pad: "Pad", piano: "Piano", rain: "Rain", lofi: "Lo-fi", wind: "Wind", ocean: "Ocean", bell: "Bell", fire: "Fireplace", forest: "Forest" },
       volume: "Volume",
       blocked: "The browser blocked audio. Press the mood again.",
     },

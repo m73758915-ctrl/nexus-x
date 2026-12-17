@@ -15,9 +15,19 @@
  * counts time for the person, because the timer is already doing that.
  */
 
-export type MoodKey = "silence" | "pad" | "piano" | "rain" | "lofi";
+export type MoodKey =
+  | "silence"
+  | "pad"
+  | "piano"
+  | "rain"
+  | "lofi"
+  | "wind"
+  | "ocean"
+  | "bell"
+  | "fire"
+  | "forest";
 
-export const MOODS: MoodKey[] = ["silence", "pad", "piano", "rain", "lofi"];
+export const MOODS: MoodKey[] = ["silence", "pad", "piano", "rain", "lofi", "wind", "ocean", "bell", "fire", "forest"];
 
 /** Low by default: it sits under reading, not over it. */
 export const DEFAULT_VOLUME = 0.22;
@@ -92,6 +102,11 @@ export class MoodEngine {
     if (mood === "rain") this.buildRain(context, master);
     if (mood === "piano") this.buildPiano(context, master);
     if (mood === "lofi") this.buildLofi(context, master);
+    if (mood === "wind") this.buildWind(context, master);
+    if (mood === "ocean") this.buildOcean(context, master);
+    if (mood === "bell") this.buildBell(context, master);
+    if (mood === "fire") this.buildFire(context, master);
+    if (mood === "forest") this.buildForest(context, master);
     return true;
   }
 
@@ -282,6 +297,268 @@ export class MoodEngine {
       hissFilter.disconnect();
       hissGain.disconnect();
       warm.disconnect();
+    });
+  }
+
+  /* --------------------------------------------------------------- wind ---- */
+  private buildWind(context: AudioContext, master: GainNode) {
+    const source = context.createBufferSource();
+    source.buffer = noiseBuffer(context, 9, "brown");
+    source.loop = true;
+    // A band, not a hiss: the air has a body and the top stays out of the way.
+    const band = context.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 360;
+    band.Q.value = 0.8;
+    const body = context.createGain();
+    body.gain.value = 0.2;
+
+    // Two slow drifts on periods that never line up, so the gust never repeats
+    // on a schedule and never arrives as a surprise.
+    const drift = context.createOscillator();
+    drift.frequency.value = 0.043;
+    const driftDepth = context.createGain();
+    driftDepth.gain.value = 150;
+    drift.connect(driftDepth).connect(band.frequency);
+    const breath = context.createOscillator();
+    breath.frequency.value = 0.071;
+    const breathDepth = context.createGain();
+    breathDepth.gain.value = 0.06;
+    breath.connect(breathDepth).connect(body.gain);
+
+    source.connect(band).connect(body).connect(master);
+    source.start();
+    drift.start();
+    breath.start();
+    this.cleanups.push(() => {
+      try {
+        source.stop();
+        drift.stop();
+        breath.stop();
+      } catch {
+        /* already stopped */
+      }
+      source.disconnect();
+      band.disconnect();
+      body.disconnect();
+      drift.disconnect();
+      driftDepth.disconnect();
+      breath.disconnect();
+      breathDepth.disconnect();
+    });
+  }
+
+  /* -------------------------------------------------------------- ocean ---- */
+  private buildOcean(context: AudioContext, master: GainNode) {
+    const swell = context.createBufferSource();
+    swell.buffer = noiseBuffer(context, 11, "brown");
+    swell.loop = true;
+    const deep = context.createBiquadFilter();
+    deep.type = "lowpass";
+    deep.frequency.value = 620;
+    const body = context.createGain();
+    body.gain.value = 0.22;
+
+    // One slow wave every ~19 seconds, plus a shorter one underneath it: it
+    // breathes like water without ever jumping.
+    const wave = context.createOscillator();
+    wave.frequency.value = 0.053;
+    const waveDepth = context.createGain();
+    waveDepth.gain.value = 0.1;
+    wave.connect(waveDepth).connect(body.gain);
+
+    swell.connect(deep).connect(body).connect(master);
+
+    // The thin foam on top, quiet enough to sit under the swell.
+    const foam = context.createBufferSource();
+    foam.buffer = noiseBuffer(context, 6, "white");
+    foam.loop = true;
+    const foamBand = context.createBiquadFilter();
+    foamBand.type = "bandpass";
+    foamBand.frequency.value = 2400;
+    foamBand.Q.value = 0.5;
+    const foamGain = context.createGain();
+    foamGain.gain.value = 0.035;
+    const foamSwell = context.createOscillator();
+    foamSwell.frequency.value = 0.053;
+    const foamDepth = context.createGain();
+    foamDepth.gain.value = 0.028;
+    foamSwell.connect(foamDepth).connect(foamGain.gain);
+    foam.connect(foamBand).connect(foamGain).connect(master);
+
+    swell.start();
+    wave.start();
+    foam.start();
+    foamSwell.start();
+    this.cleanups.push(() => {
+      try {
+        swell.stop();
+        foam.stop();
+        wave.stop();
+        foamSwell.stop();
+      } catch {
+        /* already stopped */
+      }
+      swell.disconnect();
+      deep.disconnect();
+      body.disconnect();
+      wave.disconnect();
+      waveDepth.disconnect();
+      foam.disconnect();
+      foamBand.disconnect();
+      foamGain.disconnect();
+      foamSwell.disconnect();
+      foamDepth.disconnect();
+    });
+  }
+
+  /* --------------------------------------------------------------- bell ---- */
+  private buildBell(context: AudioContext, master: GainNode) {
+    // A bowl, not a melody: one strike, a long tail, then a long quiet gap.
+    const ratios = [1, 2.76, 5.4];
+    const weights = [0.1, 0.035, 0.014];
+    const strike = () => {
+      if (!this.context) return;
+      const at = context.currentTime;
+      const root = 196 * (Math.random() < 0.5 ? 1 : 1.125);
+      ratios.forEach((ratio, index) => {
+        const osc = context.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = root * ratio;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(weights[index], at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 9 - index * 2);
+        osc.connect(gain).connect(master);
+        osc.start(at);
+        osc.stop(at + 9.2);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+      });
+      this.timers.push(setTimeout(strike, 9000 + Math.random() * 11000));
+    };
+    this.timers.push(setTimeout(strike, 600));
+  }
+
+  /* --------------------------------------------------------------- fire ---- */
+  private buildFire(context: AudioContext, master: GainNode) {
+    // The body of the fire: low, steady, never loud.
+    const rumble = context.createBufferSource();
+    rumble.buffer = noiseBuffer(context, 8, "brown");
+    rumble.loop = true;
+    const low = context.createBiquadFilter();
+    low.type = "lowpass";
+    low.frequency.value = 480;
+    const body = context.createGain();
+    body.gain.value = 0.16;
+    rumble.connect(low).connect(body).connect(master);
+    rumble.start();
+
+    // The crackle: short, soft, unevenly spaced, so it reads as a fire and not
+    // as a rhythm.
+    const pop = () => {
+      if (!this.context) return;
+      const at = context.currentTime;
+      const length = Math.floor(context.sampleRate * 0.03);
+      const buffer = context.createBuffer(1, length, context.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.18));
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const band = context.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 1600 + Math.random() * 1400;
+      band.Q.value = 1.2;
+      const gain = context.createGain();
+      gain.gain.value = 0.02 + Math.random() * 0.05;
+      source.connect(band).connect(gain).connect(master);
+      source.start(at);
+      source.onended = () => {
+        source.disconnect();
+        band.disconnect();
+        gain.disconnect();
+      };
+      this.timers.push(setTimeout(pop, 220 + Math.random() * 1500));
+    };
+    this.timers.push(setTimeout(pop, 400));
+
+    this.cleanups.push(() => {
+      try {
+        rumble.stop();
+      } catch {
+        /* already stopped */
+      }
+      rumble.disconnect();
+      low.disconnect();
+      body.disconnect();
+    });
+  }
+
+  /* ------------------------------------------------------------- forest ---- */
+  private buildForest(context: AudioContext, master: GainNode) {
+    // Leaves: a very quiet, slowly moving rustle, no hiss on top.
+    const leaves = context.createBufferSource();
+    leaves.buffer = noiseBuffer(context, 7, "white");
+    leaves.loop = true;
+    const leafBand = context.createBiquadFilter();
+    leafBand.type = "bandpass";
+    leafBand.frequency.value = 2200;
+    leafBand.Q.value = 0.6;
+    const leafGain = context.createGain();
+    leafGain.gain.value = 0.045;
+    const breeze = context.createOscillator();
+    breeze.frequency.value = 0.037;
+    const breezeDepth = context.createGain();
+    breezeDepth.gain.value = 0.02;
+    breeze.connect(breezeDepth).connect(leafGain.gain);
+    leaves.connect(leafBand).connect(leafGain).connect(master);
+    leaves.start();
+    breeze.start();
+
+    // A bird now and then, far off and short: two soft notes, never a pattern.
+    const chirp = () => {
+      if (!this.context) return;
+      const at = context.currentTime;
+      const notes = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < notes; i += 1) {
+        const start = at + i * 0.13;
+        const osc = context.createOscillator();
+        osc.type = "sine";
+        const base = 2300 + Math.random() * 1500;
+        osc.frequency.setValueAtTime(base, start);
+        osc.frequency.exponentialRampToValueAtTime(base * (1.15 + Math.random() * 0.2), start + 0.07);
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.016 + Math.random() * 0.012, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+        osc.connect(gain).connect(master);
+        osc.start(start);
+        osc.stop(start + 0.13);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+      }
+      this.timers.push(setTimeout(chirp, 7000 + Math.random() * 9000));
+    };
+    this.timers.push(setTimeout(chirp, 2500));
+
+    this.cleanups.push(() => {
+      try {
+        leaves.stop();
+        breeze.stop();
+      } catch {
+        /* already stopped */
+      }
+      leaves.disconnect();
+      leafBand.disconnect();
+      leafGain.disconnect();
+      breeze.disconnect();
+      breezeDepth.disconnect();
     });
   }
 

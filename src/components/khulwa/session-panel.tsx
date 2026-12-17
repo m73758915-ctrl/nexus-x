@@ -2,19 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bell,
   BookOpen,
   CheckCircle2,
   CloudRain,
   Disc3,
+  Droplets,
+  Flame,
   Loader2,
   Music,
   Pause,
   Play,
   RotateCcw,
   Timer,
+  TreePine,
   Volume2,
   VolumeX,
   Waves,
+  Wind,
 } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { notice } from "@/lib/ui/notice";
@@ -75,6 +80,11 @@ const MOOD_ICONS: Record<MoodKey, typeof CloudRain> = {
   piano: Music,
   rain: CloudRain,
   lofi: Disc3,
+  wind: Wind,
+  ocean: Droplets,
+  bell: Bell,
+  fire: Flame,
+  forest: TreePine,
 };
 
 const strip = {

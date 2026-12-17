@@ -240,7 +240,7 @@ export function backdropTexture(light: boolean, size = 1024) {
   el.height = size;
   const ctx = el.getContext("2d");
   if (!ctx) throw new Error("2d canvas unavailable");
-  const base = light ? "#f3ece0" : "#0b1712";
+  const base = light ? "#f3ece0" : "#10201a";
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, size, size);
 
@@ -250,8 +250,8 @@ export function backdropTexture(light: boolean, size = 1024) {
     warm.addColorStop(0.45, "rgba(243, 232, 209, 0.6)");
     warm.addColorStop(1, "rgba(222, 208, 184, 0)");
   } else {
-    warm.addColorStop(0, "rgba(46, 74, 58, 0.85)");
-    warm.addColorStop(0.4, "rgba(28, 50, 40, 0.55)");
+    warm.addColorStop(0, "rgba(64, 84, 60, 0.9)");
+    warm.addColorStop(0.4, "rgba(38, 56, 42, 0.6)");
     warm.addColorStop(1, "rgba(11, 23, 18, 0)");
   }
   ctx.fillStyle = warm;
@@ -290,4 +290,43 @@ export function groundTexture(light: boolean, size = 512) {
   const tex = new THREE.CanvasTexture(el);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/**
+ * The dark studio the book is shot in for the film: near-black, with an
+ * electric blue pool of light at the upper left and a violet one low right.
+ * Nothing in it is a flat field of colour, so the object has somewhere to sit.
+ */
+export function studioTexture(size = 1024): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#04060a";
+  ctx.fillRect(0, 0, size, size);
+
+  const base = ctx.createRadialGradient(size * 0.42, size * 0.3, size * 0.05, size * 0.5, size * 0.5, size * 0.78);
+  base.addColorStop(0, "#121a26");
+  base.addColorStop(0.55, "#080b12");
+  base.addColorStop(1, "#030407");
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  const blue = ctx.createRadialGradient(size * 0.18, size * 0.12, 0, size * 0.18, size * 0.12, size * 0.55);
+  blue.addColorStop(0, "rgba(40,90,220,0.34)");
+  blue.addColorStop(0.5, "rgba(24,52,140,0.12)");
+  blue.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = blue;
+  ctx.fillRect(0, 0, size, size);
+
+  const violet = ctx.createRadialGradient(size * 0.86, size * 0.82, 0, size * 0.86, size * 0.82, size * 0.6);
+  violet.addColorStop(0, "rgba(104,60,220,0.26)");
+  violet.addColorStop(0.55, "rgba(60,30,130,0.09)");
+  violet.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = violet;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }

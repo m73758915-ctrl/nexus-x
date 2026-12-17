@@ -308,9 +308,7 @@ export function LibraryPanel() {
                         <ExternalLink className="size-3.5" />
                         <span className="hidden sm:inline">{C.open}</span>
                       </a>
-                    ) : (
-                      <span className="nx-xs hidden text-soft sm:inline" title={C.noPreview} />
-                    )}
+                    ) : null}
                     <a
                       href={materialUrl(room, file.pathname, true)}
                       className="nx-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium"

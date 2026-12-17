@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
+import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
 
 /**
  * الخلوة's own server route: one file, four actions.
@@ -24,6 +25,9 @@ const KINDS = new Set(["summary", "exam", "other"]);
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_DELETE_BATCH = 50;
 const LIST_PAGE = 1000;
+/** One Gemini call reads the file for its own structure, or for one chapter of it. */
+const MAX_AI_BYTES = 6 * 1024 * 1024;
+const LOG_KIND = "log";
 const MAX_LIST_PAGES = 10;
 
 const ALLOWED_TYPES = [
@@ -79,6 +83,49 @@ function parsePathname(pathname: string): Item | null {
   return { pathname, name, kind, size: 0, uploadedAt: "" };
 }
 
+/** One Gemini call, JSON in and JSON out, the same provider the rest of the site uses. */
+async function askGemini(parts: unknown[], maxTokens = 2048): Promise<string> {
+  const apiKey = getApiKey();
+  if (!apiKey) throw new Error("not_configured");
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const upstream = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: Math.min(maxTokens, AI_MAX_OUTPUT_TOKENS) },
+    }),
+    signal: AbortSignal.timeout(55_000),
+  });
+  if (!upstream.ok) throw new Error(`upstream_${upstream.status}`);
+  const reply = (await upstream.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  return (reply.candidates?.[0]?.content?.parts ?? []).map((part) => part?.text ?? "").join("").trim();
+}
+
+/** Pulls the first JSON object out of a reply that may be wrapped in prose or fences. */
+function readJsonObject<T>(raw: string): T | null {
+  const cleaned = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1)) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads a private blob back as base64, the shape Gemini takes for a PDF. */
+async function readBlobAsBase64(pathname: string): Promise<{ data: string; mimeType: string } | null> {
+  const blob = await get(pathname, { access: "private" });
+  if (!blob || blob.statusCode !== 200) return null;
+  if (blob.blob.size > MAX_AI_BYTES) return null;
+  const buffer = Buffer.from(await new Response(blob.stream).arrayBuffer());
+  return { data: buffer.toString("base64"), mimeType: blob.blob.contentType || "application/pdf" };
+}
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const action = params.get("action");
@@ -104,6 +151,32 @@ export async function GET(request: NextRequest) {
     } catch (error) {
       console.error("[khulwa] list failed", String(error));
       return fail(502, "list_failed");
+    }
+  }
+
+  if (action === "log") {
+    try {
+      const entries: unknown[] = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+        const result = await list({ prefix: `khulwa/${room}/${LOG_KIND}/`, cursor, limit: LIST_PAGE });
+        for (const blob of result.blobs) {
+          const stored = await get(blob.pathname, { access: "private" });
+          if (!stored || stored.statusCode !== 200) continue;
+          try {
+            entries.push(JSON.parse(await new Response(stored.stream).text()));
+          } catch {
+            /* a half-written record is skipped, not shown as a broken row */
+          }
+        }
+        if (!result.hasMore || !result.cursor) break;
+        cursor = result.cursor;
+      }
+      entries.sort((a, b) => ((b as { at?: number }).at ?? 0) - ((a as { at?: number }).at ?? 0));
+      return Response.json({ room, sessions: entries });
+    } catch (error) {
+      console.error("[khulwa] log read failed", String(error));
+      return fail(502, "log_failed");
     }
   }
 
@@ -172,6 +245,146 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       console.error("[khulwa] put failed", String(error));
       return fail(502, "put_failed");
+    }
+  }
+
+  if (action === "outline") {
+    let payload: { room?: unknown; path?: unknown };
+    try {
+      payload = (await request.json()) as { room?: unknown; path?: unknown };
+    } catch {
+      return fail(400, "bad_request");
+    }
+    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
+    const pathname = typeof payload.path === "string" ? payload.path : "";
+    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
+    try {
+      const file = await readBlobAsBase64(pathname);
+      if (!file) return fail(413, "too_large");
+      const prompt = [
+        "اقرأ هذا الملف وأعد هيكله كما هو مكتوب فيه، لا كما تتوقعه.",
+        "أعد قائمة الفصول أو الأقسام أو التجارب الموجودة فيه فعلاً، بالترتيب.",
+        "لكل عنصر: اسمه كما في الملف (label)، ورقم أول صفحة (from) وآخر صفحة (to) إن استطعت تحديدهما، وإلا null.",
+        "لا تخترع فصلاً غير موجود، ولا تدمج فصلين. إن لم يكن في الملف تقسيم واضح، أعد عنصراً واحداً اسمه «الملف كامل» بصفحات من 1 إلى عدد الصفحات.",
+        'أعد JSON فقط: {"chapters":[{"label":"...","from":1,"to":12}]}',
+      ].join("\n");
+      const raw = await askGemini([{ inlineData: { mimeType: file.mimeType, data: file.data } }, { text: prompt }], 2048);
+      const parsed = readJsonObject<{ chapters?: { label?: string; from?: number | null; to?: number | null }[] }>(raw);
+      const chapters = (parsed?.chapters ?? [])
+        .filter((chapter) => typeof chapter?.label === "string" && chapter.label.trim().length > 0)
+        .slice(0, 24)
+        .map((chapter) => ({
+          label: String(chapter.label).trim().slice(0, 80),
+          from: typeof chapter.from === "number" ? chapter.from : null,
+          to: typeof chapter.to === "number" ? chapter.to : null,
+        }));
+      if (chapters.length === 0) return fail(502, "no_outline");
+      return Response.json({ chapters });
+    } catch (error) {
+      console.error("[khulwa] outline failed", String(error));
+      return fail(502, "outline_failed");
+    }
+  }
+
+  if (action === "exam") {
+    let payload: { room?: unknown; path?: unknown; label?: unknown; from?: unknown; to?: unknown; count?: unknown };
+    try {
+      payload = (await request.json()) as typeof payload;
+    } catch {
+      return fail(400, "bad_request");
+    }
+    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
+    const pathname = typeof payload.path === "string" ? payload.path : "";
+    const label = typeof payload.label === "string" ? payload.label.slice(0, 120) : "";
+    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..") || !label) {
+      return fail(400, "bad_request");
+    }
+    const from = typeof payload.from === "number" && payload.from > 0 ? Math.floor(payload.from) : null;
+    const to = typeof payload.to === "number" && payload.to > 0 ? Math.floor(payload.to) : from;
+    const count = typeof payload.count === "number" ? Math.min(10, Math.max(4, Math.floor(payload.count))) : 6;
+    try {
+      const file = await readBlobAsBase64(pathname);
+      if (!file) return fail(413, "too_large");
+      const range = from && to && to >= from ? `من الصفحة ${from} إلى الصفحة ${to}` : "الفصل المطلوب فقط";
+      const extractPrompt = [
+        `اقرأ ${range} من هذا الملف وحده، واستخرج نصه كما هو.`,
+        "لا تلخص ولا تضف. إن لم تكن الصفحات موجودة، أعد النص المتاح من الفصل المذكور.",
+        `الفصل المطلوب: «${label}».`,
+      ].join("\n");
+      const material = await askGemini(
+        [{ inlineData: { mimeType: file.mimeType, data: file.data } }, { text: extractPrompt }],
+        8192,
+      );
+      if (material.trim().length < 80) return fail(422, "no_text");
+      const examPrompt = [
+        "أنت مصمّم امتحانات جامعية. اقرأ المادة التالية ولا تستخدم أي معلومة من خارجها.",
+        "تجاهل كل ما هو إداري: أسماء المحاضرين والطلاب، رموز المساق، التواريخ وأرقام الصفحات، توزيع الدرجات، الترويسات.",
+        "كل سؤال يجب أن يقيس شيئاً يُسأل عنه الطالب فعلاً، وأن تكون الخيارات الخاطئة نتائج أخطاء شائعة.",
+        `اكتب ${count} أسئلة اختيار من متعدد من جوهر المادة، لكل سؤال أربعة خيارات وواحد صحيح.`,
+        "أضف لكل سؤال حقل why: انقل الجملة التي يبني عليها السؤال من المادة بين «...» ثم اشرح في سطر واحد.",
+        "اكتب باللغة التي كُتبت بها المادة، والرياضيات بصيغة LaTeX بين علامتي دولار.",
+        'أعد JSON فقط: {"title":"...","questions":[{"q":"...","options":["..","..","..",".."],"correct":0,"why":"..."}]}',
+        "",
+        "المادة:",
+        material.slice(0, 30000),
+      ].join("\n");
+      const raw = await askGemini([{ text: examPrompt }], 4096);
+      const parsed = readJsonObject<{ title?: string; questions?: { q?: string; options?: string[]; correct?: number; why?: string }[] }>(raw);
+      const questions = (parsed?.questions ?? [])
+        .filter(
+          (question) =>
+            typeof question?.q === "string" &&
+            Array.isArray(question.options) &&
+            question.options.length === 4 &&
+            typeof question.correct === "number" &&
+            question.correct >= 0 &&
+            question.correct < 4,
+        )
+        .slice(0, count);
+      if (questions.length < 3) return fail(502, "bad_exam");
+      return Response.json({
+        title: typeof parsed?.title === "string" ? parsed.title : label,
+        scope: label,
+        questions,
+      });
+    } catch (error) {
+      console.error("[khulwa] exam failed", String(error));
+      return fail(502, "exam_failed");
+    }
+  }
+
+  if (action === "log") {
+    let payload: Record<string, unknown>;
+    try {
+      payload = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return fail(400, "bad_request");
+    }
+    const room = readRoom(typeof payload.room === "string" ? payload.room : null);
+    if (!room) return fail(400, "bad_room");
+    const at = Date.now();
+    const minutes = Math.min(600, Math.max(0, Math.round(Number(payload.minutes) || 0)));
+    const record = {
+      at,
+      minutes,
+      material: String(payload.material ?? "").slice(0, 120),
+      materialPath: String(payload.materialPath ?? "").slice(0, 300),
+      scope: String(payload.scope ?? "").slice(0, 120),
+      score: Math.min(100, Math.max(0, Math.round(Number(payload.score) || 0))),
+      correct: Math.min(50, Math.max(0, Math.round(Number(payload.correct) || 0))),
+      total: Math.min(50, Math.max(0, Math.round(Number(payload.total) || 0))),
+      points: Math.min(200, Math.max(0, Math.round(Number(payload.points) || 0))),
+    };
+    try {
+      await put(`khulwa/${room}/${LOG_KIND}/${at}-${Math.random().toString(36).slice(2, 8)}.json`, JSON.stringify(record), {
+        access: "private",
+        contentType: "application/json",
+        addRandomSuffix: false,
+      });
+      return Response.json({ saved: true, record });
+    } catch (error) {
+      console.error("[khulwa] log write failed", String(error));
+      return fail(502, "log_failed");
     }
   }
 

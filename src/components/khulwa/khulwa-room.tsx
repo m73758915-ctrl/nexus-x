@@ -96,7 +96,7 @@ export function KhulwaRoom() {
         aria-labelledby={`khulwa-tab-${tab}`}
         className="nx-enter"
       >
-        {tab === "session" ? <SessionPanel /> : <LibraryPanel />}
+        {tab === "session" ? <SessionPanel onOpenLibrary={() => open("library")} /> : <LibraryPanel />}
       </div>
     </div>
   );

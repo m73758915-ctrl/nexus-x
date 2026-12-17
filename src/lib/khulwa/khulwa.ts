@@ -5,31 +5,52 @@
  *
  * Everything that is not a React component lives here: the words in both
  * languages, the room code that names a person's own shelf on the server, the
- * session ledger and the calls to the section's own API. Keeping it in one file
- * means the room can be deleted by deleting `src/app/khulwa`,
- * `src/components/khulwa`, `src/lib/khulwa` and the one entry in
- * `src/lib/sections.ts`, without reading a single line of another section.
+ * calls to the section's own API, and the small arithmetic that decides what a
+ * session pays. Keeping it in one file means the room can be deleted by deleting
+ * `src/app/khulwa`, `src/components/khulwa`, `src/lib/khulwa` and the one entry
+ * in `src/lib/sections.ts`, without reading a line of another section.
  */
 import { arNumbered } from "@/lib/i18n/plural";
 import { xpDayKey } from "@/lib/xp/store";
 
 /* -------------------------------------------------------------------------- */
-/* XP                                                                          */
+/* What a session pays                                                         */
 /* -------------------------------------------------------------------------- */
 
 /**
- * A finished session pays a flat amount, never a rate per minute: a timer that
- * pays by the minute can be farmed by leaving a tab open, and one that pays per
- * tick punishes the person who studies in short sittings. The daily cap does
- * the rest of the work — past four sessions the room keeps counting minutes and
- * stops paying.
+ * Time alone earns nothing. A session pays for what its exam proved: points per
+ * correct answer, never a rate per minute, and never a deduction. A weak attempt
+ * earns little; it can never pull the running total down, because the only
+ * thing that touches the ledger is `awardXp`, and it only adds.
  */
-export const SESSION_POINTS = 20;
+export const POINTS_PER_CORRECT = 6;
+/**
+ * A session that genuinely ran is never worth zero. He studied; the exam only
+ * measures how well it landed. So showing up pays a floor and the exam lifts it,
+ * and the result screen shows the two lines apart so the floor is visible.
+ */
+export const FLOOR_POINTS = 8;
 export const DAILY_SESSION_CAP = 4;
+export const DAILY_POINTS_CAP = 100;
+export const EXAM_QUESTIONS = 6;
 
 /** The three lengths the room offers, in minutes. */
 export const SESSION_LENGTHS = [25, 50, 90] as const;
 export type SessionLength = (typeof SESSION_LENGTHS)[number];
+
+/** How often the room asks whether the person is still there, in minutes. */
+export const CHECKIN_EVERY_MIN = 10;
+/** How long that question waits before the session pauses itself. */
+export const CHECKIN_GRACE_SEC = 45;
+
+export function examBonus(correct: number): number {
+  return Math.max(0, Math.round(correct) * POINTS_PER_CORRECT);
+}
+
+/** Floor plus bonus: what a finished session pays before the daily cap. */
+export function sessionPoints(correct: number): number {
+  return FLOOR_POINTS + examBonus(correct);
+}
 
 /* -------------------------------------------------------------------------- */
 /* Storage keys — all inside this section's namespace                          */
@@ -37,9 +58,9 @@ export type SessionLength = (typeof SESSION_LENGTHS)[number];
 
 export const ROOM_KEY = "nexus-khulwa-room-v1";
 export const SESSION_KEY = "nexus-khulwa-session-v1";
-export const LOG_KEY = "nexus-khulwa-log-v1";
 export const AWARD_KEY = "nexus-khulwa-award-v1";
 export const SOUND_KEY = "nexus-khulwa-sound-v1";
+export const MATERIAL_KEY = "nexus-khulwa-material-v1";
 
 /* -------------------------------------------------------------------------- */
 /* Room code                                                                   */
@@ -55,9 +76,11 @@ function randomRoom(): string {
 }
 
 /**
- * The code that names this person's shelf. It is made on the first visit and
- * kept in this browser; typing the same code on another device opens the same
- * shelf there, which is the whole reason files live on the server.
+ * The code that names this person's shelf on the server. It is made on the first
+ * visit and kept in this browser; typing the same code on another device opens
+ * the same shelf, files and session history included. The site has no accounts
+ * yet, so this code is the closest thing it has to a user id — which is also why
+ * it is 24 random characters and never leaves this origin.
  */
 export function readRoom(): string {
   try {
@@ -86,8 +109,6 @@ export function writeRoom(code: string): boolean {
   }
   return true;
 }
-
-export const isValidRoom = (code: string) => ROOM_PATTERN.test(code);
 
 /** Four-letter groups, because a 24-character run is hard to read off a screen. */
 export function groupRoom(code: string): string {
@@ -121,22 +142,25 @@ export const ACCEPTED_TYPES = [
 
 /**
  * One upload travels through this site's own route, which the platform caps at
- * 4.5 MB of request body, so the ceiling is set just under it. Anything larger
- * has to be split; that is the next thing this section needs, and the message
- * the person sees says the real number rather than pretending.
+ * 4.5 MB of request body, so the ceiling sits just under it. Splitting larger
+ * files is the next thing this section needs; until then the message says the
+ * real number instead of promising more.
  */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function isAccepted(file: File): boolean {
   if (ACCEPTED_TYPES.includes(file.type)) return true;
   // Some phones hand over an empty type for HEIC and DOCX; fall back to the name.
-  const lower = file.name.toLowerCase();
-  return /\.(pdf|jpe?g|png|webp|heic|heif|docx)$/.test(lower);
+  return /\.(pdf|jpe?g|png|webp|heic|heif|docx)$/.test(file.name.toLowerCase());
+}
+
+/** Only a PDF or an image can be read by the model that writes the session exam. */
+export function canExamine(material: Material): boolean {
+  return /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(material.name);
 }
 
 export function canPreview(material: Material): boolean {
-  const lower = material.name.toLowerCase();
-  return /\.(pdf|jpe?g|png|webp|heic|heif)$/.test(lower);
+  return /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(material.name);
 }
 
 /** Keeps the name readable in the store, drops what a path cannot carry. */
@@ -147,13 +171,7 @@ export function cleanFileName(name: string): string {
     .replace(/[\\/:*?"<>|#%]/g, "-")
     .replace(/\s+/g, " ")
     .trim();
-  const cut = cleaned.length > 90 ? cleaned.slice(cleaned.length - 90) : cleaned;
-  return cut || "file";
-}
-
-/** `khulwa/<room>/<kind>/<time>-<name>` — the pathname carries everything the list needs. */
-export function uploadPathname(room: string, kind: MaterialKind, fileName: string): string {
-  return `khulwa/${room}/${kind}/${Date.now()}-${cleanFileName(fileName)}`;
+  return (cleaned.length > 90 ? cleaned.slice(cleaned.length - 90) : cleaned) || "file";
 }
 
 export function materialUrl(room: string, pathname: string, download = false): string {
@@ -192,14 +210,117 @@ export async function deleteMaterials(room: string, pathnames: string[]): Promis
 }
 
 /* -------------------------------------------------------------------------- */
-/* Session ledger (this browser only)                                          */
+/* The session exam                                                            */
 /* -------------------------------------------------------------------------- */
 
-export interface SessionEntry {
+export interface OutlineChapter {
+  label: string;
+  from: number | null;
+  to: number | null;
+}
+
+export interface ExamQuestion {
+  q: string;
+  options: string[];
+  correct: number;
+  why: string;
+}
+
+export interface SessionExam {
+  title: string;
+  scope: string;
+  questions: ExamQuestion[];
+}
+
+/** Asks the file itself what it is made of, so the question is a list, not free text. */
+export async function fetchOutline(room: string, pathname: string): Promise<OutlineChapter[]> {
+  const response = await fetch("/api/khulwa?action=outline", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room, path: pathname }),
+  });
+  if (!response.ok) throw new Error(`outline failed: ${response.status}`);
+  const payload = (await response.json()) as { chapters?: OutlineChapter[] };
+  return Array.isArray(payload.chapters) ? payload.chapters : [];
+}
+
+export async function generateExam(
+  room: string,
+  pathname: string,
+  chapter: OutlineChapter,
+): Promise<SessionExam> {
+  const response = await fetch("/api/khulwa?action=exam", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      room,
+      path: pathname,
+      label: chapter.label,
+      from: chapter.from,
+      to: chapter.to,
+      count: EXAM_QUESTIONS,
+    }),
+  });
+  if (!response.ok) throw new Error(`exam failed: ${response.status}`);
+  return (await response.json()) as SessionExam;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Session history (on the server)                                             */
+/* -------------------------------------------------------------------------- */
+
+export interface SessionRecord {
   at: number;
+  minutes: number;
+  material: string;
+  materialPath: string;
+  scope: string;
+  score: number;
+  correct: number;
+  total: number;
+  points: number;
+}
+
+export async function fetchHistory(room: string): Promise<SessionRecord[]> {
+  const params = new URLSearchParams({ action: "log", room });
+  const response = await fetch(`/api/khulwa?${params.toString()}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`log failed: ${response.status}`);
+  const payload = (await response.json()) as { sessions?: SessionRecord[] };
+  return Array.isArray(payload.sessions) ? payload.sessions : [];
+}
+
+export async function saveSessionRecord(room: string, record: SessionRecord): Promise<void> {
+  const response = await fetch("/api/khulwa?action=log", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room, ...record }),
+  });
+  if (!response.ok) throw new Error(`log write failed: ${response.status}`);
+}
+
+export interface DayStats {
+  sessions: number;
   minutes: number;
   points: number;
 }
+
+export function statsForDay(records: SessionRecord[], day = xpDayKey()): DayStats {
+  return records.reduce<DayStats>(
+    (acc, record) => {
+      if (xpDayKey(new Date(record.at)) !== day) return acc;
+      return {
+        sessions: acc.sessions + 1,
+        minutes: acc.minutes + (record.minutes || 0),
+        points: acc.points + (record.points || 0),
+      };
+    },
+    { sessions: 0, minutes: 0, points: 0 },
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* The running clock                                                           */
+/* -------------------------------------------------------------------------- */
 
 export interface RunningSession {
   durationSec: number;
@@ -208,6 +329,8 @@ export interface RunningSession {
   /** seconds left while the clock is stopped */
   remainingSec: number;
   running: boolean;
+  materialPath: string | null;
+  materialName: string | null;
 }
 
 export const idleSession = (minutes: number = SESSION_LENGTHS[0]): RunningSession => ({
@@ -215,40 +338,35 @@ export const idleSession = (minutes: number = SESSION_LENGTHS[0]): RunningSessio
   endsAt: null,
   remainingSec: minutes * 60,
   running: false,
+  materialPath: null,
+  materialName: null,
 });
 
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson(key: string, value: unknown): boolean {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function readSession(): RunningSession | null {
-  const raw = readJson<Partial<RunningSession> | null>(SESSION_KEY, null);
-  if (!raw || typeof raw.durationSec !== "number" || raw.durationSec <= 0) return null;
-  return {
-    durationSec: raw.durationSec,
-    endsAt: typeof raw.endsAt === "number" ? raw.endsAt : null,
-    remainingSec: typeof raw.remainingSec === "number" ? Math.max(0, raw.remainingSec) : raw.durationSec,
-    running: raw.running === true && typeof raw.endsAt === "number",
-  };
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RunningSession>;
+    if (typeof parsed.durationSec !== "number" || parsed.durationSec <= 0) return null;
+    return {
+      durationSec: parsed.durationSec,
+      endsAt: typeof parsed.endsAt === "number" ? parsed.endsAt : null,
+      remainingSec: typeof parsed.remainingSec === "number" ? Math.max(0, parsed.remainingSec) : parsed.durationSec,
+      running: parsed.running === true && typeof parsed.endsAt === "number",
+      materialPath: typeof parsed.materialPath === "string" ? parsed.materialPath : null,
+      materialName: typeof parsed.materialName === "string" ? parsed.materialName : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function saveSession(session: RunningSession) {
-  writeJson(SESSION_KEY, session);
+  try {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function clearSession() {
@@ -259,47 +377,24 @@ export function clearSession() {
   }
 }
 
-export function readLog(): SessionEntry[] {
-  const raw = readJson<SessionEntry[]>(LOG_KEY, []);
-  return Array.isArray(raw)
-    ? raw.filter((entry) => entry && typeof entry.at === "number" && typeof entry.minutes === "number")
-    : [];
+export function readChosenMaterial(): Material | null {
+  try {
+    const raw = window.localStorage.getItem(MATERIAL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Material;
+    return parsed && typeof parsed.pathname === "string" ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
-/** Keeps the last 200 finished sessions: enough for a term, small enough to stay cheap. */
-export function appendLog(entry: SessionEntry): SessionEntry[] {
-  const next = [entry, ...readLog()].slice(0, 200);
-  writeJson(LOG_KEY, next);
-  return next;
-}
-
-export interface DayStats {
-  sessions: number;
-  minutes: number;
-  points: number;
-}
-
-export function statsForDay(entries: SessionEntry[], day = xpDayKey()): DayStats {
-  return entries.reduce<DayStats>(
-    (acc, entry) => {
-      if (xpDayKey(new Date(entry.at)) !== day) return acc;
-      return { sessions: acc.sessions + 1, minutes: acc.minutes + entry.minutes, points: acc.points + entry.points };
-    },
-    { sessions: 0, minutes: 0, points: 0 },
-  );
-}
-
-/** How many sessions today have already paid, so the cap survives a reload. */
-export function readAwardedToday(): number {
-  const raw = readJson<{ day?: string; count?: number } | null>(AWARD_KEY, null);
-  if (!raw || raw.day !== xpDayKey()) return 0;
-  return typeof raw.count === "number" && raw.count > 0 ? raw.count : 0;
-}
-
-export function recordAward(): number {
-  const count = readAwardedToday() + 1;
-  writeJson(AWARD_KEY, { day: xpDayKey(), count });
-  return count;
+export function saveChosenMaterial(material: Material | null) {
+  try {
+    if (material) window.localStorage.setItem(MATERIAL_KEY, JSON.stringify(material));
+    else window.localStorage.removeItem(MATERIAL_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -326,44 +421,74 @@ export function clockText(seconds: number): string {
 
 const arForms = {
   sessions: { one: "جلسة", two: "جلستان", few: "جلسات", many: "جلسة" },
-  files: { one: "ملف", two: "ملفان", few: "ملفات", many: "ملفاً" },
   minutes: { one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" },
   points: { one: "نقطة", two: "نقطتان", few: "نقاط", many: "نقطة" },
+  questions: { one: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالاً" },
 };
 
 export const khulwaText = {
   ar: {
     title: "الخلوة",
-    sub: "غرفة دراسة هادئة: مؤقت يجمع نقاطاً، صوت خلفية، وملفاتك محفوظة على السيرفر.",
+    sub: "غرفة دراسة هادئة: جلسة بتركيز، صوت خلفية، وامتحان قصير في آخرها هو اللي بيعطي النقاط.",
     tabs: { session: "الجلسة", library: "مكتبتي" },
     tabHint: "بدّل بين الجلسة ومكتبتك بدون ما تطلع من الصفحة.",
     session: {
       heading: "جلسة تركيز",
       lengthLabel: "مدة الجلسة",
       minutes: (n: number) => arNumbered(n, arForms.minutes),
+      materialTitle: "المادة اللي بتدرسها",
+      materialHint: "الجلسة بتحتاج مادة من مكتبتك، عشان امتحان آخرها يكون منها.",
+      materialNone: "ما في ملفات بعد. ارفع ملخص أو امتحان من «مكتبتي».",
+      materialLink: "افتح مكتبتي",
+      materialChange: "غيّر المادة",
       start: "ابدأ الجلسة",
       pause: "إيقاف مؤقت",
       resume: "كمّل",
       reset: "تصفير",
       running: "الجلسة شغالة",
       paused: "متوقفة مؤقتاً",
-      idle: "اضغط ابدأ، وخلّي الصفحة مفتوحة.",
-      finished: (points: number) => `خلصت الجلسة. ${arNumbered(points, arForms.points)} لك.`,
-      interrupted: "الجلسة انقطعت لأن الصفحة كانت مسكّرة. ابدأ جلسة جديدة.",
-      xpNote: (points: number, cap: number) =>
-        `كل جلسة مكتملة تعطي ${arNumbered(points, arForms.points)}، بحد ${arNumbered(cap, arForms.sessions)} في اليوم.`,
-      capReached: (cap: number) =>
-        `وصلت سقف اليوم: ${arNumbered(cap, arForms.sessions)}. الجلسة الجاية تُحتسب دقائق، بلا نقاط.`,
+      idle: "اختار المادة، وبعدها اضغط ابدأ.",
+      pausedHidden: "وقفت الجلسة لحالها لأن الصفحة انتركت أو الجوال انقفل.",
+      checkinTitle: "بعدك معي؟",
+      checkinBody: "الجلسة شغالة. اضغط «معك» عشان تضل ماشية.",
+      checkinOk: "معك",
+      checkinMissed: "ما وصل جواب، فوقّفت الجلسة مؤقتاً.",
+      xpNote: (per: number, cap: number, floor: number) =>
+        `كل جلسة مكتملة تعطي ${arNumbered(floor, arForms.points)} على الأقل، و${arNumbered(per, arForms.points)} لكل جواب صحيح في امتحانها، بحد ${arNumbered(cap, arForms.points)} في اليوم.`,
       todayTitle: "اليوم",
-      todaySessions: (n: number) => arNumbered(n, arForms.sessions),
-      todayMinutes: (n: number) => arNumbered(n, arForms.minutes),
-      todayPoints: (n: number) => arNumbered(n, arForms.points),
-      logTitle: "آخر الجلسات",
-      logEmpty: "ما في جلسات مكتملة بعد.",
+      logTitle: "سجل الجلسات",
+      logEmpty: "ما في جلسات مسجّلة بعد. أول جلسة بتظهر هنا مع نتيجتها.",
+      historyError: "تعذّر تحميل السجل. تحقّق من الاتصال.",
+      endTitle: "خلصت الجلسة",
+      endSub: (minutes: number) => `جلست ${arNumbered(minutes, arForms.minutes)}.`,
+      scopeAsk: (material: string) => `كم قرأت من ${material}؟`,
+      scopeHint: "اختار من هيكل الملف نفسه، عشان الامتحان يكون على اللي قرأته بالضبط.",
+      scopeLoading: "عم بقرأ فهرس الملف…",
+      scopeError: "تعذّر قراءة فهرس الملف. جرّب مرة ثانية.",
+      scopePick: "اختار الفصل",
+      scopeAll: "الملف كامل",
+      scopeContinue: "جهّز امتحان الجلسة",
+      examTitle: "امتحان الجلسة",
+      examLoading: "عم بجهّز أسئلة من اللي قرأته…",
+      examSub: (scope: string) => `من «${scope}» فقط.`,
+      examError: "تعذّر تجهيز الامتحان. جرّب مرة ثانية.",
+      answered: (n: number, total: number) => `${n} من ${total}`,
+      submit: "صحّح الامتحان",
+      resultTitle: "نتيجة الجلسة",
+      resultScore: (correct: number, total: number) =>
+        `${correct} من ${total} ${correct === 1 ? "سؤال" : arNumbered(total, arForms.questions)}`,
+      resultFloor: (points: number) => `حضور الجلسة: +${arNumbered(points, arForms.points)}`,
+      resultBonus: (points: number) => `امتحان الجلسة: +${arNumbered(points, arForms.points)}`,
+      resultEarned: (points: number) => `هذه الجلسة: ${arNumbered(points, arForms.points)}`,
+      resultNoSubtract: "المجموع ما نزل. الامتحان الضعيف ما بيسحب من رصيدك، بس ما بيضيف عليه.",
+      resultSaved: "انحفظت الجلسة في سجلك.",
+      resultSaveFailed: "تعذّر حفظ الجلسة في السجل. النقاط انحسبت بمتصفحك.",
+      again: "جلسة جديدة",
+      why: "ليش؟",
     },
     sounds: {
       heading: "صوت الخلفية",
-      sub: "يُولَّد داخل المتصفح، بلا ملفات تُنزّل وبلا إنترنت بعد فتح الصفحة.",
+      sub: "يُولَّد داخل المتصفح، بلا ملفات تُنزّل.",
       silence: "صمت",
       rain: "مطر",
       waves: "أمواج",
@@ -395,9 +520,8 @@ export const khulwaText = {
       retry: "أعد المحاولة",
       all: "الكل",
       search: "ابحث بالاسم…",
-      noPreview: "هذا النوع يُنزّل ولا يُعرض داخل الصفحة.",
       roomTitle: "رمز الغرفة",
-      roomSub: "نفس الرمز على جهاز ثاني يفتح نفس الملفات.",
+      roomSub: "نفس الرمز على جهاز ثاني يفتح نفس الملفات ونفس السجل.",
       copy: "انسخ الرمز",
       copied: "انتسخ",
       copyFailed: "تعذّر النسخ. حدّد الرمز وانسخه يدوياً.",
@@ -406,40 +530,70 @@ export const khulwaText = {
       switchAction: "افتح",
       switchBad: "الرمز غير صحيح. لازم يكون ٢٤ حرفاً وأرقاماً.",
       switchDone: "فتحت الغرفة.",
-      storageNote: "الملفات تُرفع مباشرة إلى التخزين على السيرفر، لا تمر بمتصفحك كنسخة مؤقتة.",
+      storageNote: "الملفات تُحفظ على السيرفر، لا نسخة في متصفحك.",
     },
   },
   en: {
     title: "Al-Khalwa",
-    sub: "A quiet study room: a timer that earns points, background sound, and your files kept on the server.",
+    sub: "A quiet study room: one focused session, background sound, and a short exam at the end that decides the points.",
     tabs: { session: "Session", library: "My library" },
     tabHint: "Switch between the session and your library without leaving the page.",
     session: {
       heading: "Focus session",
       lengthLabel: "Session length",
       minutes: (n: number) => `${n} min`,
+      materialTitle: "What you are studying",
+      materialHint: "A session needs one of your files, so its exam can be built from it.",
+      materialNone: "No files yet. Upload a summary or an exam from “My library”.",
+      materialLink: "Open my library",
+      materialChange: "Change material",
       start: "Start session",
       pause: "Pause",
       resume: "Resume",
       reset: "Reset",
       running: "Session running",
       paused: "Paused",
-      idle: "Press start and leave the page open.",
-      finished: (points: number) => `Session finished. ${points} points are yours.`,
-      interrupted: "The session broke because the page was closed. Start a new one.",
-      xpNote: (points: number, cap: number) =>
-        `Each finished session pays ${points} points, up to ${cap} a day.`,
-      capReached: (cap: number) => `Today's cap is reached: ${cap} sessions. Further sessions count minutes, not points.`,
+      idle: "Pick the material, then press start.",
+      pausedHidden: "The session paused itself: the page was left or the phone locked.",
+      checkinTitle: "Still with me?",
+      checkinBody: "The session is running. Press “Here” to keep it going.",
+      checkinOk: "Here",
+      checkinMissed: "No answer, so the session paused itself.",
+      xpNote: (per: number, cap: number, floor: number) =>
+        `A finished session always pays at least ${floor}, plus ${per} for each correct answer in its exam, up to ${cap} a day.`,
       todayTitle: "Today",
-      todaySessions: (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`,
-      todayMinutes: (n: number) => `${n} ${n === 1 ? "minute" : "minutes"}`,
-      todayPoints: (n: number) => `${n} ${n === 1 ? "point" : "points"}`,
-      logTitle: "Recent sessions",
-      logEmpty: "No finished sessions yet.",
+      logTitle: "Session history",
+      logEmpty: "No sessions yet. The first one shows up here with its result.",
+      historyError: "Could not load the history. Check the connection.",
+      endTitle: "Session finished",
+      endSub: (minutes: number) => `You sat for ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+      scopeAsk: (material: string) => `How much of ${material} did you cover?`,
+      scopeHint: "Pick from the file's own structure, so the exam covers exactly that.",
+      scopeLoading: "Reading the file's outline…",
+      scopeError: "Could not read the file's outline. Try again.",
+      scopePick: "Pick the chapter",
+      scopeAll: "The whole file",
+      scopeContinue: "Build the session exam",
+      examTitle: "Session exam",
+      examLoading: "Writing questions from what you covered…",
+      examSub: (scope: string) => `From “${scope}” only.`,
+      examError: "Could not build the exam. Try again.",
+      answered: (n: number, total: number) => `${n} of ${total}`,
+      submit: "Score it",
+      resultTitle: "Session result",
+      resultScore: (correct: number, total: number) => `${correct} of ${total} correct`,
+      resultFloor: (points: number) => `Showing up: +${points} points`,
+      resultBonus: (points: number) => `Session exam: +${points} points`,
+      resultEarned: (points: number) => `This session: ${points} points`,
+      resultNoSubtract: "Your total did not go down. A weak exam cannot take points away; it just adds none.",
+      resultSaved: "The session is saved in your history.",
+      resultSaveFailed: "Could not save the session to the history. The points still counted in this browser.",
+      again: "New session",
+      why: "Why?",
     },
     sounds: {
       heading: "Background sound",
-      sub: "Generated inside the browser: nothing to download, nothing fetched after the page opens.",
+      sub: "Generated inside the browser: nothing to download.",
       silence: "Silence",
       rain: "Rain",
       waves: "Waves",
@@ -471,9 +625,8 @@ export const khulwaText = {
       retry: "Try again",
       all: "All",
       search: "Search by name…",
-      noPreview: "This kind downloads rather than showing in the page.",
       roomTitle: "Room code",
-      roomSub: "The same code on another device opens the same files.",
+      roomSub: "The same code on another device opens the same files and the same history.",
       copy: "Copy the code",
       copied: "Copied",
       copyFailed: "The browser refused the copy. Select the code and copy it by hand.",
@@ -482,7 +635,7 @@ export const khulwaText = {
       switchAction: "Open",
       switchBad: "That code is not valid. It is 24 letters and digits.",
       switchDone: "Room opened.",
-      storageNote: "Files go straight from your device to storage on the server; they are not kept as a browser copy.",
+      storageNote: "Files live on the server, not as a copy in your browser.",
     },
   },
 } as const;

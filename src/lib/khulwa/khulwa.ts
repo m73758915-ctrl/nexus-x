@@ -476,7 +476,7 @@ export const khulwaText = {
       submit: "صحّح الامتحان",
       resultTitle: "نتيجة الجلسة",
       resultScore: (correct: number, total: number) =>
-        `${correct} من ${total} ${correct === 1 ? "سؤال" : arNumbered(total, arForms.questions)}`,
+        `${arNumbered(correct, arForms.questions)} صحيحة من ${arNumbered(total, arForms.questions)}`,
       resultFloor: (points: number) => `حضور الجلسة: +${arNumbered(points, arForms.points)}`,
       resultBonus: (points: number) => `امتحان الجلسة: +${arNumbered(points, arForms.points)}`,
       resultEarned: (points: number) => `هذه الجلسة: ${arNumbered(points, arForms.points)}`,

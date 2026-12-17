@@ -21,6 +21,7 @@ import { awardXp, levelInfo, readXp } from "@/lib/xp/store";
 import { AmbientEngine, type SoundKey } from "@/lib/khulwa/sounds";
 import { CameraPresence } from "@/components/khulwa/camera-presence";
 import { HistoryChart } from "@/components/khulwa/history-chart";
+import { MathLine } from "@/components/khulwa/math-line";
 import {
   CHECKIN_EVERY_MIN,
   CHECKIN_GRACE_SEC,
@@ -676,7 +677,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                   {exam.questions.map((question, index) => (
                     <li key={index} className="rounded-xl border border-line p-3">
                       <p className="text-[13.5px] font-medium leading-relaxed text-main">
-                        {formatNumber(index + 1)}. {question.q}
+                        {formatNumber(index + 1)}. <MathLine text={question.q} />
                       </p>
                       <div className="mt-2 flex flex-col gap-1">
                         {question.options.map((option, optionIndex) => (
@@ -702,7 +703,9 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                               }
                               className="mt-0.5 accent-[var(--nx-accent)]"
                             />
-                            <span>{option}</span>
+                            <span>
+                              <MathLine text={option} />
+                            </span>
                           </label>
                         ))}
                       </div>

@@ -9,7 +9,7 @@
  * browser, so it works offline and survives a reload.
  */
 
-export type XpKind = "task" | "focus" | "card" | "day" | "exam";
+export type XpKind = "task" | "focus" | "card" | "day" | "exam" | "khulwa";
 
 export interface XpEvent {
   id: string;
@@ -39,6 +39,8 @@ export const XP_POINTS: Record<XpKind, number> = {
    * correct answer plus its bonuses), so the caller passes the amount.
    */
   exam: 10,
+  /** One finished study-room session; the room itself enforces the daily cap. */
+  khulwa: 20,
 };
 
 export const emptyXp: XpState = { total: 0, events: [], streakDays: 0, lastDay: null };

@@ -37,7 +37,7 @@ export const dashboardCopy = {
     xpStreak: (days: number) =>
       days === 1 ? counted.daysInARow.one : arNumbered(days, counted.daysInARow),
     xpHow: "النقاط من عمل حقيقي: مهمة تُنجز، جلسة تركيز تكتمل، بطاقة تُتقن. تُحفظ في متصفحك.",
-    xpKinds: { task: "مهمة منجزة", focus: "جلسة تركيز", card: "بطاقة أُتقنت", day: "يوم جديد" },
+    xpKinds: { task: "مهمة منجزة", focus: "جلسة تركيز", card: "بطاقة أُتقنت", day: "يوم جديد", khulwa: "جلسة خلوة" },
     xpEmpty: "لا نقاط بعد. أنجز مهمة واحدة لتفتح العدّاد.",
     studyTitle: "تقدّمك",
     studyGpa: "المعدل",
@@ -84,7 +84,7 @@ export const dashboardCopy = {
     xpToNext: (points: string, level: string) => `${points} XP to level ${level}`,
     xpStreak: (days: number) => (days === 1 ? "1-day streak" : `${days}-day streak`),
     xpHow: "Points come from real work: a task closed, a focus session finished, a card mastered. Saved in this browser.",
-    xpKinds: { task: "Task closed", focus: "Focus session", card: "Card mastered", day: "New day" },
+    xpKinds: { task: "Task closed", focus: "Focus session", card: "Card mastered", day: "New day", khulwa: "Study room session" },
     xpEmpty: "No points yet. Close one task to open the ledger.",
     studyTitle: "Your progress",
     studyGpa: "GPA",

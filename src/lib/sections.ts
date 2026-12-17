@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bot,
   GraduationCap,
   Code2,
@@ -20,6 +21,7 @@ export type SectionKey =
   | "progress"
   | "ai"
   | "academy"
+  | "khulwa"
   | "dev"
   | "tools"
   | "life"
@@ -111,6 +113,28 @@ export const sections: SectionDef[] = [
       "Lecture file upload and analysis",
     ],
     icon: GraduationCap,
+  },
+  {
+    key: "khulwa",
+    href: "/khulwa",
+    nameAr: "الخلوة",
+    nameEn: "Al-Khalwa",
+    tagAr: "غرفة دراسة هادئة: مؤقت يجمع نقاطاً، صوت خلفية، وملفاتك محفوظة",
+    tagEn: "A quiet study room: a timer that earns points, background sound, your files kept",
+    status: "live",
+    featuresAr: [
+      "مؤقت جلسات يجمع نقاطاً بحد يومي",
+      "صوت خلفية يُولَّد داخل المتصفح",
+      "ملخصاتك وامتحاناتك محفوظة على السيرفر",
+      "رمز غرفة يفتح نفس الملفات من أي جهاز",
+    ],
+    featuresEn: [
+      "A session timer that earns points, with a daily cap",
+      "Background sound generated in the browser",
+      "Your summaries and exams kept on the server",
+      "A room code that opens the same files on any device",
+    ],
+    icon: BookOpen,
   },
   {
     key: "dev",

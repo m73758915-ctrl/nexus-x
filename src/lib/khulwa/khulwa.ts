@@ -119,7 +119,13 @@ export const ACCEPTED_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/**
+ * One upload travels through this site's own route, which the platform caps at
+ * 4.5 MB of request body, so the ceiling is set just under it. Anything larger
+ * has to be split; that is the next thing this section needs, and the message
+ * the person sees says the real number rather than pretending.
+ */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function isAccepted(file: File): boolean {
   if (ACCEPTED_TYPES.includes(file.type)) return true;
@@ -162,6 +168,18 @@ export async function listMaterials(room: string): Promise<Material[]> {
   if (!response.ok) throw new Error(`list failed: ${response.status}`);
   const payload = (await response.json()) as { files?: Material[] };
   return Array.isArray(payload.files) ? payload.files : [];
+}
+
+/** Sends one file through the section's own route and returns it as stored. */
+export async function uploadMaterial(room: string, kind: MaterialKind, file: File): Promise<Material> {
+  const form = new FormData();
+  form.set("room", room);
+  form.set("kind", kind);
+  form.set("name", cleanFileName(file.name));
+  form.set("file", file);
+  const response = await fetch("/api/khulwa?action=put", { method: "POST", body: form });
+  if (!response.ok) throw new Error(`upload failed: ${response.status}`);
+  return (await response.json()) as Material;
 }
 
 export async function deleteMaterials(room: string, pathnames: string[]): Promise<void> {
@@ -360,10 +378,10 @@ export const khulwaText = {
       drop: "اسحب الملف هنا أو اضغط للاختيار",
       kinds: { summary: "ملخص", exam: "امتحان", other: "ملف" },
       kindPick: "النوع",
-      accepted: "PDF أو صورة أو Word، حتى ٢٥ ميغابايت للملف.",
+      accepted: "PDF أو صورة أو Word، حتى ٤ ميغابايت للملف الواحد.",
       uploading: (name: string) => `جارٍ رفع ${name}…`,
       uploaded: (name: string) => `رُفع ${name}.`,
-      rejected: (name: string) => `${name}: النوع غير مدعوم أو الحجم أكبر من ٢٥ ميغابايت.`,
+      rejected: (name: string) => `${name}: النوع غير مدعوم أو الحجم أكبر من ٤ ميغابايت.`,
       failed: (name: string) => `${name}: فشل الرفع. جرّب مرة ثانية.`,
       open: "افتح",
       download: "نزّل",
@@ -436,10 +454,10 @@ export const khulwaText = {
       drop: "Drop a file here, or click to choose",
       kinds: { summary: "Summary", exam: "Exam", other: "File" },
       kindPick: "Kind",
-      accepted: "PDF, image or Word, up to 25 MB each.",
+      accepted: "PDF, image or Word, up to 4 MB each.",
       uploading: (name: string) => `Uploading ${name}…`,
       uploaded: (name: string) => `${name} uploaded.`,
-      rejected: (name: string) => `${name}: unsupported type, or larger than 25 MB.`,
+      rejected: (name: string) => `${name}: unsupported type, or larger than 4 MB.`,
       failed: (name: string) => `${name}: upload failed. Try again.`,
       open: "Open",
       download: "Download",

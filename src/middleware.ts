@@ -13,11 +13,9 @@ import { NextRequest, NextResponse } from "next/server";
  *
  * Everything the app needs is same-origin: no CDN, no external fonts (they are
  * self-hosted by next/font), no third-party analytics, and the only network
- * calls are this site's own `/api/*` routes. The single exception is the study
- * room's file upload, which goes from the browser to Vercel's blob storage
- * under the token this site's own route signs, so that one host is listed.
- * `script-src 'self'` still blocks a script from another origin, and
- * `connect-src` still stops any request carrying data anywhere else.
+ * call is `/api/ai/chat`. So `connect-src 'self'` and `script-src 'self'` cost
+ * nothing and block the two things that matter — a script from another origin,
+ * and any request carrying data off the site.
  *
  * Known cost: a nonce must be unique per response, so pages render per request
  * instead of being served as prebuilt static files.
@@ -32,9 +30,8 @@ function buildCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // Development needs the HMR websocket; production talks only to itself,
-    // plus the storage host the study room uploads to straight from the browser.
-    `connect-src 'self' https://blob.vercel-storage.com${isDev ? " ws: wss:" : ""}`,
+    // Development needs the HMR websocket; production talks only to itself.
+    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, ExternalLink, FileText, Image as ImageIcon, Loader2, Search, Trash2, Upload } from "lucide-react";
-import { upload } from "@vercel/blob/client";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { notice } from "@/lib/ui/notice";
 import {
   MAX_UPLOAD_BYTES,
   canPreview,
-  cleanFileName,
   deleteMaterials,
   formatBytes,
   groupRoom,
@@ -17,7 +15,7 @@ import {
   listMaterials,
   materialUrl,
   readRoom,
-  uploadPathname,
+  uploadMaterial,
   writeRoom,
   type Material,
   type MaterialKind,
@@ -27,10 +25,10 @@ import { cn } from "@/lib/utils/cn";
 /**
  * The library half of the room: files that live on the server.
  *
- * The browser sends each file straight to storage and gets a pathname back; the
- * section's own API route signs that upload and lists what is there. Nothing is
- * kept in localStorage, which is the point — clearing the browser, switching
- * phones or opening the site next term must not lose a summary.
+ * Each file goes through the section's own API route, which writes it to a
+ * private store on the server and lists what is there. Nothing is kept in
+ * localStorage, which is the point — clearing the browser, switching phones or
+ * opening the site next term must not lose a summary.
  */
 
 const KINDS: MaterialKind[] = ["summary", "exam", "other"];
@@ -82,12 +80,7 @@ export function LibraryPanel() {
         const id = Date.now() + Math.random();
         setPending((current) => [...current, { id, name: file.name }]);
         try {
-          await upload(uploadPathname(room, kind, cleanFileName(file.name)), file, {
-            access: "private",
-            handleUploadUrl: "/api/khulwa?action=upload",
-            clientPayload: JSON.stringify({ room, kind }),
-            contentType: file.type || undefined,
-          });
+          await uploadMaterial(room, kind, file);
           notice(C.uploaded(file.name));
         } catch {
           notice(C.failed(file.name), "error");

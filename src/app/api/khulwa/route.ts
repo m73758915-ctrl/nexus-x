@@ -1,13 +1,12 @@
 import type { NextRequest } from "next/server";
-import { del, get, list } from "@vercel/blob";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { del, get, list, put } from "@vercel/blob";
 
 /**
  * الخلوة's own server route: one file, four actions.
  *
- * `?action=upload` signs a browser upload so the file goes straight from the
- * device to storage (a 20 MB chapter cannot pass through a serverless function
- * body). `list`, `file` and `delete` then read the room's own prefix back.
+ * `put` takes one uploaded file and writes it to a private store, `list` reads
+ * the room's own prefix back, `file` streams one blob to the person who asked
+ * for it, and `delete` removes them.
  *
  * The store is private: nothing here is reachable by URL without this route, and
  * every call has to name the room it belongs to. A room code is 24 random hex
@@ -21,7 +20,8 @@ export const maxDuration = 60;
 
 const ROOM_PATTERN = /^[a-z0-9]{16,40}$/;
 const KINDS = new Set(["summary", "exam", "other"]);
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** Just under the platform's 4.5 MB request-body ceiling for a function. */
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_DELETE_BATCH = 50;
 const LIST_PAGE = 1000;
 const MAX_LIST_PAGES = 10;
@@ -137,42 +137,41 @@ export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail(403, "forbidden");
   const action = request.nextUrl.searchParams.get("action");
 
-  if (action === "upload") {
-    let body: HandleUploadBody;
+  if (action === "put") {
+    let form: FormData;
     try {
-      body = (await request.json()) as HandleUploadBody;
+      form = await request.formData();
     } catch {
       return fail(400, "bad_request");
     }
+    const room = readRoom(typeof form.get("room") === "string" ? (form.get("room") as string) : null);
+    const kindRaw = typeof form.get("kind") === "string" ? (form.get("kind") as string) : "";
+    const kind = KINDS.has(kindRaw) ? kindRaw : "";
+    const file = form.get("file");
+    if (!room || !kind) return fail(400, "bad_request");
+    if (!(file instanceof File)) return fail(400, "bad_file");
+    if (file.size === 0) return fail(400, "empty_file");
+    if (file.size > MAX_UPLOAD_BYTES) return fail(413, "too_large");
+    if (file.type && !ALLOWED_TYPES.includes(file.type)) return fail(415, "unsupported_type");
+
+    const name = String(form.get("name") || file.name || "file");
+    const pathname = `khulwa/${room}/${kind}/${Date.now()}-${name}`;
     try {
-      const result = await handleUpload({
-        body,
-        request,
-        onBeforeGenerateToken: async (pathname, clientPayload) => {
-          let room: string | null = null;
-          let kind = "";
-          try {
-            const parsed = JSON.parse(clientPayload ?? "{}") as { room?: unknown; kind?: unknown };
-            room = typeof parsed.room === "string" ? readRoom(parsed.room) : null;
-            kind = typeof parsed.kind === "string" && KINDS.has(parsed.kind) ? parsed.kind : "";
-          } catch {
-            return Promise.reject(new Error("bad_payload"));
-          }
-          if (!room || !kind) return Promise.reject(new Error("bad_payload"));
-          // The pathname the browser chose has to be inside this room's own shelf.
-          if (!pathname.startsWith(`khulwa/${room}/${kind}/`)) return Promise.reject(new Error("bad_pathname"));
-          return {
-            allowedContentTypes: ALLOWED_TYPES,
-            maximumSizeInBytes: MAX_UPLOAD_BYTES,
-            addRandomSuffix: false,
-            allowOverwrite: false,
-          };
-        },
+      const stored = await put(pathname, file, {
+        access: "private",
+        contentType: file.type || "application/octet-stream",
+        addRandomSuffix: false,
       });
-      return Response.json(result);
+      return Response.json({
+        pathname: stored.pathname,
+        name,
+        kind,
+        size: file.size,
+        uploadedAt: new Date().toISOString(),
+      });
     } catch (error) {
-      console.error("[khulwa] upload token failed", String(error));
-      return fail(400, "upload_rejected");
+      console.error("[khulwa] put failed", String(error));
+      return fail(502, "put_failed");
     }
   }
 

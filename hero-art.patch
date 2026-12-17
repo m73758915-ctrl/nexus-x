@@ -1,0 +1,580 @@
+diff --git a/src/app/brand.css b/src/app/brand.css
+index 693c2b4..58c7262 100644
+--- a/src/app/brand.css
++++ b/src/app/brand.css
+@@ -14,229 +14,107 @@
+      to a still image.
+    ========================================================================= */
+ 
+-.nx-ofoq {
+-  --ofoq-gold: #e6c886;
+-  --ofoq-gold-hi: #f7e6bd;
+-  --ofoq-gold-deep: #a97f34;
+-  --ofoq-emerald: #0c6a52;
++/* =========================================================================
++   The hero: his artwork, the whole of it, and the light it gives off.
++
++   The picture is the mark. Nothing here crops it, skews it, recolours it or
++   sets its name a second time: the gold أُفُق, OFOQ and Beyond Every Limit are
++   already inside the frame, so the hero says the name once.
++
++   What moves is light, not the drawing:
++   - `nx-art__shine` is a warm band that crosses the gold on a slow cycle,
++     blended with soft-light so it lifts the metal and leaves the darks alone;
++   - `nx-art__glow` is the planet's own light spilling past the edge of the
++     picture, breathing. A gradient, not a second copy of the artwork, so a
++     phone still decodes one image;
++   - `nx-art__drift` moves the whole frame a few pixels over a minute, which
++     is the difference between a still picture and a frozen one.
++
++   Every frame is a transform or an opacity, so the compositor does the work.
++   ========================================================================= */
+ 
++.nx-art {
+   position: relative;
+-  display: grid;
+-  place-items: center;
+-  width: min(84vw, 540px);
+-  aspect-ratio: 1;
++  width: min(88vw, 560px);
+   isolation: isolate;
+-  transform: translate3d(0, calc(var(--p, 0) * -16px), 0);
+-  will-change: transform;
++  transform: translate3d(0, calc(var(--p, 0) * -14px), 0);
+ }
+ 
+-.nx-ofoq > * {
++/* the light the planet throws into the page */
++.nx-art__glow {
+   position: absolute;
+-  pointer-events: none;
+-}
+-
+-/* ---- the slow light in the air behind it ---------------------------- */
+-.nx-ofoq__haze {
+-  width: 168%;
+-  height: 168%;
+-  border-radius: 50%;
+-  background: conic-gradient(
+-    from 210deg,
+-    transparent 0deg,
+-    rgba(230, 200, 134, 0.09) 44deg,
+-    transparent 96deg,
+-    transparent 186deg,
+-    rgba(12, 106, 82, 0.16) 236deg,
+-    transparent 300deg,
+-    transparent 360deg
+-  );
+-  opacity: 0.45;
+-  animation: nx-ofoq-haze 150s linear infinite;
+-  will-change: transform;
+-}
+-
+-@keyframes nx-ofoq-haze {
+-  from { transform: rotate(0deg); }
+-  to   { transform: rotate(360deg); }
+-}
+-
+-/* the warm breath directly behind the planet */
+-.nx-ofoq__aura {
+-  width: 118%;
+-  height: 118%;
++  inset: 5%;
++  z-index: -1;
+   border-radius: 50%;
+   background: radial-gradient(
+     closest-side,
+-    rgba(230, 200, 134, 0.3),
+-    rgba(12, 106, 82, 0.18) 52%,
+-    transparent 78%
++    rgba(230, 200, 134, 0.38),
++    rgba(12, 106, 82, 0.3) 54%,
++    rgba(12, 106, 82, 0) 78%
+   );
+-  animation: nx-ofoq-breathe 9s ease-in-out infinite alternate;
++  filter: blur(26px);
++  opacity: 0.6;
++  animation: nx-art-breathe 9s ease-in-out infinite alternate;
+   will-change: transform, opacity;
+ }
+ 
+-@keyframes nx-ofoq-breathe {
+-  from { opacity: 0.55; transform: scale(0.94); }
+-  to   { opacity: 0.95; transform: scale(1.08); }
+-}
+-
+-/* ---- the rings: two orbits on different planes ---------------------- */
+-.nx-ofoq__orbit {
+-  width: 152%;
+-  height: 152%;
+-  perspective: 900px;
+-  transform-style: preserve-3d;
++@keyframes nx-art-breathe {
++  from { opacity: 0.4; transform: scale(0.93); }
++  to   { opacity: 0.85; transform: scale(1.05); }
+ }
+ 
+-.nx-ofoq__ring {
+-  position: absolute;
+-  inset: 0;
+-  border-radius: 50%;
+-  border: 1.5px solid rgba(230, 200, 134, 0.72);
+-  box-shadow:
+-    0 0 16px -5px rgba(230, 200, 134, 0.6),
+-    inset 0 0 16px -7px rgba(230, 200, 134, 0.6);
+-  transform-style: preserve-3d;
++/* the drift: half a percent across, over a minute, never a crop */
++.nx-art__drift {
++  position: relative;
++  display: block;
++  animation: nx-art-drift 52s ease-in-out infinite alternate;
+   will-change: transform;
+ }
+ 
+-.nx-ofoq__ring--a {
+-  animation: nx-ofoq-turn-a 110s linear infinite;
+-}
+-
+-.nx-ofoq__orbit--front {
+-  width: 152%;
+-  height: 152%;
+-  perspective: 900px;
+-  transform-style: preserve-3d;
+-}
+-
+-.nx-ofoq__orbit--front .nx-ofoq__ring {
+-  border-color: rgba(230, 200, 134, 0.3);
+-  border-width: 1px;
+-  box-shadow: none;
+-  animation: nx-ofoq-turn-c 190s linear infinite;
+-}
+-
+-@keyframes nx-ofoq-turn-c {
+-  from { transform: rotateX(70deg) rotateZ(20deg); }
+-  to   { transform: rotateX(70deg) rotateZ(380deg); }
+-}
+-
+-.nx-ofoq__ring--b {
+-  inset: 7%;
+-  border-width: 1px;
+-  border-color: rgba(230, 200, 134, 0.26);
+-  animation: nx-ofoq-turn-b 165s linear infinite;
+-}
+-
+-@keyframes nx-ofoq-turn-a {
+-  from { transform: rotateX(58deg) rotateZ(0deg); }
+-  to   { transform: rotateX(58deg) rotateZ(360deg); }
++@keyframes nx-art-drift {
++  from { transform: translate3d(-0.5%, 0.45%, 0); }
++  to   { transform: translate3d(0.5%, -0.45%, 0); }
+ }
+ 
+-@keyframes nx-ofoq-turn-b {
+-  from { transform: rotateX(66deg) rotateZ(360deg); }
+-  to   { transform: rotateX(66deg) rotateZ(0deg); }
+-}
+-
+-/* ---- the planet ------------------------------------------------------ */
+-.nx-ofoq__planet {
+-  width: 80%;
+-  height: 80%;
+-  border-radius: 50%;
+-  background:
+-    radial-gradient(70% 70% at 32% 18%, rgba(87, 211, 184, 0.26), transparent 58%),
+-    radial-gradient(52% 52% at 74% 78%, rgba(12, 106, 82, 0.5), transparent 62%),
+-    radial-gradient(closest-side at 50% 50%, #0a3a2b 0%, #072a20 56%, #03120d 100%);
+-  box-shadow:
+-    inset 0 0 0 1px rgba(230, 200, 134, 0.26),
+-    inset 14px 10px 60px rgba(87, 211, 184, 0.12),
+-    inset -26px -34px 80px rgba(0, 0, 0, 0.62),
+-    inset 0 -26px 46px -28px rgba(230, 200, 134, 0.4),
+-    0 40px 90px -52px rgba(87, 211, 184, 0.55);
+-}
+-
+-/* the sun coming over the horizon */
+-.nx-ofoq__glint {
+-  width: 46%;
+-  height: 26%;
+-  top: 3.5%;
+-  left: 27%;
+-  background: radial-gradient(closest-side, rgba(255, 247, 226, 0.9), rgba(230, 200, 134, 0.34) 46%, transparent 74%);
+-  filter: blur(0.5px);
+-  animation: nx-ofoq-glint 9s ease-in-out infinite alternate;
+-  will-change: transform, opacity;
+-}
+-
+-@keyframes nx-ofoq-glint {
+-  from { opacity: 0.62; transform: scale(0.92); }
+-  to   { opacity: 1; transform: scale(1.06); }
+-}
+-
+-/* ---- the name, as he drew it ---------------------------------------- */
+-.nx-ofoq__word {
+-  width: 100%;
+-  top: 50%;
+-  left: 50%;
+-  transform: translate3d(-50%, -44%, 0);
+-  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 26px rgba(230, 200, 134, 0.22));
+-}
+-
+-.nx-ofoq__word img {
++.nx-art__img {
+   display: block;
+   width: 100%;
+   height: auto;
++  aspect-ratio: 1 / 1;
++  /* the artwork's own dark, so the frame is never a white flash */
++  background: #04120e;
++}
++
++/* the band is clipped to the frame it lights, so it never smears on the page */
++.nx-art__clip {
++  position: absolute;
++  inset: 0;
++  overflow: hidden;
++  pointer-events: none;
+ }
+ 
+-/* the shine that crosses the gold, masked to the letters themselves */
+-.nx-ofoq__shine {
++.nx-art__shine {
+   position: absolute;
+   inset: 0;
+   background: linear-gradient(
+-    104deg,
+-    transparent 40%,
+-    rgba(255, 249, 232, 0.55) 48%,
+-    rgba(255, 255, 255, 0.85) 51%,
+-    rgba(255, 249, 232, 0.4) 55%,
+-    transparent 63%
++    102deg,
++    rgba(255, 246, 220, 0) 26%,
++    rgba(255, 246, 220, 0.09) 40%,
++    rgba(255, 249, 232, 0.17) 50%,
++    rgba(255, 246, 220, 0.08) 60%,
++    rgba(255, 246, 220, 0) 74%
+   );
+-  mix-blend-mode: screen;
+-  -webkit-mask-image: url("/brand/ofoq-word.webp");
+-  mask-image: url("/brand/ofoq-word.webp");
+-  -webkit-mask-size: 100% 100%;
+-  mask-size: 100% 100%;
+-  -webkit-mask-repeat: no-repeat;
+-  mask-repeat: no-repeat;
+-  transform: translate3d(-130%, 0, 0);
+-  animation: nx-ofoq-shine 11s ease-in-out infinite;
++  filter: blur(16px);
++  transform: translate3d(-115%, 0, 0);
++  animation: nx-art-shine 14s ease-in-out infinite;
+   will-change: transform, opacity;
+ }
+ 
+-@keyframes nx-ofoq-shine {
+-  0%        { transform: translate3d(-130%, 0, 0); opacity: 0; }
+-  46%       { transform: translate3d(-130%, 0, 0); opacity: 0; }
+-  54%       { opacity: 0.9; }
+-  78%       { transform: translate3d(130%, 0, 0); opacity: 0; }
+-  100%      { transform: translate3d(130%, 0, 0); opacity: 0; }
+-}
+-
+-/* ---- the wordmark under the stage ----------------------------------- */
+-.nx-ofoq-latin {
+-  font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+-  font-weight: 600;
+-  letter-spacing: 0.52em;
+-  text-indent: 0.52em;
+-  color: var(--nx-gold);
+-}
+-
+-.nx-ofoq-tag {
+-  font-size: clamp(0.62rem, 1.5vw, 0.72rem);
+-  font-weight: 500;
+-  letter-spacing: 0.3em;
+-  text-indent: 0.3em;
+-  text-transform: uppercase;
+-  color: var(--nx-soft);
++@keyframes nx-art-shine {
++  0%, 36%   { transform: translate3d(-115%, 0, 0); opacity: 0; }
++  44%       { opacity: 1; }
++  84%       { transform: translate3d(115%, 0, 0); opacity: 1; }
++  90%, 100% { transform: translate3d(115%, 0, 0); opacity: 0; }
+ }
+ 
+ /* ---- the name in the shell: أُفُق with OFOQ under it ----------------- */
+@@ -274,80 +152,73 @@
+ /* =========================================================================
+    Stepping the motion down. Three tiers, in this order: a weak device, the
+    saved preference, and the operating system's own setting. Each one keeps
+-   the mark painted; only the movement goes.
++   the artwork painted; only the movement goes.
+    ========================================================================= */
+ 
+-/* weak device: the haze and the shine are the first things to go, because
+-   they are the two full-size layers; the rings and the breath stay */
+-.nx-lite .nx-ofoq__haze,
+-.nx-lite .nx-ofoq__shine {
++/* weak device: the shine is a full-frame blended layer, so it goes first;
++   the drift stops and the breath slows to a crawl */
++.nx-lite .nx-art__shine {
+   display: none;
+ }
+ 
+-.nx-lite .nx-ofoq__aura {
++.nx-lite .nx-art__drift {
++  animation: none;
++}
++
++.nx-lite .nx-art__glow {
+   animation-duration: 14s;
+ }
+ 
+-.nx-motion-reduced .nx-ofoq__haze,
+-.nx-motion-off .nx-ofoq__haze {
++.nx-motion-off .nx-art__shine,
++.nx-motion-reduced .nx-art__shine {
+   display: none;
+ }
+ 
+-.nx-motion-off .nx-ofoq__aura,
+-.nx-motion-off .nx-ofoq__glint,
+-.nx-motion-off .nx-ofoq__ring,
+-.nx-motion-off .nx-ofoq__shine,
++.nx-motion-off .nx-art__glow,
++.nx-motion-off .nx-art__drift,
+ .nx-motion-off .nx-brand-mark__rings {
+   animation: none !important;
+ }
+ 
+-.nx-motion-reduced .nx-ofoq__shine,
+-.nx-motion-reduced .nx-ofoq__glint {
+-  animation: none !important;
+-}
+-
+-.nx-motion-reduced .nx-ofoq__ring {
+-  animation-duration: 420s;
++.nx-motion-reduced .nx-art__drift {
++  animation-duration: 130s;
+ }
+ 
+-.nx-motion-reduced .nx-ofoq__aura {
+-  animation-duration: 26s;
++.nx-motion-reduced .nx-art__glow {
++  animation-duration: 24s;
+ }
+ 
+-/* a phone pays for every full-screen layer, so the air is still on one */
++/* a phone pays for every full-frame layer, so the light runs slower there */
+ @media (max-width: 640px) {
+-  .nx-ofoq {
+-    width: min(78vw, 340px);
++  .nx-art {
++    width: min(92vw, 360px);
+   }
+ 
+-  .nx-ofoq__haze {
+-    display: none;
++  .nx-art__glow {
++    filter: blur(18px);
+   }
+ 
+-  .nx-ofoq__shine {
+-    animation-duration: 14s;
++  .nx-art__shine {
++    animation-duration: 18s;
+   }
+ }
+ 
+ @media (prefers-reduced-motion: reduce) {
+-  .nx-ofoq,
+-  .nx-ofoq__haze,
+-  .nx-ofoq__aura,
+-  .nx-ofoq__glint,
+-  .nx-ofoq__ring,
+-  .nx-ofoq__shine,
++  .nx-art,
++  .nx-art__glow,
++  .nx-art__drift,
++  .nx-art__shine,
+   .nx-brand-mark__rings {
+     animation: none !important;
+     transform: none;
+   }
+ 
+-  .nx-ofoq__haze,
+-  .nx-ofoq__shine {
++  .nx-art__shine {
+     display: none;
+   }
+ 
+-  .nx-ofoq__aura {
+-    opacity: 0.85;
++  .nx-art__glow {
++    opacity: 0.7;
+   }
+ }
+ 
+diff --git a/src/components/home/hero-mark.tsx b/src/components/home/hero-mark.tsx
+index b803f57..62f9dc3 100644
+--- a/src/components/home/hero-mark.tsx
++++ b/src/components/home/hero-mark.tsx
+@@ -3,20 +3,20 @@
+ import { useEffect, useRef } from "react";
+ 
+ /**
+- * The mark at the size it can be seen: the planet, its two gold orbits, and
+- * أُفُق in the gold it was drawn in.
++ * The hero is his artwork, the whole of it: the planet, the city on the
++ * horizon, the gold أُفُق cut across it, OFOQ and Beyond Every Limit beneath.
++ * The picture is the mark and it is the only place the name appears in the
++ * hero — setting OFOQ again under it would say the same thing twice.
+  *
+- * The artwork is the source of the letterforms (the logotype is cut out of
+- * it, gold on transparent), and the planet and the rings around it are drawn
+- * here instead of being a picture, so they can actually turn and so the whole
+- * thing stays sharp from 340px on a phone to 540px on a desktop.
++ * What moves is the light, never the drawing: a warm band crossing the gold,
++ * the glow behind the planet breathing, and a drift slow enough that the
++ * picture reads as alive rather than animated. The picture itself is never
++ * cropped, skewed or recoloured; it is fitted whole at whatever size the
++ * column gives it.
+  *
+- * The motion lives in brand.css: every frame there is a transform or an
+- * opacity, never a layout or a paint of the page. This file only adds the
+- * two things a stylesheet cannot know — how far the page has scrolled and
+- * where the pointer is — and it writes them as two custom properties from
+- * inside a requestAnimationFrame, so a burst of scroll events still costs
+- * one frame.
++ * The stylesheet owns the animation. This file only feeds it how far the page
++ * has scrolled, from inside a requestAnimationFrame, so a burst of scroll
++ * events costs one frame.
+  */
+ export function HeroMark() {
+   const ref = useRef<HTMLDivElement>(null);
+@@ -26,7 +26,6 @@ export function HeroMark() {
+     if (!el) return;
+ 
+     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+     const lite = document.documentElement.classList.contains("nx-lite");
+     let queued = 0;
+ 
+@@ -39,28 +38,12 @@ export function HeroMark() {
+       if (reduce.matches || lite) return;
+       if (!queued) queued = requestAnimationFrame(flush);
+     };
+-    const onMove = (event: PointerEvent) => {
+-      if (reduce.matches || lite || !fine.matches) return;
+-      const rect = el.getBoundingClientRect();
+-      const tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+-      const ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+-      el.style.setProperty("--tx", tx.toFixed(3));
+-      el.style.setProperty("--ty", ty.toFixed(3));
+-    };
+-    const onLeave = () => {
+-      el.style.setProperty("--tx", "0");
+-      el.style.setProperty("--ty", "0");
+-    };
+ 
+     window.addEventListener("scroll", onScroll, { passive: true });
+-    window.addEventListener("pointermove", onMove, { passive: true });
+-    window.addEventListener("pointerleave", onLeave);
+     flush();
+ 
+     return () => {
+       window.removeEventListener("scroll", onScroll);
+-      window.removeEventListener("pointermove", onMove);
+-      window.removeEventListener("pointerleave", onLeave);
+       if (queued) cancelAnimationFrame(queued);
+     };
+   }, []);
+@@ -68,37 +51,27 @@ export function HeroMark() {
+   return (
+     <div
+       ref={ref}
+-      className="nx-ofoq"
++      className="nx-art"
+       role="img"
+-      aria-label="أُفُق — OFOQ"
+-      style={
+-        {
+-          "--tx": 0,
+-          "--ty": 0,
+-          "--p": 0,
+-        } as React.CSSProperties
+-      }
++      aria-label="أُفُق — OFOQ · Beyond Every Limit"
++      style={{ "--p": 0 } as React.CSSProperties}
+     >
+-      <span className="nx-ofoq__haze" aria-hidden="true" />
+-      <span className="nx-ofoq__aura" aria-hidden="true" />
+-      <span className="nx-ofoq__orbit" aria-hidden="true">
+-        <span className="nx-ofoq__ring nx-ofoq__ring--a" />
+-        <span className="nx-ofoq__ring nx-ofoq__ring--b" />
+-      </span>
+-      <span className="nx-ofoq__planet" aria-hidden="true" />
+-      <span className="nx-ofoq__glint" aria-hidden="true" />
+-      <span className="nx-ofoq__orbit nx-ofoq__orbit--front" aria-hidden="true">
+-        <span className="nx-ofoq__ring" />
+-      </span>
+-      <span className="nx-ofoq__word">
++      <span className="nx-art__glow" aria-hidden="true" />
++      <span className="nx-art__drift">
+         <img
+-          src="/brand/ofoq-word.webp"
++          className="nx-art__img"
++          src="/brand/ofoq-art-1080.webp"
++          srcSet="/brand/ofoq-art-480.webp 480w, /brand/ofoq-art-760.webp 760w, /brand/ofoq-art-1080.webp 1080w, /brand/ofoq-art-1254.webp 1254w"
++          sizes="(max-width: 640px) 92vw, 560px"
++          width={1254}
++          height={1254}
+           alt=""
+-          width={637}
+-          height={351}
+           decoding="async"
++          fetchPriority="high"
+         />
+-        <span className="nx-ofoq__shine" aria-hidden="true" />
++        <span className="nx-art__clip" aria-hidden="true">
++          <span className="nx-art__shine" />
++        </span>
+       </span>
+     </div>
+   );
+diff --git a/src/components/home/landing.tsx b/src/components/home/landing.tsx
+index cd6604e..739571e 100644
+--- a/src/components/home/landing.tsx
++++ b/src/components/home/landing.tsx
+@@ -9,8 +9,10 @@ import { HeroMark } from "@/components/home/hero-mark";
+  * There is no sentence here on purpose — the name is the message, and the space
+  * around it is what makes the page read as deliberate rather than unfinished.
+  *
+- * The heading is the logotype the mark carries; the readable name for a screen
+- * reader and for a search engine sits in the heading as text.
++ * The mark is his artwork, and the artwork already carries أُفُق, OFOQ and
++ * Beyond Every Limit inside it. So the name is set once, by the picture, and
++ * not again underneath it. The heading keeps the readable name for a screen
++ * reader and for a search engine.
+  */
+ export function Landing() {
+   const { t } = useI18n();
+@@ -23,19 +25,7 @@ export function Landing() {
+         <HeroMark />
+       </div>
+ 
+-      <div
+-        className="nx-fog mt-3 flex flex-col items-center gap-2"
+-        style={{ "--i": 1 } as React.CSSProperties}
+-      >
+-        <p className="nx-ofoq-latin" dir="ltr">
+-          OFOQ
+-        </p>
+-        <p className="nx-ofoq-tag" dir="ltr">
+-          Beyond Every Limit
+-        </p>
+-      </div>
+-
+-      <div className="nx-fog mt-11" style={{ "--i": 2 } as React.CSSProperties}>
++      <div className="nx-fog mt-8 sm:mt-10" style={{ "--i": 2 } as React.CSSProperties}>
+         <Link
+           prefetch={false}
+           href="/start"

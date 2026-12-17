@@ -18,7 +18,7 @@ export default function BookPreview() {
   if (!mounted) return null;
   return createPortal(
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: backdrop ? "#0b1712" : "transparent" }}>
-      <BookScene phase={phase} title="NEXUS X" tagline="كل ما تحتاجه. كون واحد." backdrop={backdrop} mirror />
+      <BookScene phase={phase} title="NEXUS X" tagline="كل ما تحتاجه. كون واحد." backdrop={backdrop} mirror modelUrl={new URLSearchParams(window.location.search).get("model") || undefined} />
     </div>,
     document.body,
   );

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sections } from "@/lib/sections";
 import {
   backdropTexture,
@@ -46,6 +47,7 @@ export function BookScene({
   live = false,
   backdrop = false,
   light = false,
+  modelUrl,
   className,
 }: {
   phase: BookPhase;
@@ -55,6 +57,7 @@ export function BookScene({
   live?: boolean;
   backdrop?: boolean;
   light?: boolean;
+  modelUrl?: string;
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -202,8 +205,39 @@ export function BookScene({
     if (mirror) book.scale.x = -1;
     scene.add(book);
 
-    const refs = buildBook({ book, cloth, paper, paperPlain, edges, foil, small });
-    const items = buildItems({ book, icons: iconsRef.current, small });
+    // An authored model, when there is one, stands in for the built book: it is
+    // the same room, the same lights, the same surface.
+    let refs: BookRefs | null = null;
+    let items: Item[] = [];
+    if (modelUrl) {
+      const loader = new GLTFLoader();
+      const base = modelUrl.slice(0, modelUrl.lastIndexOf("/") + 1);
+      fetch(modelUrl)
+        .then((response) => response.text())
+        .then((text) => {
+          loader.parse(text, base, (gltf) => {
+            const root = gltf.scene;
+            const box = new THREE.Box3().setFromObject(root);
+            const size = box.getSize(new THREE.Vector3());
+            const centre = box.getCenter(new THREE.Vector3());
+            const scale = 0.9 / Math.max(size.x, size.z);
+            root.scale.setScalar(scale);
+            root.position.set(-centre.x * scale, -box.min.y * scale, -centre.z * scale);
+            root.traverse((child) => {
+              const mesh = child as THREE.Mesh;
+              if (mesh.isMesh) {
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+              }
+            });
+            book.add(root);
+          }, (error) => console.error("book model parse failed", error));
+        })
+        .catch((error) => console.error("book model fetch failed", error));
+    } else {
+      refs = buildBook({ book, cloth, paper, paperPlain, edges, foil, small });
+      items = buildItems({ book, icons: iconsRef.current, small });
+    }
     const settle = new THREE.Group();
     book.add(settle);
 
@@ -250,8 +284,12 @@ export function BookScene({
       state.items = THREE.MathUtils.damp(state.items, target.items, 4.2, dt);
       elapsed += dt;
 
-      applyBook(refs, state, elapsed, live && !reduce);
-      applyItems(items, state, elapsed, live && !reduce);
+      if (refs) applyBook(refs, state, elapsed, live && !reduce);
+      if (items.length) applyItems(items, state, elapsed, live && !reduce);
+      if (modelUrl) {
+        book.position.x = 0;
+        book.rotation.y = (live ? Math.sin(elapsed * 0.25) * 0.12 : 0) - 0.5;
+      }
 
       // the whole object slides so the closed book is centred on its cover and
       // the open spread is centred on its gutter
@@ -317,6 +355,7 @@ export function BookScene({
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      console.info("book scene: cleanup");
       w0.__bookCleanups = (w0.__bookCleanups ?? 0) + 1;
       running = false;
       cancelAnimationFrame(frame);
@@ -334,7 +373,7 @@ export function BookScene({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [title, tagline, mirror, live, backdrop, light]);
+  }, [title, tagline, mirror, live, backdrop, light, modelUrl]);
 
   return (
     <div ref={hostRef} className={className} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>

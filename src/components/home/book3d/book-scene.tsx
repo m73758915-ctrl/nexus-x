@@ -75,9 +75,9 @@ export function BookScene({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
     renderer.setClearAlpha(0);
     host.appendChild(renderer.domElement);
     renderer.domElement.style.width = "100%";
@@ -92,14 +92,14 @@ export function BookScene({
     }
     const camera = new THREE.PerspectiveCamera(30, 1.62, 0.1, 40);
     camera.position.set(0, 1.32, 2.05);
-    const lookAt = new THREE.Vector3(0, 0.14, 0);
+    const lookAt = new THREE.Vector3(0, 0.06, 0);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.8;
 
-    const key = new THREE.DirectionalLight(0xfff3dc, 2.9);
+    const key = new THREE.DirectionalLight(0xfff3dc, 1.45);
     key.position.set(2.1, 3.5, 2.3);
     key.castShadow = true;
     key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
@@ -109,19 +109,21 @@ export function BookScene({
     key.shadow.camera.bottom = -1.9;
     key.shadow.camera.near = 0.4;
     key.shadow.camera.far = 8;
-    key.shadow.bias = -0.0006;
-    key.shadow.normalBias = 0.008;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.004;
+    key.shadow.radius = 5;
+    key.shadow.blurSamples = 12;
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(0x9fc9bd, 0.5);
+    const fill = new THREE.DirectionalLight(0x9fc9bd, 0.35);
     fill.position.set(-2.4, 1.4, 1.2);
     scene.add(fill);
-    scene.add(new THREE.AmbientLight(0x2a3a33, 0.5));
+    scene.add(new THREE.AmbientLight(0x2a3a33, 0.28));
 
     // the surface the book rests on, drawn in the scene: warm where the light
     // pools, fading out at the edges so it never draws a hard line
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.4, 6.4),
+      new THREE.PlaneGeometry(14, 14),
       new THREE.MeshBasicMaterial({
         map: groundTexture(light),
         transparent: true,
@@ -135,26 +137,13 @@ export function BookScene({
 
     // and the shadow it presses into that surface
     const shade = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 3.4),
-      new THREE.ShadowMaterial({ opacity: 0.4, color: 0x04120d }),
+      new THREE.PlaneGeometry(3.0, 3.0),
+      new THREE.ShadowMaterial({ opacity: 0.2, color: 0x04120d }),
     );
     shade.rotation.x = -Math.PI / 2;
     shade.position.y = -0.001;
     shade.receiveShadow = true;
     scene.add(shade);
-
-    const contact = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.7, 2.0),
-      new THREE.MeshBasicMaterial({
-        map: contactShadowTexture(),
-        transparent: true,
-        depthWrite: false,
-        opacity: 0.85,
-      }),
-    );
-    contact.rotation.x = -Math.PI / 2;
-    contact.position.y = 0.0005;
-    scene.add(contact);
 
     // ---- materials -------------------------------------------------------
     const clothNormal = clothNormalMap();
@@ -163,11 +152,11 @@ export function BookScene({
 
     const cloth = new THREE.MeshPhysicalMaterial({
       color: 0x0e3b31,
-      roughness: 0.78,
+      roughness: 0.62,
       metalness: 0,
       normalMap: clothNormal,
-      normalScale: new THREE.Vector2(0.5, 0.5),
-      sheen: 0.5,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      sheen: 0.65,
       sheenColor: new THREE.Color(0x8fd0bb),
       sheenRoughness: 0.7,
       clearcoat: 0.12,
@@ -237,8 +226,8 @@ export function BookScene({
       // keep the whole object in frame at any width: the closed book, then the
       // open spread, with room above for what comes out of the gutter
       fit = {
-        closed: 1.12 / 2 / (half * camera.aspect) * 1.18,
-        open: 2.06 / 2 / (half * camera.aspect) * 1.06,
+        closed: 1.16 / 2 / (half * camera.aspect) * 1.22,
+        open: 2.12 / 2 / (half * camera.aspect) * 1.14,
       };
     };
     resize();
@@ -259,14 +248,14 @@ export function BookScene({
       // the open spread is centred on its gutter
       book.position.x = 0.5 * state.open * (mirror ? -1 : 1);
       const dist = THREE.MathUtils.lerp(fit.closed, fit.open, state.open);
+      // a low three-quarter view: the book rests on a surface rather than
+      // being looked down on
       camera.position.set(
         Math.sin(elapsed * 0.16) * 0.03 * (live ? 1 : 0),
-        dist * 0.62,
-        dist,
+        dist * 0.46 + 0.05,
+        dist * 0.95,
       );
       camera.lookAt(lookAt);
-      contact.scale.setScalar(1 + 0.35 * state.open);
-      contact.position.x = book.position.x;
       ground.position.x = book.position.x;
     };
 
@@ -361,17 +350,16 @@ type BookRefs = {
   spine: THREE.Mesh;
   block: THREE.Mesh;
   sheets: THREE.InstancedMesh;
-  topPage: THREE.Mesh;
   pages: THREE.Mesh[];
 };
 
-const BLOCK_W = 0.96;
+const BLOCK_W = 0.94;
 const BLOCK_D = 0.64;
-const BLOCK_H = 0.085;
+const BLOCK_H = 0.078;
 const BOARD = 1.0;
 const BOARD_D = 0.68;
-const SPINE_X = -0.5;
-const TOP_Y = BLOCK_H + 0.014;
+const SPINE_X = -0.47;
+const TOP_Y = 0.012 + BLOCK_H;
 
 function buildBook({
   book,
@@ -391,31 +379,40 @@ function buildBook({
   small: boolean;
 }): BookRefs {
   // back board
-  const backBoard = new THREE.Mesh(new RoundedBoxGeometry(BOARD, 0.012, BOARD_D, 2, 0.004), cloth);
-  backBoard.position.set(0, 0.006, 0);
+  const backBoard = new THREE.Mesh(new RoundedBoxGeometry(BOARD, 0.01, BOARD_D, 2, 0.004), cloth);
+  backBoard.position.set(0, 0.005, 0);
   backBoard.castShadow = true;
   backBoard.receiveShadow = true;
   book.add(backBoard);
 
-  // the block: paper on top and bottom, sheet edges on every side
-  const blockMats = [edges, edges, paperPlain, paperPlain, edges, edges];
-  const block = new THREE.Mesh(new THREE.BoxGeometry(BLOCK_W, BLOCK_H, BLOCK_D, 1, 1, 1), blockMats);
+  // One block: paper on top and bottom, stacked sheet edges on every side, so
+  // both halves of the spread come off the same bound object.
+  const blockMats = [edges, edges, paper, paperPlain, edges, edges];
+  const block = new THREE.Mesh(new THREE.BoxGeometry(BLOCK_W, BLOCK_H, BLOCK_D), blockMats);
   block.position.set(0, 0.012 + BLOCK_H / 2, 0);
   block.castShadow = true;
   block.receiveShadow = true;
   book.add(block);
 
-  // individual sheets at the fore-edge, so the stack is a stack
-  const sheetCount = small ? 26 : 54;
-  const sheets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.0014, BLOCK_D - 0.004), edges, sheetCount);
+  // the fore-edge: individual sheets, slightly out of line, so the stack reads
+  // as paper and not as a wedge
+  const sheetCount = small ? 34 : 72;
+  const sheets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.006, 0.0011, BLOCK_D - 0.002), edges, sheetCount);
   const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const v = new THREE.Vector3();
+  const sc = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < sheetCount; i += 1) {
     const t = i / (sheetCount - 1);
-    m.makeTranslation(
-      BLOCK_W / 2 - 0.002 + (Math.random() - 0.5) * 0.004,
-      0.012 + 0.001 + t * (BLOCK_H - 0.003),
-      (Math.random() - 0.5) * 0.002,
+    e.set(0, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.012);
+    q.setFromEuler(e);
+    v.set(
+      BLOCK_W / 2 - 0.001 + (Math.random() - 0.5) * 0.005 + t * 0.002,
+      0.013 + t * (BLOCK_H - 0.002),
+      (Math.random() - 0.5) * 0.004,
     );
+    m.compose(v, q, sc);
     sheets.setMatrixAt(i, m);
   }
   sheets.instanceMatrix.needsUpdate = true;
@@ -423,64 +420,65 @@ function buildBook({
   sheets.receiveShadow = true;
   book.add(sheets);
 
-  // the right-hand page of the spread
-  const topPage = new THREE.Mesh(new THREE.PlaneGeometry(BLOCK_W - 0.006, BLOCK_D - 0.008), paper);
-  topPage.rotation.x = -Math.PI / 2;
-  topPage.position.set(0, TOP_Y, 0);
-  topPage.receiveShadow = true;
-  book.add(topPage);
-
   // the front board, hinged on the spine
   const cover = new THREE.Group();
-  cover.position.set(SPINE_X, TOP_Y + 0.006, 0);
+  cover.position.set(SPINE_X, TOP_Y + 0.005, 0);
   book.add(cover);
 
-  const boardMats = [cloth, cloth, cloth, paperPlain, cloth, cloth];
-  const board = new THREE.Mesh(new RoundedBoxGeometry(BOARD, 0.012, BOARD_D, 2, 0.004), boardMats);
+  const boardMats = [cloth, cloth, cloth, cloth, cloth, cloth];
+  const board = new THREE.Mesh(new RoundedBoxGeometry(BOARD, 0.01, BOARD_D, 2, 0.004), boardMats);
   board.position.set(BOARD / 2, 0, 0);
   board.castShadow = true;
   board.receiveShadow = true;
   cover.add(board);
 
-  // the inside of the front board: a real page, its own surface facing the
-  // reader once the cover has swung round, so it takes the light like paper
-  const innerPage = new THREE.Mesh(new THREE.PlaneGeometry(BOARD - 0.05, BOARD_D - 0.05), paper);
+  // the inside of the front board: a page, sitting flush on the board so there
+  // is no gap anywhere in the spread
+  const innerPage = new THREE.Mesh(new THREE.PlaneGeometry(BOARD - 0.04, BOARD_D - 0.04), paper);
   innerPage.rotation.x = Math.PI / 2;
-  innerPage.position.set(BOARD / 2, -0.0064, 0);
+  innerPage.position.set(BOARD / 2, -0.0052, 0);
   innerPage.receiveShadow = true;
   cover.add(innerPage);
 
   // the foil title sits a hair proud of the cloth so it catches the key light
-  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.54), foil);
+  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.5), foil);
   stamp.rotation.x = -Math.PI / 2;
-  stamp.position.set(BOARD / 2, 0.0064, 0);
+  stamp.position.set(BOARD / 2, 0.0056, 0);
   cover.add(stamp);
 
-  // the hinge crease: a thin recessed strip along the spine side of the board
+  // the hinge crease along the spine side of the board
   const crease = new THREE.Mesh(
-    new THREE.BoxGeometry(0.012, 0.0016, BOARD_D - 0.02),
-    new THREE.MeshStandardMaterial({ color: 0x08251d, roughness: 0.9 }),
+    new THREE.BoxGeometry(0.014, 0.0012, BOARD_D - 0.02),
+    new THREE.MeshStandardMaterial({ color: 0x07211a, roughness: 0.95 }),
   );
-  crease.position.set(0.024, 0.0058, 0);
+  crease.position.set(0.022, 0.0052, 0);
   cover.add(crease);
 
-  // the spine itself: a half round of cloth wrapping the block's edge
+  // the spine: a half round of cloth wrapping the block's edge, joining the two
+  // boards so nothing shows through the gutter
   const spine = new THREE.Mesh(
-    new THREE.CylinderGeometry(BLOCK_H / 2 + 0.004, BLOCK_H / 2 + 0.004, BOARD_D, 24, 1, true, Math.PI * 0.5, Math.PI),
-    cloth,
+    new RoundedBoxGeometry(0.024, BLOCK_H + 0.012, BOARD_D, 2, 0.006),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x0a2c24,
+      roughness: 0.7,
+      metalness: 0,
+      normalMap: cloth.normalMap,
+      normalScale: new THREE.Vector2(0.4, 0.4),
+      sheen: 0.4,
+      sheenColor: new THREE.Color(0x5f9d8a),
+    }),
   );
-  spine.rotation.x = Math.PI / 2;
-  spine.position.set(SPINE_X, 0.012 + BLOCK_H / 2, 0);
+  spine.position.set(SPINE_X - 0.006, 0.012 + BLOCK_H / 2, 0);
   spine.castShadow = true;
   spine.receiveShadow = true;
   book.add(spine);
 
-  // the pages that lift and turn
+  // the pages that lift and turn, hinged at the gutter
   const pages: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i += 1) {
-    const geometry = new THREE.PlaneGeometry(1, 1, small ? 18 : 30, 4);
+    const geometry = new THREE.PlaneGeometry(1, 1, small ? 20 : 34, 4);
     const mesh = new THREE.Mesh(geometry, paper);
-    mesh.position.set(SPINE_X + 0.02, TOP_Y + 0.0012 + i * 0.0007, 0);
+    mesh.position.set(SPINE_X + 0.01, TOP_Y + 0.0016 + i * 0.0008, 0);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -488,35 +486,35 @@ function buildBook({
     pages.push(mesh);
   }
 
-  return { cover, board, spine, block, sheets, topPage, pages };
+  return { cover, board, spine, block, sheets, pages };
 }
 
 function applyBook(refs: BookRefs, state: { open: number; turn: number }, elapsed: number, live: boolean) {
   const open = state.open;
-  const idle = live ? Math.sin(elapsed * 0.7) * 0.012 : 0;
+  const idle = live ? Math.sin(elapsed * 0.7) * 0.008 : 0;
 
-  // the cover swings on its hinge and drops to the table as it comes round
-  refs.cover.rotation.z = -Math.PI * 0.985 * open + idle * open;
-  refs.cover.position.y = TOP_Y + 0.006 - (TOP_Y - 0.002) * open;
-
-  refs.spine.rotation.y = -0.06 * open;
+  // the cover swings on its hinge and comes to rest on the surface
+  refs.cover.rotation.z = -Math.PI * open + idle * open;
+  refs.cover.position.y = TOP_Y + 0.005 - (TOP_Y + 0.005 - 0.005) * open;
 
   const L = BLOCK_W - 0.02;
   const cols = (refs.pages[0].geometry as THREE.PlaneGeometry).parameters.widthSegments;
   const rows = (refs.pages[0].geometry as THREE.PlaneGeometry).parameters.heightSegments;
 
   refs.pages.forEach((page, index) => {
-    const span = 0.46;
+    const span = 0.44;
     const p = THREE.MathUtils.clamp((state.turn - index * 0.16) / span, 0, 1);
     const eased = p * p * (3 - 2 * p);
-    const bend = 0.95 * Math.sin(Math.PI * eased) + (live ? 0.05 * Math.sin(elapsed * 1.3 + index) : 0);
+    // the sheet bends as it lifts and straightens as it lands; at rest it is
+    // flat on the block, so nothing pokes out of the gutter
+    const bend = 1.05 * Math.sin(Math.PI * eased);
     const position = page.geometry.attributes.position as THREE.BufferAttribute;
     let x = 0;
     let y = 0;
     const step = 1 / cols;
     for (let ix = 0; ix <= cols; ix += 1) {
       const u = ix / cols;
-      const angle = eased * Math.PI + bend * Math.sin(Math.PI * u) * 0.9;
+      const angle = eased * Math.PI + bend * Math.sin(Math.PI * u) * 0.85;
       if (ix > 0) {
         x += Math.cos(angle) * step * L;
         y += Math.sin(angle) * step * L;
@@ -524,15 +522,17 @@ function applyBook(refs: BookRefs, state: { open: number; turn: number }, elapse
       for (let iy = 0; iy <= rows; iy += 1) {
         const i = ix + iy * (cols + 1);
         position.setX(i, x);
-        position.setY(i, y + Math.sin(u * Math.PI) * 0.004 * Math.sin(eased * Math.PI));
+        position.setY(i, y + Math.sin(u * Math.PI) * 0.003 * Math.sin(eased * Math.PI));
         position.setZ(i, ((iy / rows) - 0.5) * (BLOCK_D - 0.02));
       }
     }
     position.needsUpdate = true;
+    // the sheet comes down as it turns: it lands on the open cover, level with
+    // the surface, instead of hanging in the air above it
+    page.position.y = THREE.MathUtils.lerp(TOP_Y + 0.0016 + index * 0.0008, 0.0132 + index * 0.0009, eased);
     page.geometry.computeVertexNormals();
     page.geometry.computeBoundingSphere();
-    // a page that has not started turning stays tucked under the one above it
-    page.visible = true;
+    page.visible = index === 0 || eased > 0.001 || state.turn > index * 0.16;
   });
 }
 
@@ -543,6 +543,8 @@ type Item = {
   to: THREE.Vector3;
   spin: number;
   bob: number;
+  scale: number;
+  shadow: THREE.Mesh;
 };
 
 function iconTexture(markup: string, size = 256, blur = 0) {
@@ -628,7 +630,7 @@ function buildItems({
     }
 
     const group = new THREE.Group();
-    const slab = new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.15, 0.045, 3, 0.012), body);
+    const slab = new THREE.Mesh(new RoundedBoxGeometry(0.118, 0.118, 0.036, 3, 0.01), body);
     slab.castShadow = true;
     slab.receiveShadow = true;
     group.add(slab);
@@ -637,7 +639,7 @@ function buildItems({
     const markup = host?.innerHTML ?? "";
     const far = depth < 0.16;
     const glyph = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.092, 0.092),
+      new THREE.PlaneGeometry(0.072, 0.072),
       new THREE.MeshStandardMaterial({
         color: paletteEntry.kind === "ceramic" ? 0x6a5a3a : 0xf0dfb6,
         metalness: paletteEntry.kind === "ceramic" ? 0.2 : 0.9,
@@ -648,27 +650,45 @@ function buildItems({
         envMapIntensity: 1.2,
       }),
     );
-    glyph.position.set(0, 0, 0.023);
+    glyph.position.set(0, 0, 0.0185);
     group.add(glyph);
 
     // an engraved lip: the glyph sits in a shallow recess
     const recess = new THREE.Mesh(
-      new THREE.RingGeometry(0.062, 0.075, 32),
+      new THREE.RingGeometry(0.049, 0.058, 32),
       new THREE.MeshStandardMaterial({ color: 0x000000, transparent: true, opacity: 0.16, roughness: 1 }),
     );
-    recess.position.set(0, 0, 0.0227);
+    recess.position.set(0, 0, 0.0182);
     group.add(recess);
 
-    group.position.set(-0.5, TOP_Y, 0);
+    group.position.set(-0.47, TOP_Y, 0);
     book.add(group);
 
+    // a soft contact shadow on the paper under each object, so it sits on the
+    // page instead of floating over it
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.26, 0.26),
+      new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, depthWrite: false, opacity: 0.5 }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(-0.47, TOP_Y + 0.0008, 0);
+    book.add(shadow);
+
+    // uneven: not a row of equal tiles, but objects at their own size and depth
+    const jitter = ((index * 37) % 11) / 11;
     items.push({
       group,
       icon: glyph,
-      from: new THREE.Vector3(-0.5, TOP_Y + 0.01, 0),
-      to: new THREE.Vector3(-0.5 + x * 0.58, 0.30 + 0.17 * (1 - x * x) + (index % 2) * 0.04, depth),
-      spin: (index % 2 === 0 ? 1 : -1) * (0.5 + 0.25 * (index % 3)),
+      from: new THREE.Vector3(-0.47, TOP_Y + 0.008, 0),
+      to: new THREE.Vector3(
+        -0.47 + x * 0.52 + (jitter - 0.5) * 0.06,
+        0.155 + 0.115 * (1 - x * x) + (index % 3) * 0.028 + jitter * 0.03,
+        0.16 + jitter * 0.22,
+      ),
+      spin: (index % 2 === 0 ? 1 : -1) * (0.45 + 0.3 * (index % 3)),
       bob: index * 0.7,
+      scale: 0.72 + jitter * 0.5,
+      shadow,
     });
   });
   return items;
@@ -679,14 +699,20 @@ function applyItems(items: Item[], state: { items: number }, elapsed: number, li
     const p = THREE.MathUtils.clamp((state.items - index * 0.055) / 0.62, 0, 1);
     const eased = 1 - Math.pow(1 - p, 3);
     item.group.position.lerpVectors(item.from, item.to, eased);
-    const drift = live ? Math.sin(elapsed * 0.55 + item.bob) * 0.012 : 0;
+    const drift = live ? Math.sin(elapsed * 0.55 + item.bob) * 0.008 : 0;
     item.group.position.y += drift;
-    item.group.position.z += live ? Math.cos(elapsed * 0.4 + item.bob) * 0.008 : 0;
-    item.group.rotation.y = (1 - eased) * item.spin + (live ? Math.sin(elapsed * 0.35 + item.bob) * 0.06 : 0);
-    item.group.rotation.x = (1 - eased) * 0.35;
-    item.group.rotation.z = live ? Math.sin(elapsed * 0.3 + item.bob) * 0.03 : 0;
-    const scale = THREE.MathUtils.lerp(0.15, 1, eased) * (0.82 + 0.3 * (item.to.z / 0.34));
-    item.group.scale.setScalar(scale);
+    item.group.position.z += live ? Math.cos(elapsed * 0.4 + item.bob) * 0.006 : 0;
+    item.group.rotation.y = (1 - eased) * item.spin + (live ? Math.sin(elapsed * 0.35 + item.bob) * 0.05 : 0);
+    item.group.rotation.x = (1 - eased) * 0.3;
+    item.group.rotation.z = live ? Math.sin(elapsed * 0.3 + item.bob) * 0.025 : 0;
+    item.group.scale.setScalar(THREE.MathUtils.lerp(0.12, 1, eased) * item.scale);
     item.group.visible = p > 0.001;
+
+    // the shadow stays on the page and softens as the object rises
+    item.shadow.position.x = item.group.position.x;
+    item.shadow.position.z = item.group.position.z;
+    const spread = 1 + item.group.position.y * 1.6;
+    item.shadow.scale.setScalar(spread * item.scale * eased);
+    (item.shadow.material as THREE.MeshBasicMaterial).opacity = 0.42 * eased * (1 - Math.min(0.6, item.group.position.y));
   });
 }

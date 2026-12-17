@@ -112,7 +112,7 @@ export function pageTexture(options: {
   const ctx = el.getContext("2d");
   if (!ctx) throw new Error("2d canvas unavailable");
 
-  ctx.fillStyle = options.tint ?? "#f6ecd8";
+  ctx.fillStyle = options.tint ?? "#efe1c6";
   ctx.fillRect(0, 0, w, h);
 
   // fibre
@@ -132,8 +132,8 @@ export function pageTexture(options: {
   ctx.fillRect(0, 0, w, h);
 
   if (options.ruled !== false) {
-    ctx.strokeStyle = "rgba(64, 88, 96, 0.16)";
-    ctx.lineWidth = Math.max(1, w * 0.0016);
+    ctx.strokeStyle = "rgba(44, 68, 78, 0.5)";
+    ctx.lineWidth = Math.max(1.5, w * 0.0022);
     const top = h * 0.16;
     const gap = h * 0.052;
     for (let y = top; y < h * 0.9; y += gap) {
@@ -143,7 +143,7 @@ export function pageTexture(options: {
       ctx.stroke();
     }
     // the margin rule a bound page has
-    ctx.strokeStyle = "rgba(150, 84, 62, 0.18)";
+    ctx.strokeStyle = "rgba(150, 84, 62, 0.28)";
     ctx.beginPath();
     ctx.moveTo(w * 0.09, top - gap * 0.6);
     ctx.lineTo(w * 0.09, h * 0.9);
@@ -188,7 +188,7 @@ export function contactShadowTexture(size = 256) {
   const ctx = el.getContext("2d");
   if (!ctx) throw new Error("2d canvas unavailable");
   const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.06, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(0, 0, 0, 0.55)");
+  g.addColorStop(0, "rgba(0, 0, 0, 0.45)");
   g.addColorStop(0.45, "rgba(0, 0, 0, 0.28)");
   g.addColorStop(0.78, "rgba(0, 0, 0, 0.07)");
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -277,13 +277,13 @@ export function groundTexture(light: boolean, size = 512) {
   if (!ctx) throw new Error("2d canvas unavailable");
   const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.02, size / 2, size / 2, size * 0.5);
   if (light) {
-    g.addColorStop(0, "rgba(236, 222, 196, 0.95)");
-    g.addColorStop(0.55, "rgba(228, 212, 184, 0.55)");
-    g.addColorStop(1, "rgba(220, 204, 176, 0)");
+    g.addColorStop(0, "rgba(236, 222, 196, 0.9)");
+    g.addColorStop(0.32, "rgba(228, 212, 184, 0.45)");
+    g.addColorStop(0.62, "rgba(220, 204, 176, 0)");
   } else {
-    g.addColorStop(0, "rgba(30, 54, 44, 0.95)");
-    g.addColorStop(0.55, "rgba(20, 38, 31, 0.6)");
-    g.addColorStop(1, "rgba(12, 24, 19, 0)");
+    g.addColorStop(0, "rgba(34, 60, 49, 0.9)");
+    g.addColorStop(0.32, "rgba(20, 38, 31, 0.42)");
+    g.addColorStop(0.62, "rgba(12, 24, 19, 0)");
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);

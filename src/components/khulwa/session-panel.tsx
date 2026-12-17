@@ -676,8 +676,13 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 <ol className="flex flex-col gap-3">
                   {exam.questions.map((question, index) => (
                     <li key={index} className="rounded-xl border border-line p-3">
-                      <p className="text-[13.5px] font-medium leading-relaxed text-main">
-                        {formatNumber(index + 1)}. <MathLine text={question.q} />
+                      <p className="flex gap-1.5 text-[13.5px] font-medium leading-relaxed text-main">
+                        <span dir="ltr" className="nx-num shrink-0 tabular-nums text-soft">
+                          {formatNumber(index + 1)}.
+                        </span>
+                        <span dir="auto" className="text-start">
+                          <MathLine text={question.q} />
+                        </span>
                       </p>
                       <div className="mt-2 flex flex-col gap-1">
                         {question.options.map((option, optionIndex) => (
@@ -703,7 +708,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                               }
                               className="mt-0.5 accent-[var(--nx-accent)]"
                             />
-                            <span>
+                            <span dir="auto" className="text-start">
                               <MathLine text={option} />
                             </span>
                           </label>

@@ -131,7 +131,7 @@ export function BookScene({
     key.shadow.blurSamples = 12;
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(studio ? 0x3ad98a : 0x9fc9bd, studio ? 0.45 : 0.35);
+    const fill = new THREE.DirectionalLight(studio ? 0xb4cbc8 : 0x9fc9bd, studio ? 0.5 : 0.35);
     fill.position.set(studio ? 2.6 : -2.4, 1.4, studio ? -1.4 : 1.2);
     scene.add(fill);
     scene.add(new THREE.AmbientLight(studio ? 0x0a0f18 : 0x2a3a33, studio ? 0.35 : 0.28));
@@ -344,7 +344,7 @@ export function BookScene({
             // mirror and scale touch them: the open spread is centred on its
             // gutter, the closed book on its own cover, and each frame uses the
             // box of whichever state is on screen
-            if (closedMesh) stripRaisedDetails(closedMesh);
+            const coverPlaneY = closedMesh ? stripRaisedDetails(closedMesh) : undefined;
             const openBox = new THREE.Box3().setFromObject(subject);
             const closedBox = closedMesh ? new THREE.Box3().setFromObject(closedMesh) : openBox.clone();
             const openSize = openBox.getSize(new THREE.Vector3());
@@ -400,17 +400,21 @@ export function BookScene({
             });
             book.add(root);
             if (studio && closedMesh) {
-              // four small gold plates, bevelled, on the corners of the cover
+              // four solid gold plates lying flat on the leather, each with a
+              // raised inner field so it carries relief rather than reading as
+              // a wire outline
               const goldMat = new THREE.MeshStandardMaterial({
                 color: 0xe8c977,
                 metalness: 1,
-                roughness: 0.24,
+                roughness: 0.22,
                 envMapIntensity: 2.4,
               });
               const csize2 = closedBox.getSize(new THREE.Vector3());
-              const armLen = Math.min(csize2.x, csize2.z) * 0.14;
-              const bar = Math.min(csize2.x, csize2.z) * 0.034;
-              const inset = Math.min(csize2.x, csize2.z) * 0.07;
+              const span = Math.min(csize2.x, csize2.z);
+              const side = span * 0.21;
+              const thick = span * 0.024;
+              const inset = span * 0.028;
+              const coverY = coverPlaneY ?? closedBox.max.y - csize2.y * 0.28;
               const corners: [number, number, number, number][] = [
                 [closedBox.min.x + inset, closedBox.min.z + inset, 1, 1],
                 [closedBox.max.x - inset, closedBox.min.z + inset, -1, 1],
@@ -419,12 +423,15 @@ export function BookScene({
               ];
               for (const [px, pz, sx, sz] of corners) {
                 const plate = new THREE.Group();
-                const a = new THREE.Mesh(new THREE.BoxGeometry(armLen, bar * 0.55, bar), goldMat);
-                a.position.set((sx * armLen) / 2, 0, (sz * bar) / 2);
-                const b2 = new THREE.Mesh(new THREE.BoxGeometry(bar, bar * 0.55, armLen), goldMat);
-                b2.position.set((sx * bar) / 2, 0, (sz * armLen) / 2);
-                plate.add(a, b2);
-                plate.position.set(px, closedBox.max.y + bar * 0.2, pz);
+                const base = new THREE.Mesh(new THREE.BoxGeometry(side, thick, side), goldMat);
+                base.position.set((sx * side) / 2, 0, (sz * side) / 2);
+                const inner = new THREE.Mesh(
+                  new THREE.BoxGeometry(side * 0.62, thick * 0.7, side * 0.62),
+                  goldMat,
+                );
+                inner.position.set((sx * side) / 2, thick * 0.42, (sz * side) / 2);
+                plate.add(base, inner);
+                plate.position.set(px, coverY + thick * 0.45, pz);
                 plate.scale.setScalar(1 / scale);
                 root.add(plate);
               }
@@ -1037,9 +1044,10 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     if (r > 140 && Math.abs(r - b) < 46) {
       // paper: dim cream, so the fore-edge sits under the boards instead of
       // glowing brighter than the cover
-      pixels[i] = Math.min(255, r * 0.64);
-      pixels[i + 1] = Math.min(255, g * 0.6);
-      pixels[i + 2] = Math.min(255, b * 0.53);
+      const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+      pixels[i] = Math.min(255, lum * 0.72);
+      pixels[i + 1] = Math.min(255, lum * 0.66);
+      pixels[i + 2] = Math.min(255, lum * 0.55);
     } else {
       // everything that is not paper is leather, and all of it goes black:
       // the spine wrap, the boards and the strap alike
@@ -1097,7 +1105,8 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
  * are cut away: the cover's own top surface is found as the highest plane that
  * carries real area, and every triangle above it goes.
  */
-function stripRaisedDetails(mesh: THREE.Object3D) {
+function stripRaisedDetails(mesh: THREE.Object3D): number | undefined {
+  let found: number | undefined;
   mesh.traverse((child) => {
     const m = child as THREE.Mesh;
     if (!m.isMesh || !m.geometry) return;
@@ -1311,7 +1320,7 @@ function stripRaisedDetails(mesh: THREE.Object3D) {
     }
     // the lining under the strap tops out just under the cover face, so the
     // press lands above it and the paper never shows through
-    const pressY = plane + 0.0018;
+    const pressY = plane + 0.0010;
     const press = Number.isFinite(raisedX) ? raisedX - size.x * 0.02 : Infinity;
 
     const keep: number[] = [];
@@ -1336,7 +1345,7 @@ function stripRaisedDetails(mesh: THREE.Object3D) {
         let nz = normal ? normal.getZ(idx) : 0;
         // what is left of the strap is pressed flat into the cover and made to
         // wear the cover panel's own artwork, so the band reads as the cover
-        if (pressed && y0 > pressY) {
+        if (pressed && y0 > pressY && (!uv || uv.getX(idx) > 0.3)) {
           u = mapU ? mapU(x) : u;
           v = mapV ? mapV(z) : v;
           nx = 0;
@@ -1355,5 +1364,7 @@ function stripRaisedDetails(mesh: THREE.Object3D) {
     out.setAttribute("normal", new THREE.Float32BufferAttribute(norms, 3));
     geo.dispose();
     m.geometry = out;
+    found = plane;
   });
+  return found;
 }

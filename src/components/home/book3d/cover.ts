@@ -127,11 +127,11 @@ export function paintCoverDesign(
   ctx.fillStyle = gold(centre - 20, 0, centre + 20, 0);
   ctx.fill();
 
-  ctx.font = `400 ${Math.round(cw * 0.05)}px "Times New Roman", Georgia, serif`;
-  ctx.fillStyle = "#cfc9b6";
+  ctx.font = `400 ${Math.round(cw * 0.052)}px "Times New Roman", Georgia, serif`;
+  ctx.fillStyle = "#f2e2b4";
   ctx.fillText("Created by", centre, cy + ch * 0.68);
-  ctx.font = `500 ${Math.round(cw * 0.054)}px "Times New Roman", Georgia, serif`;
-  ctx.fillStyle = "#e7dfc9";
+  ctx.font = `500 ${Math.round(cw * 0.058)}px "Times New Roman", Georgia, serif`;
+  ctx.fillStyle = gold(centre - cw * 0.34, 0, centre + cw * 0.34, 0);
   ctx.fillText('Mohammed "Broo" Shehadeh', centre, cy + ch * 0.73);
 
   ctx.restore();

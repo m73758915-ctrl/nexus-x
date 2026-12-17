@@ -673,14 +673,15 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
             ) : exam ? (
               <>
                 <p className="nx-xs text-soft">{S.examSub(exam.scope)}</p>
-                <ol className="flex flex-col gap-3">
+                {/* dir=auto: an Arabic exam reads right to left, an English one
+                    left to right, and the question number sits at the start of
+                    the line either way. */}
+                <ol className="flex flex-col gap-3" dir="auto">
                   {exam.questions.map((question, index) => (
                     <li key={index} className="rounded-xl border border-line p-3">
                       <p className="flex gap-1.5 text-[13.5px] font-medium leading-relaxed text-main">
-                        <span dir="ltr" className="nx-num shrink-0 tabular-nums text-soft">
-                          {formatNumber(index + 1)}.
-                        </span>
-                        <span dir="auto" className="text-start">
+                        <span className="nx-num shrink-0 tabular-nums text-soft">{formatNumber(index + 1)}.</span>
+                        <span className="text-start">
                           <MathLine text={question.q} />
                         </span>
                       </p>
@@ -708,7 +709,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                               }
                               className="mt-0.5 accent-[var(--nx-accent)]"
                             />
-                            <span dir="auto" className="text-start">
+                            <span className="text-start">
                               <MathLine text={option} />
                             </span>
                           </label>

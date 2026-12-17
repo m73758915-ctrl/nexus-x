@@ -1,0 +1,898 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================================
+   أُفُق (OFOQ) — design tokens, v2
+   One palette: deep teal ink, warm gold rules, paper light mode.
+   No neon, no coloured glow. Depth comes from spacing, hairlines and shadow.
+   ========================================================================= */
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --nx-bg: #f6f3ea;
+  --nx-bg-2: #efe9dc;
+  --nx-panel: rgba(255, 255, 255, 0.68);
+  --nx-panel-solid: #fffdf7;
+  --nx-panel-fallback: linear-gradient(155deg, #fffefa, #f0f6ef);
+  --nx-glass-veil: rgba(255, 255, 255, 0.58);
+  --nx-panel-strong: #ffffff;
+  --nx-line: rgba(10, 52, 44, 0.13);
+  --nx-line-strong: rgba(10, 52, 44, 0.26);
+
+  /* ink */
+  --nx-text: #081a15;
+  --nx-muted: #33453e;
+  --nx-soft: #46584f;
+
+  /* accent: deep teal carries action, gold carries structure */
+  --nx-accent: #0b6a5b;
+  --nx-accent-2: #084f44;
+  --nx-accent-3: #8a6212;
+  --nx-gold: #8a6212;
+  --nx-fill: #0b6a5b;
+  --nx-fill-2: #084f44;
+  --nx-on-fill: #ffffff;
+  --nx-accent-soft: rgba(11, 106, 91, 0.1);
+  --nx-gold-soft: rgba(138, 98, 18, 0.1);
+  --nx-ring: rgba(11, 106, 91, 0.4);
+
+  --nx-ok: #0a6b52;
+  --nx-warn: #8a5a09;
+  --nx-danger: #a3183a;
+
+  /* light */
+  --nx-wash-a: rgba(138, 98, 18, 0.16);
+  --nx-wash-b: rgba(138, 98, 18, 0.10);
+  --nx-wash-c: rgba(11, 106, 91, 0.10);
+  --nx-wash-base: rgba(138, 98, 18, 0.10);
+
+  /* depth */
+  --nx-shadow-1: 0 1px 1px rgba(8, 26, 21, 0.04), 0 8px 20px -18px rgba(8, 26, 21, 0.4);
+  --nx-shadow-2: 0 1px 2px rgba(8, 26, 21, 0.05), 0 28px 60px -46px rgba(8, 26, 21, 0.6);
+
+  /* type scale — one ramp, used everywhere */
+  --nx-fs-display: clamp(2.25rem, 4.2vw, 3.25rem);
+  --nx-fs-h1: clamp(1.65rem, 2.8vw, 2.15rem);
+  --nx-fs-h2: 1.3rem;
+  --nx-fs-h3: 1.0625rem;
+  --nx-fs-body: 0.9375rem;
+  --nx-fs-sm: 0.8125rem;
+  --nx-fs-xs: 0.75rem;
+  --nx-fs-label: 0.6875rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --nx-bg: #020a07;
+  --nx-bg-2: #04120e;
+  --nx-panel: rgba(9, 32, 26, 0.66);
+  --nx-panel-solid: #071a15;
+  --nx-panel-fallback: linear-gradient(155deg, #0e2c25, #071a15 72%);
+  --nx-glass-veil: rgba(9, 32, 26, 0.6);
+  --nx-panel-strong: #08201a;
+  --nx-line: rgba(224, 190, 125, 0.16);
+  --nx-line-strong: rgba(224, 190, 125, 0.32);
+
+  --nx-text: #eef4ef;
+  --nx-muted: #d7e3de;
+  --nx-soft: #c0d2ca;
+
+  --nx-accent: #57d3b8;
+  --nx-accent-2: #2ba892;
+  --nx-accent-3: #e0be7d;
+  --nx-gold: #e0be7d;
+  --nx-fill: #0d5f52;
+  --nx-fill-2: #0a4b41;
+  --nx-on-fill: #f4fffb;
+  --nx-accent-soft: rgba(87, 211, 184, 0.14);
+  --nx-gold-soft: rgba(224, 190, 125, 0.12);
+  --nx-ring: rgba(87, 211, 184, 0.45);
+
+  --nx-ok: #57d3b8;
+  --nx-warn: #e0be7d;
+  --nx-danger: #f08a9c;
+
+  --nx-wash-a: rgba(224, 190, 125, 0.22);
+  --nx-wash-b: rgba(224, 190, 125, 0.14);
+  --nx-wash-c: rgba(224, 190, 125, 0.16);
+  --nx-wash-base: rgba(224, 190, 125, 0.11);
+
+  --nx-shadow-1: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -20px rgba(0, 0, 0, 0.9);
+  --nx-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 32px 70px -50px rgba(0, 0, 0, 0.95);
+}
+
+@theme inline {
+  --color-base: var(--nx-bg);
+  --color-elevated: var(--nx-bg-2);
+  --color-panel: var(--nx-panel);
+  --color-panel-strong: var(--nx-panel-solid);
+  --color-line: var(--nx-line);
+  --color-line-strong: var(--nx-line-strong);
+  --color-main: var(--nx-text);
+  --color-muted: var(--nx-muted);
+  --color-soft: var(--nx-soft);
+  --color-accent: var(--nx-accent);
+  --color-accent-2: var(--nx-accent-2);
+  --color-accent-3: var(--nx-accent-3);
+  --color-gold: var(--nx-gold);
+  --color-fill: var(--nx-fill);
+  --color-ok: var(--nx-ok);
+  --color-warn: var(--nx-warn);
+  --color-danger: var(--nx-danger);
+
+  --font-sans: var(--font-inter), var(--font-plex-ar), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-4xl: 1.5rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: var(--font-sans);
+  font-size: var(--nx-fs-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Arabic sets a little larger and looser, and never carries Latin tracking. */
+html[lang="ar"] body {
+  --nx-fs-body: 0.975rem;
+  --nx-fs-sm: 0.85rem;
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+html[lang="ar"] .nx-label,
+html[lang="ar"] .nx-display,
+html[lang="ar"] .nx-h1,
+html[lang="ar"] .nx-h2,
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: 0;
+}
+
+/* No orphan word left alone on a last line. */
+p, li, dd, figcaption {
+  text-wrap: pretty;
+}
+
+/* ---------- type ramp ------------------------------------------------ */
+.nx-display {
+  font-size: var(--nx-fs-display);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 700;
+}
+.nx-h1 {
+  font-size: var(--nx-fs-h1);
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+.nx-h2 {
+  font-size: var(--nx-fs-h2);
+  line-height: 1.25;
+  letter-spacing: -0.016em;
+  font-weight: 700;
+}
+.nx-h3 {
+  font-size: var(--nx-fs-h3);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.nx-body { font-size: var(--nx-fs-body); }
+.nx-sm { font-size: var(--nx-fs-sm); }
+.nx-xs { font-size: var(--nx-fs-xs); }
+.nx-label {
+  font-size: var(--nx-fs-label);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--nx-soft);
+}
+.nx-num { font-variant-numeric: tabular-nums; }
+
+/* ---------- background: CSS only, compositor-friendly ----------------- */
+.nx-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--nx-bg);
+}
+
+.nx-bg__layer {
+  position: absolute;
+  inset: -22%;
+  background-repeat: no-repeat;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.nx-bg__layer--a {
+  background-image: linear-gradient(112deg,
+    transparent 4%,
+    var(--nx-wash-a) 34%,
+    transparent 63%,
+    var(--nx-wash-b) 94%);
+  animation: nx-drift-a 52s ease-in-out infinite alternate;
+}
+
+.nx-bg__layer--b {
+  background-image: linear-gradient(74deg,
+    var(--nx-wash-c) 6%,
+    transparent 44%,
+    transparent 68%,
+    var(--nx-wash-c) 96%);
+  animation: nx-drift-b 64s ease-in-out infinite alternate;
+}
+
+@keyframes nx-drift-a {
+  from { transform: translate3d(-5%, -3%, 0) scale(1.02); }
+  to { transform: translate3d(5%, 4%, 0) scale(1.07); }
+}
+@keyframes nx-drift-b {
+  from { transform: translate3d(4%, 3%, 0) scale(1.06); }
+  to { transform: translate3d(-4%, -4%, 0) scale(1); }
+}
+
+/* ---- owner watermark: MS12Broo (unchanged mark, quieter) ------------ */
+.nx-watermark {
+  position: fixed;
+  inset: -30%;
+  z-index: -2;
+  pointer-events: none;
+  user-select: none;
+  transform: rotate(-30deg);
+  background-color: var(--nx-text);
+  opacity: 0.03;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120'%3E%3Cg fill='%23000000' font-family='Segoe UI,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' letter-spacing='2.6'%3E%3Ctext x='6' y='34'%3EMS12Broo%3C/text%3E%3Ctext x='120' y='96'%3EMS12Broo%3C/text%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 240px 120px;
+  mask-size: 240px 120px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+.dark .nx-watermark { opacity: 0.035; }
+@media (max-width: 640px) {
+  .nx-watermark { opacity: 0.025; -webkit-mask-size: 180px 90px; mask-size: 180px 90px; }
+}
+@media (prefers-contrast: more) {
+  .nx-watermark { display: none; }
+}
+
+/* ---------- surfaces ------------------------------------------------ */
+/* Glass, in two parts so it never depends on one engine feature:
+   1. a painted recipe that always reads as glass: a top sheen, a diagonal
+      tint, a translucent panel gradient, a 1px light border and an inner
+      highlight;
+   2. blur on top of it, only where the engine actually has backdrop-filter.
+   Firefox Android, an old WebView or lite mode get part 1 and still look like
+   glass instead of a flat card. */
+.nx-glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 34%, rgba(255, 255, 255, 0) 58%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-accent) 10%, transparent), transparent 56%);
+  --glass-streak: linear-gradient(112deg, transparent 34%, rgba(255, 255, 255, 0.07) 47%, transparent 62%);
+  --glass-base: var(--nx-glass-veil);
+  background: var(--glass-sheen), var(--glass-streak), var(--glass-tint), var(--glass-base);
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(4, 20, 16, 0.10),
+    var(--nx-shadow-1);
+}
+.dark .nx-glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 64%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-gold) 9%, transparent), transparent 58%);
+  --glass-streak: linear-gradient(112deg, transparent 34%, rgba(255, 255, 255, 0.055) 47%, transparent 62%);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    var(--nx-shadow-1);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nx-glass {
+    --glass-base: var(--nx-panel);
+    -webkit-backdrop-filter: blur(16px) saturate(122%);
+    backdrop-filter: blur(16px) saturate(122%);
+  }
+}
+
+.nx-glass--flat {
+  box-shadow: none;
+}
+
+.nx-panel {
+  background: var(--nx-panel-solid);
+  border: 1px solid var(--nx-line);
+  border-radius: 1rem;
+}
+
+/* A gold hairline over the top edge: the one repeated flourish. */
+.nx-rule-gold {
+  position: relative;
+}
+.nx-rule-gold::before {
+  content: "";
+  position: absolute;
+  inset-inline: 1rem;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--nx-gold), transparent);
+  opacity: 0.5;
+}
+
+/* ---------- controls ------------------------------------------------ */
+.nx-primary {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--nx-fill) 88%, white), var(--nx-fill-2));
+  color: var(--nx-on-fill);
+  border: 1px solid color-mix(in srgb, var(--nx-fill-2) 70%, black);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, var(--nx-shadow-1);
+}
+.nx-primary {
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+.nx-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, var(--nx-shadow-2); }
+.nx-primary:active { transform: translateY(0) scale(0.985); filter: brightness(0.97); }
+.nx-primary:disabled { opacity: 0.45; filter: none; }
+
+.nx-ghost {
+  border: 1px solid var(--nx-line);
+  color: var(--nx-muted);
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.nx-ghost:hover {
+  border-color: var(--nx-line-strong);
+  color: var(--nx-text);
+  background-color: color-mix(in srgb, var(--nx-text) 4%, transparent);
+}
+
+.nx-btn-glow {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, var(--nx-shadow-1);
+}
+
+.nx-input {
+  width: 100%;
+  border-radius: 0.7rem;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-panel-solid) 88%, transparent);
+  padding: 0.6rem 0.8rem;
+  font-size: var(--nx-fs-sm);
+  color: var(--nx-text);
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.nx-input::placeholder { color: var(--nx-soft); }
+.nx-input:focus {
+  border-color: var(--nx-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nx-ring) 20%, transparent);
+}
+
+.nx-textarea { min-height: 9rem; resize: vertical; line-height: 1.7; }
+
+.nx-select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--nx-muted) 50%),
+    linear-gradient(135deg, var(--nx-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-inline-end: 2rem;
+}
+html[dir="rtl"] .nx-select { background-position: 18px 52%, 13px 52%; }
+
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--nx-line);
+  padding: 0.25rem 0.6rem;
+  font-size: var(--nx-fs-xs);
+  color: var(--nx-muted);
+  white-space: nowrap;
+}
+
+* { scrollbar-width: thin; scrollbar-color: var(--nx-line-strong) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--nx-line-strong); border-radius: 999px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------- motion: two cheap patterns, both opt-out ------------------ */
+@keyframes nx-enter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.nx-enter {
+  animation: nx-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nx-rise {
+  animation: nx-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* the entrance the home page gets: slower, further, staggered by --i */
+.nx-rise-hero {
+  animation-duration: 620ms;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-bg__layer { animation: none !important; }
+  .nx-enter,
+  .nx-rise { animation: none !important; opacity: 1; transform: none; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- low-end / data-saver mode -------------------------------- */
+/* Set by the inline bootstrap when the device reports little memory, few
+   cores, Save-Data, or a 2G link. One gradient moves; panels use a static
+   highlight instead of sampling the area behind them. */
+/* nx-lite is "less", not "off": one layer stays, at a slower period, still
+   transform-only. What it drops is the work: backdrop-filter, watermark,
+   shadows. prefers-reduced-motion below is the only thing that stops motion,
+   because that one is the person telling their device they do not want it. */
+/* Lite keeps both layers moving at a period a person can see, still
+   transform/opacity only, so the work stays on the compositor: no filter, no
+   blur, no layout. The two layers travel in opposite directions, which is what
+   makes the movement read at a glance rather than as a still image. */
+@keyframes nx-drift-lite-a {
+  from { transform: translate3d(-16%, -8%, 0) scale(1.02); }
+  to   { transform: translate3d(16%, 11%, 0) scale(1.09); }
+}
+@keyframes nx-drift-lite-b {
+  from { transform: translate3d(14%, 9%, 0) scale(1.07); opacity: 0.35; }
+  to   { transform: translate3d(-14%, -9%, 0) scale(1); opacity: 0.7; }
+}
+.nx-lite .nx-bg__layer--a {
+  animation-name: nx-drift-lite-a;
+  animation-duration: 34s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.nx-lite .nx-bg__layer--b {
+  display: block;
+  animation-name: nx-drift-lite-b;
+  animation-duration: 40s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.nx-lite .nx-watermark { display: none; }
+
+/* Glass without backdrop-filter: three stacked translucent layers (a top
+   sheen, a diagonal tint, the panel gradient), a 1px light border and an inner
+   highlight. Reads as glass at a glance and costs one paint, no sampling. */
+.nx-lite .nx-glass {
+  --glass-base: var(--nx-glass-veil);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.nx-lite .nx-primary { background-image: none; background-color: var(--nx-fill); }
+.nx-lite * { transition-duration: 0.001ms !important; }
+
+/* On phones, a smaller wash and stronger travel make one layer legible. */
+@keyframes nx-drift-mobile {
+  from { transform: translate3d(-9%, -3%, 0); }
+  to { transform: translate3d(9%, 6%, 0); }
+}
+@media (max-width: 640px) {
+  .nx-bg__layer--a {
+    background-image:
+      radial-gradient(22rem 26rem at 32% 22%, var(--nx-wash-a), transparent 66%),
+      radial-gradient(20rem 22rem at 75% 47%, var(--nx-wash-b), transparent 64%);
+    animation-name: nx-drift-mobile;
+    animation-duration: 26s;
+  }
+  .nx-bg__layer--b { display: none; }
+}
+
+/* ---------- legacy surface names, mapped onto the new tokens ---------- */
+.glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05) 34%, rgba(255, 255, 255, 0) 58%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-accent) 10%, transparent), transparent 56%);
+  --glass-base: var(--nx-glass-veil);
+  background: var(--glass-sheen), var(--glass-tint), var(--glass-base);
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), var(--nx-shadow-1);
+}
+.dark .glass {
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0) 64%);
+  --glass-tint: linear-gradient(158deg, color-mix(in srgb, var(--nx-gold) 9%, transparent), transparent 58%);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    --glass-base: var(--nx-panel);
+    -webkit-backdrop-filter: blur(16px) saturate(122%);
+    backdrop-filter: blur(16px) saturate(122%);
+  }
+}
+.glass-strong {
+  background: var(--nx-panel-solid);
+  border: 1px solid color-mix(in srgb, var(--nx-text) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--nx-shadow-1);
+}
+
+/* Arabic runs a touch larger at the smallest sizes, where it loses legibility first. */
+html[lang="ar"] .nx-xs { font-size: 0.8rem; }
+html[lang="ar"] .nx-label { font-size: 0.78rem; letter-spacing: 0; }
+
+
+/* ---------- the person's own motion choice ------------------------- */
+/* Reduced: one slow layer, no interaction transitions. Off: nothing moves.
+   prefers-reduced-motion above still wins over "on", by design. */
+.nx-motion-reduced .nx-bg__layer--b { display: none; }
+.nx-motion-reduced .nx-bg__layer--a { animation-duration: 240s; }
+.nx-motion-reduced * { transition-duration: 0.001ms !important; }
+.nx-motion-off .nx-bg__layer { animation: none !important; }
+.nx-motion-off *,
+.nx-motion-off *::before,
+.nx-motion-off *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------- the mark, once, on first paint -------------------------- */
+@keyframes nx-mark-in {
+  from { opacity: 0; transform: rotate(-40deg) scale(0.86); }
+  to { opacity: 1; transform: none; }
+}
+.nx-logo-mark {
+  animation: nx-mark-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* =========================================================================
+   The glow has to be visible on a phone. On 640px and below the stylesheet
+   used to swap both bands for one 0.22 wash, which reads as black on a dim
+   screen, and with motion off nothing was left. This keeps a static wash on
+   the background element itself, so it shows with or without animation.
+   ========================================================================= */
+.nx-bg {
+  background-image: linear-gradient(168deg,
+    var(--nx-wash-base) 0%,
+    transparent 42%,
+    transparent 68%,
+    var(--nx-wash-base) 100%);
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 640px) {
+  .dark .nx-bg {
+    --nx-wash-a: rgba(224, 190, 125, 0.24);
+    --nx-wash-b: rgba(224, 190, 125, 0.12);
+    --nx-wash-c: rgba(224, 190, 125, 0.16);
+    --nx-wash-base: rgba(224, 190, 125, 0.16);
+  }
+  .nx-bg__layer--a {
+    background-image: linear-gradient(118deg,
+      transparent 2%,
+      var(--nx-wash-a) 28%,
+      transparent 58%,
+      var(--nx-wash-b) 90%);
+  }
+}
+
+/* =========================================================================
+   Home depth — grain, vignette, a third light, and the entrance.
+   Everything here animates transform/opacity only. No blur on a large layer,
+   no backdrop-filter, so it stays cheap on a phone.
+   ========================================================================= */
+:root {
+  --nx-vignette: rgba(10, 52, 44, 0.12);
+  --nx-halo: rgba(11, 106, 91, 0.28);
+  --nx-grain-opacity: 0.05;
+}
+.dark {
+  --nx-vignette: rgba(0, 0, 0, 0.62);
+  --nx-halo: rgba(87, 211, 184, 0.34);
+  --nx-grain-opacity: 0.07;
+}
+
+/* fine grain: one small tiled SVG, rasterised once, never animated */
+.nx-bg__grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  opacity: var(--nx-grain-opacity);
+  pointer-events: none;
+}
+
+/* the edges fall away so the name carries the eye */
+.nx-bg__vignette {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(125% 95% at 50% 30%, transparent 42%, var(--nx-vignette) 100%);
+  pointer-events: none;
+}
+
+/* a third light, on its own slower path */
+.nx-bg__layer--c {
+  background-image: linear-gradient(58deg,
+    transparent 14%,
+    var(--nx-wash-b) 48%,
+    transparent 80%);
+  animation: nx-breathe-c 38s ease-in-out infinite alternate;
+}
+
+@keyframes nx-breathe-a {
+  0%   { transform: translate3d(-4%, -2%, 0) rotate(-1.1deg) scale(1.03); }
+  50%  { transform: translate3d(2%, 3%, 0) rotate(0.5deg) scale(1.07); }
+  100% { transform: translate3d(5%, -1%, 0) rotate(1.3deg) scale(1.02); }
+}
+@keyframes nx-breathe-c {
+  0%   { transform: translate3d(5%, 4%, 0) rotate(1.6deg) scale(1.06); }
+  50%  { transform: translate3d(-2%, -3%, 0) rotate(-0.4deg) scale(1.1); }
+  100% { transform: translate3d(-6%, 1%, 0) rotate(-1.8deg) scale(1.04); }
+}
+
+/* the two visible bands breathe instead of sliding on a straight line */
+.nx-bg__layer--a {
+  animation-name: nx-breathe-a;
+  animation-duration: 46s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* ---- the name: a soft light behind the letters, never a gradient on them -- */
+.nx-hero-name {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.28),
+    0 0 14px rgba(224, 190, 125, 0.12),
+    0 0 52px rgba(224, 190, 125, 0.2);
+}
+
+/* ---- entrance: blur to sharp, one step after another -------------------- */
+@keyframes nx-rise-blur {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); filter: blur(12px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+.nx-rise-blur {
+  animation: nx-rise-blur 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+/* ---- the action: halo, a shine that crosses it, and a real press -------- */
+.nx-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 150ms ease, box-shadow 220ms ease, filter 160ms ease;
+  box-shadow: 0 10px 28px -20px var(--nx-fill), 0 0 0 0 var(--nx-halo);
+}
+.nx-cta::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(100deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 58%);
+  transform: translate3d(-125%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.nx-cta:hover::after,
+.nx-cta:focus-visible::after {
+  transform: translate3d(125%, 0, 0);
+}
+.nx-cta:hover {
+  box-shadow: 0 14px 34px -20px var(--nx-fill), 0 0 26px -6px var(--nx-halo);
+}
+.nx-cta:active {
+  transform: scale(0.97);
+}
+
+/* two travelling bands are enough: the third layer only cost frames */
+.nx-bg__layer--b { display: none; }
+
+@media (max-width: 640px) {
+  .nx-bg__layer--c { animation-duration: 52s; }
+}
+
+/* everything stops; the picture stays: wash, grain, vignette, halo */
+@media (prefers-reduced-motion: reduce) {
+  .nx-bg__layer { animation: none !important; }
+  .nx-rise-blur { animation: none !important; filter: none !important; opacity: 1; transform: none; }
+  .nx-cta::after { display: none; }
+  .nx-cta:active { transform: none; }
+}
+
+
+/* =========================================================================
+   The cinematic hero — a glass mark that reads as an object, a halo that
+   breathes behind it, a slow float, scroll-linked scale and turn, pointer tilt
+   on desktop, and a fog entrance. transform and opacity only; the paint is
+   two radial gradients, no conic gradient, no filter, no blur on a phone.
+   ========================================================================= */
+.nx-hero {
+  min-height: calc(100dvh - 3.5rem);
+  justify-content: center;
+  /* the halo reaches past the disc; clip it here so it never adds width */
+  overflow-x: clip;
+}
+
+.nx-mark {
+  --p: 0;
+  --tx: 0;
+  --ty: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(62vw, 320px);
+  aspect-ratio: 1;
+  perspective: 900px;
+  animation: nx-fog 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 60ms;
+}
+
+/* the halo: warm light breathing behind the object, 7s */
+.nx-mark__halo {
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(224, 190, 125, 0.34), transparent 74%);
+  animation: nx-halo-breathe 7s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes nx-halo-breathe {
+  from { opacity: 0.5; transform: scale(0.93); }
+  to   { opacity: 0.88; transform: scale(1.12); }
+}
+
+/* the object: a glass disc, lit from the top left, rimmed in gold */
+.nx-mark__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 190, 125, 0.5);
+  background:
+    radial-gradient(115% 115% at 30% 16%, rgba(255, 255, 255, 0.3), transparent 46%),
+    radial-gradient(110% 110% at 72% 82%, var(--nx-accent-soft), transparent 64%),
+    radial-gradient(140% 140% at 50% 52%, rgba(224, 190, 125, 0.2), transparent 68%);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -18px 30px rgba(0, 0, 0, 0.45),
+    0 18px 44px -34px var(--nx-halo);
+  transform:
+    rotateX(calc(var(--ty) * -9deg))
+    rotateY(calc(var(--tx) * 9deg))
+    rotate(calc(var(--p) * 7deg))
+    scale(calc(1 + var(--p) * 0.1));
+  will-change: transform;
+}
+
+/* a slow float on its own layer: transform only, no layout */
+.nx-mark__float {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  animation: nx-float 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes nx-float {
+  from { transform: translate3d(0, -6px, 0); }
+  to   { transform: translate3d(0, 6px, 0); }
+}
+
+/* the light that crosses the face, on its own slow loop */
+.nx-mark__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(104deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.2) 50%,
+    transparent 56%);
+  transform: translate3d(-70%, 0, 0);
+  animation: nx-sheen 9s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@keyframes nx-sheen {
+  0%, 52% { transform: translate3d(-70%, 0, 0); }
+  100%    { transform: translate3d(70%, 0, 0); }
+}
+
+.nx-mark__x {
+  position: relative;
+  width: 52%;
+  height: 52%;
+  filter: drop-shadow(0 0 10px rgba(224, 190, 125, 0.35));
+}
+
+/* the name: the largest thing on the page, and it stays type */
+.nx-hero-title {
+  font-size: clamp(2.6rem, 10.5vw, 5.6rem);
+  line-height: 0.94;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.3),
+    0 0 16px rgba(224, 190, 125, 0.14),
+    0 0 64px rgba(224, 190, 125, 0.22);
+  transform: translate3d(0, calc(var(--p, 0) * -18px), 0);
+  will-change: transform;
+}
+html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
+
+/* entrance: out of the fog, one element after another */
+@keyframes nx-fog {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); filter: blur(14px); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+.nx-fog {
+  animation: nx-fog 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 140ms + 120ms);
+}
+
+/* phones: no blur on the entrance, the disc still turns and scales */
+@media (max-width: 640px) {
+  .nx-mark { width: min(58vw, 220px); }
+  .nx-fog { animation-name: nx-fog-lite; }
+  .nx-mark { animation-name: nx-fog-lite; }
+}
+@keyframes nx-fog-lite {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* everything stops; the object, the halo, the grain and the vignette stay */
+@media (prefers-reduced-motion: reduce) {
+  .nx-mark__halo { animation: none; opacity: 0.85; transform: scale(1.02); }
+  .nx-mark__sheen { animation: none; opacity: 0; }
+  .nx-mark__disc { animation: none; transform: none; }
+  .nx-hero-title { transform: none; }
+  .nx-fog,
+  .nx-mark { animation: none !important; filter: none !important; opacity: 1; transform: none; }
+}
+
+/* =========================================================================
+   KaTeX inside OFOQ AI replies
+   A display formula may be wider than the bubble on a phone, so it scrolls
+   sideways instead of being clipped, and its default margins are trimmed so
+   a formula sits with the text around it.
+   ========================================================================= */
+.nx-math-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding-block: 0.1em;
+}
+.nx-math-display .katex-display {
+  margin: 0.35em 0;
+}
+.nx-math-inline .katex {
+  font-size: 1.02em;
+}

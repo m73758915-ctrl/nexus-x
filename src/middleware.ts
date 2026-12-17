@@ -22,6 +22,33 @@ import { NextRequest, NextResponse } from "next/server";
  */
 const isDev = process.env.NODE_ENV !== "production";
 
+/**
+ * Nothing on the site uses these browser APIs, so they are refused outright.
+ * The camera is the single exception, and only on the study room's own page:
+ * that section offers an optional presence camera, off unless the person turns
+ * it on. Every other route keeps `camera=()` exactly as before, and the
+ * microphone is refused everywhere.
+ */
+function buildPermissionsPolicy(pathname: string): string {
+  const camera = pathname === "/khulwa" || pathname.startsWith("/khulwa/") ? "camera=(self)" : "camera=()";
+  return [
+    "accelerometer=()",
+    "bluetooth=()",
+    camera,
+    "display-capture=()",
+    "geolocation=()",
+    "gyroscope=()",
+    "hid=()",
+    "magnetometer=()",
+    "microphone=()",
+    "midi=()",
+    "payment=()",
+    "serial=()",
+    "usb=()",
+    "interest-cohort=()",
+  ].join(", ");
+}
+
 function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
@@ -60,6 +87,7 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Permissions-Policy", buildPermissionsPolicy(request.nextUrl.pathname));
   return response;
 }
 

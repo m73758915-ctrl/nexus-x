@@ -15,15 +15,9 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   // Full URL stays same-origin; other sites get the bare origin.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // The site uses none of these APIs, so the browser refuses them outright. The
-  // camera is the one exception, allowed only to this origin: the study room
-  // offers it as an optional presence camera, and it is never on unless the
-  // person turns it on. The microphone stays refused everywhere.
-  {
-    key: "Permissions-Policy",
-    value:
-      "accelerometer=(), bluetooth=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), interest-cohort=()",
-  },
+  // Permissions-Policy is NOT here: the study room may open the camera and every
+  // other page may not, and that is a per-request decision, so it is set in
+  // `src/middleware.ts` beside the CSP.
   // Isolate this browsing context from any opener it did not create.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },

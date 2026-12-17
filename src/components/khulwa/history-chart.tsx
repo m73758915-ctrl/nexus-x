@@ -112,7 +112,12 @@ export function HistoryChart({ records }: { records: SessionRecord[] }) {
         <p className="nx-xs text-soft">{L.empty}</p>
       ) : (
         <>
-          <div className="flex items-end gap-[3px] overflow-hidden" style={{ height: 96 }} role="img" aria-label={L.total(totals.minutes, totals.points)}>
+          <div className="relative flex items-end gap-[3px] overflow-hidden" style={{ height: 96 }} role="img" aria-label={L.total(totals.minutes, totals.points)}>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+              {[0, 1, 2, 3].map((line) => (
+                <span key={line} className="h-px w-full bg-[color:var(--nx-line)] opacity-60" />
+              ))}
+            </span>
             {buckets.map((bucket) => {
               const height = bucket.minutes > 0 ? Math.max(4, Math.round((bucket.minutes / peak) * 78)) : 0;
               return (

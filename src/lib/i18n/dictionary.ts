@@ -2,12 +2,12 @@ import { arCount, arNumbered, counted, enCount, enNumbered } from "@/lib/i18n/pl
 
 const en = {
   brand: {
-    name: "NEXUS X",
-    tagline: "The Universe of Digital Productivity",
+    name: "OFOQ",
+    tagline: "Beyond Every Limit",
   },
   nav: {
     home: "Home",
-    ai: "NEXUS AI",
+    ai: "OFOQ AI",
     academy: "Academy",
     dev: "Developer Tools",
     tools: "Tools",
@@ -71,17 +71,17 @@ const en = {
     question: "Question",
     answer: "Answer",
     broken: "This link is incomplete or damaged. Ask whoever sent it for a fresh one.",
-    open: "Open NEXUS X",
+    open: "Open OFOQ",
     copyText: "Copy the text",
     close: "Close",
-    from: "Shared from NEXUS X",
+    from: "Shared from OFOQ",
     cardCount: (count: string) => enNumbered(Number(count), "card", "cards"),
   },
   home: {
     badge: "Live build",
-    title: "NEXUS X",
-    subtitle: "The Universe of Digital Productivity",
-    arabicLine: "كل ما تحتاجه. كون واحد.",
+    title: "OFOQ",
+    subtitle: "Beyond Every Limit",
+    arabicLine: "ما بعد كل حدّ.",
     lead: (tools: number, sections: number) =>
       `${enNumbered(tools, "tool", "tools")} that really work, in one calm place. Arabic and English, dark and light, on desktop and phone. All ${enNumbered(sections, "section", "sections")} work today.`,
     ctaPrimary: "Start now",
@@ -155,12 +155,12 @@ export type Dictionary = typeof en;
 
 const ar: Dictionary = {
   brand: {
-    name: "NEXUS X",
-    tagline: "كون الإنتاجية الرقمية",
+    name: "أُفُق",
+    tagline: "ما بعد كل حدّ",
   },
   nav: {
     home: "الرئيسية",
-    ai: "NEXUS AI",
+    ai: "OFOQ AI",
     academy: "الأكاديمية",
     dev: "أدوات المطورين",
     tools: "الأدوات",
@@ -224,17 +224,17 @@ const ar: Dictionary = {
     question: "السؤال",
     answer: "الجواب",
     broken: "هذا الرابط ناقص أو تالف. اطلب من المُرسل رابطاً جديداً.",
-    open: "افتح NEXUS X",
+    open: "افتح أُفُق",
     copyText: "انسخ النص",
     close: "إغلاق",
-    from: "مُشاركة من NEXUS X",
+    from: "مُشاركة من أُفُق",
     cardCount: (count: string) => arNumbered(Number(count), counted.cards),
   },
   home: {
     badge: "نسخة حيّة",
-    title: "NEXUS X",
-    subtitle: "كون الإنتاجية الرقمية",
-    arabicLine: "كل ما تحتاجه. كون واحد.",
+    title: "أُفُق",
+    subtitle: "ما بعد كل حدّ",
+    arabicLine: "ما بعد كل حدّ.",
     lead: (tools: number, sections: number) =>
       `${arNumbered(tools, counted.toolsLive)} فعلاً، في مكان واحد هادئ. عربي وإنجليزي، داكن وفاتح، على الكمبيوتر والهاتف. و${arNumbered(sections, counted.sectionsLive)} كلها اليوم.`,
     ctaPrimary: "ابدأ الآن",

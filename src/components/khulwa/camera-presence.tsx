@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, Download, Loader2, Play, Square, Trash2, Video } from "lucide-react";
+import { Camera, CameraOff, Download, Loader2, Square, Trash2, Video } from "lucide-react";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { notice } from "@/lib/ui/notice";
 import { cn } from "@/lib/utils/cn";
@@ -141,7 +141,7 @@ export function CameraPresence({
   /** how long that session is, so the frame gap can be chosen to fit */
   sessionMs: number;
 }) {
-  const { lang, formatNumber } = useI18n();
+  const { lang } = useI18n();
   const L = copy[lang];
 
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -151,12 +151,15 @@ export function CameraPresence({
   const [frames, setFrames] = useState(0);
   const [clip, setClip] = useState<{ url: string; type: string; bytes: number } | null>(null);
   const [showConsent, setShowConsent] = useState(false);
+  /** how long the finished video will be, decided when recording starts */
+  const [plannedSec, setPlannedSec] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const shots = useRef<string[]>([]);
   const grabber = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAt = useRef<number>(0);
+  const gapRef = useRef<number>(2000);
 
   const stopCamera = useCallback(() => {
     if (grabber.current) {
@@ -176,11 +179,6 @@ export function CameraPresence({
       streamRef.current = null;
     };
   }, []);
-
-  // The camera never outlives the session.
-  useEffect(() => {
-    if (!active && streamRef.current) stopCamera();
-  }, [active, stopCamera]);
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -254,6 +252,8 @@ export function CameraPresence({
     // The gap follows the session length: a 25-minute sitting becomes about a
     // minute and a half, and a 90-minute one does not become a huge file.
     const gap = Math.max(2000, Math.round(sessionMs / 700));
+    gapRef.current = gap;
+    setPlannedSec(Math.round(Math.min(MAX_FRAMES, Math.ceil(sessionMs / gap)) / PLAYBACK_FPS));
     grabber.current = setInterval(grabFrame, gap);
   };
 
@@ -317,6 +317,17 @@ export function CameraPresence({
     }
   }, [L.unsupported, L.saved]);
 
+  // The camera never outlives the session, and a recording in progress is not
+  // thrown away when the session ends: it becomes the video he asked for.
+  useEffect(() => {
+    if (active) return;
+    if (recording) {
+      void stopRecording();
+      return;
+    }
+    if (streamRef.current) stopCamera();
+  }, [active, recording, stopCamera, stopRecording]);
+
   const discard = () => {
     if (clip) URL.revokeObjectURL(clip.url);
     setClip(null);
@@ -326,7 +337,7 @@ export function CameraPresence({
   };
 
   const extension = clip?.type.includes("mp4") ? "mp4" : "webm";
-  const estimateSeconds = Math.max(1, Math.round(frames / PLAYBACK_FPS));
+  const estimateSeconds = plannedSec > 0 ? plannedSec : Math.max(1, Math.round(frames / PLAYBACK_FPS));
 
   return (
     <section className="nx-panel flex flex-col gap-3 p-4" aria-labelledby="khulwa-camera">
@@ -438,7 +449,6 @@ export function CameraPresence({
           {clip ? (
             <div className="flex flex-col gap-2 border-t border-line pt-2">
               <p className="nx-label text-soft">{L.preview}</p>
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption -- a silent timelapse of a person studying */}
               <video src={clip.url} controls playsInline className="w-full rounded-lg border border-line" />
               <div className="flex flex-wrap items-center gap-1.5">
                 <a
@@ -457,7 +467,7 @@ export function CameraPresence({
                   <Trash2 className="size-3.5" />
                   {L.discard}
                 </button>
-                <span className="nx-xs text-soft">
+                <span dir="ltr" className="nx-xs text-soft">
                   {Math.round(clip.bytes / 1024)} KB · {extension.toUpperCase()}
                 </span>
               </div>

@@ -312,7 +312,7 @@ export class MoodEngine {
     band.frequency.value = 360;
     band.Q.value = 0.8;
     const body = context.createGain();
-    body.gain.value = 0.2;
+    body.gain.value = 0.36;
 
     // Two slow drifts on periods that never line up, so the gust never repeats
     // on a schedule and never arrives as a surprise.
@@ -324,7 +324,7 @@ export class MoodEngine {
     const breath = context.createOscillator();
     breath.frequency.value = 0.071;
     const breathDepth = context.createGain();
-    breathDepth.gain.value = 0.06;
+    breathDepth.gain.value = 0.1;
     breath.connect(breathDepth).connect(body.gain);
 
     source.connect(band).connect(body).connect(master);
@@ -358,7 +358,7 @@ export class MoodEngine {
     deep.type = "lowpass";
     deep.frequency.value = 620;
     const body = context.createGain();
-    body.gain.value = 0.22;
+    body.gain.value = 0.3;
 
     // One slow wave every ~19 seconds, plus a shorter one underneath it: it
     // breathes like water without ever jumping.
@@ -379,7 +379,7 @@ export class MoodEngine {
     foamBand.frequency.value = 2400;
     foamBand.Q.value = 0.5;
     const foamGain = context.createGain();
-    foamGain.gain.value = 0.035;
+    foamGain.gain.value = 0.05;
     const foamSwell = context.createOscillator();
     foamSwell.frequency.value = 0.053;
     const foamDepth = context.createGain();
@@ -417,7 +417,7 @@ export class MoodEngine {
   private buildBell(context: AudioContext, master: GainNode) {
     // A bowl, not a melody: one strike, a long tail, then a long quiet gap.
     const ratios = [1, 2.76, 5.4];
-    const weights = [0.1, 0.035, 0.014];
+    const weights = [0.14, 0.048, 0.019];
     const strike = () => {
       if (!this.context) return;
       const at = context.currentTime;
@@ -453,7 +453,7 @@ export class MoodEngine {
     low.type = "lowpass";
     low.frequency.value = 480;
     const body = context.createGain();
-    body.gain.value = 0.16;
+    body.gain.value = 0.26;
     rumble.connect(low).connect(body).connect(master);
     rumble.start();
 
@@ -475,7 +475,7 @@ export class MoodEngine {
       band.frequency.value = 1600 + Math.random() * 1400;
       band.Q.value = 1.2;
       const gain = context.createGain();
-      gain.gain.value = 0.02 + Math.random() * 0.05;
+      gain.gain.value = 0.03 + Math.random() * 0.07;
       source.connect(band).connect(gain).connect(master);
       source.start(at);
       source.onended = () => {
@@ -510,11 +510,11 @@ export class MoodEngine {
     leafBand.frequency.value = 2200;
     leafBand.Q.value = 0.6;
     const leafGain = context.createGain();
-    leafGain.gain.value = 0.045;
+    leafGain.gain.value = 0.085;
     const breeze = context.createOscillator();
     breeze.frequency.value = 0.037;
     const breezeDepth = context.createGain();
-    breezeDepth.gain.value = 0.02;
+    breezeDepth.gain.value = 0.035;
     breeze.connect(breezeDepth).connect(leafGain.gain);
     leaves.connect(leafBand).connect(leafGain).connect(master);
     leaves.start();
@@ -534,7 +534,7 @@ export class MoodEngine {
         osc.frequency.exponentialRampToValueAtTime(base * (1.15 + Math.random() * 0.2), start + 0.07);
         const gain = context.createGain();
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.016 + Math.random() * 0.012, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.026 + Math.random() * 0.016, start + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
         osc.connect(gain).connect(master);
         osc.start(start);

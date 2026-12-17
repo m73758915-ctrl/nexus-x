@@ -123,7 +123,7 @@ export function groupRoom(code: string): string {
 export type MaterialKind = "summary" | "exam" | "other";
 
 export interface Material {
-  pathname: string;
+  id: string;
   name: string;
   kind: MaterialKind;
   size: number;
@@ -437,7 +437,8 @@ export function readChosenMaterial(): Material | null {
     const raw = window.localStorage.getItem(MATERIAL_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Material;
-    return parsed && typeof parsed.pathname === "string" ? parsed : null;
+    const id = (parsed as { id?: string }).id ?? (parsed as { pathname?: string }).pathname;
+    return parsed && typeof id === "string" ? { ...parsed, id } : null;
   } catch {
     return null;
   }

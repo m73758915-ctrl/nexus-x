@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
-import { normalisePath, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
+import { fileId, normalisePath, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
 
 /**
  * الخلوة's own server route: one file, four actions.
@@ -39,6 +39,8 @@ const LIST_PAGE = 1000;
 /** One Gemini call reads the file for its own structure, or for one chapter of it. */
 const MAX_AI_BYTES = 6 * 1024 * 1024;
 const LOG_KIND = "log";
+/** Room answers are for this person's screen only, never a shared cache. */
+const PRIVATE = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } as const;
 const MAX_LIST_PAGES = 10;
 
 const ALLOWED_TYPES = [
@@ -52,7 +54,8 @@ const ALLOWED_TYPES = [
 ];
 
 interface Item {
-  pathname: string;
+  /** what the client sees: kind and file, never the room */
+  id: string;
   name: string;
   kind: string;
   size: number;
@@ -158,7 +161,7 @@ function readRoom(value: string | null): string | null {
 }
 
 /** `khulwa/<room>/<kind>/<time>-<name>` → the parts the list draws. */
-function parsePathname(pathname: string): Item | null {
+function parsePathname(pathname: string): (Omit<Item, "id"> & { pathname: string }) | null {
   const parts = pathname.split("/");
   if (parts.length !== 4 || parts[0] !== "khulwa") return null;
   const [, , kind, file] = parts;
@@ -172,10 +175,10 @@ function parsePathname(pathname: string): Item | null {
 async function askGemini(parts: unknown[], maxTokens = 2048): Promise<string> {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error("not_configured");
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent`;
   const upstream = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
       contents: [{ role: "user", parts }],
       generationConfig: { temperature: 0.2, maxOutputTokens: Math.min(maxTokens, AI_MAX_OUTPUT_TOKENS) },
@@ -218,7 +221,7 @@ export async function GET(request: NextRequest) {
   const key = roomFrom(request);
   if (!key) return fail(401, "no_room");
   const found = await resolveRoom(key, false);
-  if (!found) return Response.json({ files: [], sessions: [] });
+  if (!found) return Response.json({ files: [], sessions: [] }, { headers: PRIVATE });
   const room = found.id;
 
   if (action === "list") {
@@ -230,7 +233,8 @@ export async function GET(request: NextRequest) {
         for (const blob of result.blobs) {
           const parsed = parsePathname(blob.pathname);
           if (!parsed) continue;
-          found.push({ ...parsed, size: blob.size, uploadedAt: blob.uploadedAt.toISOString() });
+          const { pathname, ...rest } = parsed;
+          found.push({ ...rest, id: fileId(pathname, room), size: blob.size, uploadedAt: blob.uploadedAt.toISOString() });
         }
         if (!result.hasMore || !result.cursor) break;
         cursor = result.cursor;
@@ -262,7 +266,7 @@ export async function GET(request: NextRequest) {
         cursor = result.cursor;
       }
       entries.sort((a, b) => ((b as { at?: number }).at ?? 0) - ((a as { at?: number }).at ?? 0));
-      return Response.json({ room, sessions: entries });
+      return Response.json({ sessions: entries }, { headers: PRIVATE });
     } catch (error) {
       console.error("[khulwa] log read failed", String(error));
       return fail(502, "log_failed");
@@ -331,13 +335,16 @@ export async function POST(request: NextRequest) {
         contentType: file.type || "application/octet-stream",
         addRandomSuffix: false,
       });
-      return Response.json({
-        pathname: stored.pathname,
-        name,
-        kind,
-        size: file.size,
-        uploadedAt: new Date().toISOString(),
-      });
+      return Response.json(
+        {
+          id: fileId(stored.pathname, room),
+          name,
+          kind,
+          size: file.size,
+          uploadedAt: new Date().toISOString(),
+        },
+        { headers: PRIVATE },
+      );
     } catch (error) {
       console.error("[khulwa] put failed", String(error));
       return fail(502, "put_failed");
@@ -386,7 +393,7 @@ export async function POST(request: NextRequest) {
           to: typeof chapter.to === "number" ? chapter.to : null,
         }));
       if (chapters.length === 0) return fail(502, "no_outline");
-      return Response.json({ chapters });
+      return Response.json({ chapters }, { headers: PRIVATE });
     } catch (error) {
       console.error("[khulwa] outline failed", String(error));
       return fail(502, "outline_failed");
@@ -459,11 +466,14 @@ export async function POST(request: NextRequest) {
         )
         .slice(0, count);
       if (questions.length < 3) return fail(502, "bad_exam");
-      return Response.json({
-        title: typeof parsed?.title === "string" ? parsed.title : label,
-        scope: label,
-        questions,
-      });
+      return Response.json(
+        {
+          title: typeof parsed?.title === "string" ? parsed.title : label,
+          scope: label,
+          questions,
+        },
+        { headers: PRIVATE },
+      );
     } catch (error) {
       console.error("[khulwa] exam failed", String(error));
       return fail(502, "exam_failed");
@@ -499,7 +509,7 @@ export async function POST(request: NextRequest) {
         contentType: "application/json",
         addRandomSuffix: false,
       });
-      return Response.json({ saved: true, record });
+      return Response.json({ saved: true, record }, { headers: PRIVATE });
     } catch (error) {
       console.error("[khulwa] log write failed", String(error));
       return fail(502, "log_failed");

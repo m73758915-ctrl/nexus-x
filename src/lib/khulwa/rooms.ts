@@ -164,16 +164,21 @@ export async function rotateRoomKey(id: string, currentKey: string): Promise<str
 }
 
 /** Paths the client still holds may name the old code; the room id is what counts. */
-export function normalisePath(id: string, pathname: string, key: string): string | null {
+export function normalisePath(id: string, given: string, key: string): string | null {
   const prefix = roomPrefix(id);
-  if (pathname.startsWith(prefix)) {
-    const tail = pathname.slice(prefix.length);
-    return tail.includes("..") ? null : pathname;
-  }
   const legacy = `${DATA_PREFIX}/${key}/`;
-  if (pathname.startsWith(legacy)) {
-    const tail = pathname.slice(legacy.length);
-    return tail.includes("..") ? null : `${prefix}${tail}`;
-  }
-  return null;
+  const tail = given.startsWith(prefix)
+    ? given.slice(prefix.length)
+    : given.startsWith(legacy)
+      ? given.slice(legacy.length)
+      : given;
+  // A file id is `<kind>/<stamp>-<name>`: no room, no key, no climbing out.
+  if (!tail || tail.startsWith("/") || tail.includes("..") || !/^[a-z]+\/[^/]+$/i.test(tail)) return null;
+  return `${prefix}${tail}`;
+}
+
+/** What the client sees instead of a storage path: the part after the room. */
+export function fileId(pathname: string, id: string): string {
+  const prefix = roomPrefix(id);
+  return pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
 }

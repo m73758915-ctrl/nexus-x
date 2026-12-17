@@ -127,8 +127,8 @@ export function LibraryPanel() {
     async (material: Material) => {
       if (!window.confirm(C.removeAsk(material.name))) return;
       try {
-        await deleteMaterials(room, [material.pathname]);
-        setFiles((current) => current.filter((item) => item.pathname !== material.pathname));
+        await deleteMaterials(room, [material.id]);
+        setFiles((current) => current.filter((item) => item.id !== material.id));
         notice(C.removed);
       } catch {
         notice(C.error, "error");
@@ -319,10 +319,10 @@ export function LibraryPanel() {
             {shown.map((file) => {
               const isImage = /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
               return (
-                <li key={file.pathname} className="flex items-center gap-3 py-2">
+                <li key={file.id} className="flex items-center gap-3 py-2">
                   <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-main/[0.03] text-soft">
                     {isImage ? (
-                      <PrivateThumb room={room} pathname={file.pathname} />
+                      <PrivateThumb room={room} pathname={file.id} />
                     ) : file.name.toLowerCase().endsWith(".pdf") ? (
                       <FileText className="size-4" strokeWidth={1.8} />
                     ) : (
@@ -343,7 +343,7 @@ export function LibraryPanel() {
                     {canPreview(file) ? (
                       <button
                         type="button"
-                        onClick={() => void openMaterial(room, file.pathname)}
+                        onClick={() => void openMaterial(room, file.id)}
                         className="nx-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium"
                       >
                         <ExternalLink className="size-3.5" />
@@ -352,7 +352,7 @@ export function LibraryPanel() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => void downloadMaterial(room, file.pathname, file.name)}
+                      onClick={() => void downloadMaterial(room, file.id, file.name)}
                       className="nx-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium"
                     >
                       <Download className="size-3.5" />

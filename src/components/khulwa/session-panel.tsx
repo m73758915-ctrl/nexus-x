@@ -419,7 +419,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
       endsAt: Date.now() + length * 60 * 1000,
       remainingSec: length * 60,
       running: true,
-      materialPath: chosen?.pathname ?? null,
+      materialPath: chosen?.id ?? null,
       materialName: chosen?.name ?? null,
     };
     nextCheck.current = CHECKIN_EVERY_MIN * 60;
@@ -485,7 +485,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setOutlineFailed(false);
     setLimited(false);
     try {
-      const list = await fetchOutline(room, chosen.pathname, lang);
+      const list = await fetchOutline(room, chosen.id, lang);
       setChapters(list);
       if (list.length === 1) setChapter(list[0]);
     } catch (error) {
@@ -509,7 +509,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setExamFailed(false);
     setLimited(false);
     try {
-      const built = await generateExam(room, chosen.pathname, chapter, lang);
+      const built = await generateExam(room, chosen.id, chapter, lang);
       setExam(built);
       setAnswers(new Array(built.questions.length).fill(-1));
     } catch (error) {
@@ -533,7 +533,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
       at: Date.now(),
       minutes: session ? Math.round(session.durationSec / 60) : length,
       material: chosen?.name ?? "",
-      materialPath: chosen?.pathname ?? "",
+      materialPath: chosen?.id ?? "",
       scope: chapter?.label ?? "",
       score: exam.questions.length ? Math.round((correct / exam.questions.length) * 100) : 0,
       correct,
@@ -606,13 +606,13 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 <div className="flex flex-wrap gap-1.5">
                   {examinable.map((material) => (
                     <button
-                      key={material.pathname}
+                      key={material.id}
                       type="button"
                       onClick={() => choose(material)}
-                      aria-pressed={chosen?.pathname === material.pathname}
+                      aria-pressed={chosen?.id === material.id}
                       className={cn(
                         "max-w-full truncate rounded-lg border px-2.5 py-1.5 text-[12.5px] font-medium transition",
-                        chosen?.pathname === material.pathname
+                        chosen?.id === material.id
                           ? "border-accent/50 bg-accent/10 text-accent"
                           : "border-line text-muted hover:border-line-strong hover:text-main",
                       )}

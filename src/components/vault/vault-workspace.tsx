@@ -64,7 +64,7 @@ const text = {
       skipped === "0"
         ? `تمت استعادة ${added}.`
         : `تمت استعادة ${added}، وتُخطّي ${skipped} موجودة مسبقاً.`,
-    restoreBad: "هذا ليس ملف نسخة صالحاً من NEXUS X.",
+    restoreBad: "هذا ليس ملف نسخة صالحاً من أُفُق.",
   },
   en: {
     drop: "Drop files here or click to choose",
@@ -101,7 +101,7 @@ const text = {
     restoring: "Restoring…",
     restored: (added: string, skipped: string) =>
       skipped === "0" ? `Restored ${added}.` : `Restored ${added}, skipped ${skipped} already there.`,
-    restoreBad: "That is not a valid NEXUS X backup file.",
+    restoreBad: "That is not a valid OFOQ backup file.",
   },
 };
 
@@ -236,7 +236,7 @@ export function VaultWorkspace() {
         return;
       }
       const payload = {
-        app: "NEXUS X",
+        app: "OFOQ",
         kind: "library-backup",
         version: 1,
         exportedAt: new Date().toISOString(),
@@ -255,7 +255,7 @@ export function VaultWorkspace() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `nexus-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `ofoq-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);

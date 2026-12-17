@@ -7,32 +7,24 @@
  * it is the sound of a room, not a tune.
  *
  * Rules it keeps:
- * - nothing is created until someone presses the control (a browser will not
- *   start audio before a gesture anyway, and nobody should be surprised by it);
- * - it never runs on a device that asked for reduced motion, and it stops the
- *   moment the tab is hidden;
+ * - nothing is created until the first real interaction on the page (a browser
+ *   will not start audio before a gesture anyway, and nobody should be
+ *   surprised by a page that starts talking on its own);
+ * - it stops the moment the tab is hidden and comes back with the next one;
  * - it costs no bytes: the whole bed is arithmetic.
  */
-import { ensureContext, soundEnabled } from "@/lib/audio/click";
+import { ensureContext } from "@/lib/audio/click";
 
 type Bed = { stop: () => void };
 
 let bed: Bed | null = null;
-
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 export function ambientPlaying(): boolean {
   return bed !== null;
 }
 
 export function startAmbient(): void {
-  if (bed || !soundEnabled() || reducedMotion() || document.hidden) return;
+  if (bed || document.hidden) return;
   const ctx = ensureContext();
   if (!ctx) return;
 

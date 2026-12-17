@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { SidebarContent } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { Footer } from "@/components/layout/footer";
@@ -9,12 +10,15 @@ import { GlobalSearch } from "@/components/search/global-search";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
 import { ActionNote } from "@/components/ui/action-note";
-import { playClick } from "@/lib/audio/click";
+import { ensureContext, playClick } from "@/lib/audio/click";
+import { startAmbient, stopAmbient } from "@/lib/audio/ambient";
 
 const COLLAPSE_KEY = "nexus-sidebar-collapsed";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { dir } = useI18n();
+  const pathname = usePathname();
+  const audioUnlocked = useRef(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -44,11 +48,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onClick = (event: MouseEvent) => {
       if (!event.isTrusted) return;
       const target = event.target as Element | null;
-      if (target?.closest("[data-nx-sound-toggle]")) return;
       if (target?.closest("button, a, [role=tab], input[type=checkbox], summary")) playClick();
     };
     document.addEventListener("click", onClick, { passive: true });
     return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  /**
+   * The first real interaction anywhere is what opens the audio device; the
+   * browser will not let a page make a sound before one. On the landing page
+   * that same gesture fades the room tone in, and it never fires on load or on
+   * scroll, so nothing plays until someone actually touches the page.
+   */
+  useEffect(() => {
+    const unlock = () => {
+      if (audioUnlocked.current) return;
+      audioUnlocked.current = true;
+      ensureContext();
+      if (window.location.pathname === "/") startAmbient();
+    };
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  // the bed belongs to the landing page, and it stops when the tab is hidden
+  useEffect(() => {
+    if (pathname !== "/") {
+      stopAmbient();
+      return;
+    }
+    if (audioUnlocked.current) startAmbient();
+  }, [pathname]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) stopAmbient();
+      else if (audioUnlocked.current && window.location.pathname === "/") startAmbient();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   useEffect(() => {

@@ -1,13 +1,15 @@
 /**
- * One soft click, synthesised. No audio file, no request, no bytes.
+ * The site's click, synthesised: two short tones, the second a fifth above the
+ * first and a little longer, both with a soft attack and a decay that reaches
+ * silence instead of stopping dead. No audio file, no request, no bytes.
  *
- * The AudioContext is created on the first real interaction (browsers refuse
- * to start audio before a gesture), and every call is a 75ms triangle with a
- * fast envelope, so it lands with the tap instead of after it.
+ * It is always on. The AudioContext is created on the first real interaction,
+ * because a browser will not start audio before a gesture anyway, and every
+ * call after that is a tap you notice only if you are listening for it.
  */
 let context: AudioContext | null = null;
 
-function ensureContext(): AudioContext | null {
+export function ensureContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
     if (!context) {
@@ -17,50 +19,46 @@ function ensureContext(): AudioContext | null {
       if (!Ctor) return null;
       context = new Ctor();
     }
+    if (context.state === "suspended") void context.resume().catch(() => {});
     return context;
   } catch {
     return null;
   }
 }
 
-export function soundEnabled(): boolean {
-  try {
-    return window.localStorage.getItem("nexus-sound") !== "off";
-  } catch {
-    return true;
-  }
+function tone(ctx: AudioContext, at: number, hz: number, seconds: number, peak: number): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const low = ctx.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.setValueAtTime(2600, at);
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(hz, at);
+  // soft attack, smooth decay, and it is at zero before the oscillator stops
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  osc.connect(low);
+  low.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + seconds + 0.02);
 }
 
-/** A short tick. Silent when the person has switched sound off. */
+function emit(ctx: AudioContext): void {
+  const now = ctx.currentTime;
+  tone(ctx, now, 440, 0.075, 0.03);
+  tone(ctx, now + 0.085, 660, 0.105, 0.026);
+}
+
+/** A short two-tone tap under the interface. */
 export function playClick(): void {
-  if (!soundEnabled()) return;
   const ctx = ensureContext();
   if (!ctx) return;
   if (ctx.state !== "running") {
-    // A phone may not enter the running state until after the first tap.
-    // Schedule that tap after the audio clock starts; swallow a blocked resume.
-    void ctx.resume().then(() => { if (soundEnabled()) emitClick(ctx); }).catch(() => {});
+    // a phone may not enter the running state until after the first tap
+    void ctx.resume().then(() => emit(ctx)).catch(() => {});
     return;
   }
-  emitClick(ctx);
-}
-
-function emitClick(ctx: AudioContext): void {
-  try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(760, now);
-    osc.frequency.exponentialRampToValueAtTime(430, now + 0.05);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.09);
-  } catch {
-    /* no audio output: the interface carries on silently */
-  }
+  emit(ctx);
 }

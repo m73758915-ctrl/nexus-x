@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BROO_WAVING } from "@/components/ai/broo-waving";
+import { BROO_AVATAR } from "@/components/ai/broo-avatar";
 
-/**
- * Broo floats at the side of every page as one animated image; only his
- * raised hand waves, his body stays still. Tapping him opens NEXUS AI.
- * Hidden on /ai itself.
- */
+/** Broo floats at the side of every page; tapping him opens OFOQ AI. */
 export function FloatingBroo() {
   const pathname = usePathname();
   if (pathname === "/ai") return null;
@@ -16,16 +12,18 @@ export function FloatingBroo() {
   return (
     <Link
       href="/ai"
-      aria-label="برو · NEXUS AI"
-      title="برو · NEXUS AI"
-      className="group fixed bottom-3 left-3 z-50 sm:bottom-5 sm:left-5"
+      aria-label="برو · OFOQ AI"
+      title="برو · OFOQ AI"
+      className="group fixed bottom-4 left-4 z-50 flex flex-col items-center gap-1 sm:bottom-6 sm:left-6"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={BROO_WAVING}
-        alt="برو يلوّح بيده"
-        className="h-auto w-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.55)] transition duration-300 group-hover:scale-105 sm:w-24"
-      />
+      <span className="block size-16 overflow-hidden rounded-full border-2 border-gold/70 bg-black shadow-[0_0_0_5px_var(--nx-accent-soft),0_18px_40px_-14px_var(--nx-accent)] transition duration-300 group-hover:scale-105 motion-safe:animate-[broo-float_3.2s_ease-in-out_infinite] sm:size-20">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={BROO_AVATAR} alt="برو" className="size-full object-cover" />
+      </span>
+      <span className="rounded-full border border-gold/50 bg-black/80 px-2.5 py-0.5 text-[11px] font-bold text-gold backdrop-blur">
+        برو
+      </span>
+      <style>{`@keyframes broo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}`}</style>
     </Link>
   );
 }

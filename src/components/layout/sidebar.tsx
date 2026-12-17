@@ -34,7 +34,7 @@ export function SidebarContent({
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto p-2.5">
       <div className={cn("flex items-center gap-2 px-1.5 pt-1.5", collapsed && "justify-center")}>
-        <Link prefetch={false} href="/" onClick={onNavigate} aria-label="NEXUS X" className="min-w-0">
+        <Link prefetch={false} href="/" onClick={onNavigate} aria-label="أُفُق — OFOQ" className="min-w-0">
           <Logo compact={collapsed} />
         </Link>
         {showClose ? (

@@ -2,8 +2,16 @@
 
 import { useI18n } from "@/components/providers/i18n-provider";
 
+/**
+ * The footer carries the name and who built the site. The credit is authorship,
+ * not small print: it is set a step larger than the rest of the footer, with his
+ * name given the weight. It stays in English in both languages.
+ */
+const CREDIT = { credit: "Designed & developed by", name: 'Mohammed Saeed Shahed "Broo"' };
+
 export function Footer() {
   const { t } = useI18n();
+  const L = CREDIT;
 
   return (
     <footer className="mx-auto w-full max-w-[1240px] px-4 pb-9 sm:px-6 lg:px-8">
@@ -12,15 +20,19 @@ export function Footer() {
           aria-hidden="true"
           className="absolute inset-x-0 top-0 mx-auto h-px w-24 bg-gradient-to-r from-transparent via-gold to-transparent"
         />
-        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold tracking-[0.16em] text-muted">NEXUS X</span>
-          <span className="text-[12px] font-medium uppercase tracking-[0.24em] text-gold/90">One Universe</span>
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <span className="nx-brand-ar">أُفُق</span>
+          <span className="nx-brand-en">OFOQ</span>
+          <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-gold/90">
+            Beyond Every Limit
+          </span>
         </p>
+        <p className="text-[11px] text-soft">{t.footer.madeWith}</p>
       </div>
 
-      <p dir="ltr" className="mt-3 text-center text-[12px] leading-relaxed text-soft">
-        Designed &amp; developed by{" "}
-        <span className="font-medium text-muted">Mohammed Saeed Shehadeh (Broo)</span>
+      <p className="mt-4 text-center text-[13px] leading-relaxed text-muted">
+        {L.credit}{" "}
+        <span className="text-[14px] font-semibold text-main">{L.name}</span>
       </p>
     </footer>
   );

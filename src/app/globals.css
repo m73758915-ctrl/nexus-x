@@ -832,6 +832,30 @@ html[lang="ar"] .nx-label { font-size: 0.78rem; letter-spacing: 0; }
   filter: drop-shadow(0 0 10px rgba(224, 190, 125, 0.35));
 }
 
+/* the book replaces the disc on the landing page: wider than tall, and the
+   tilt layer carries the same pointer and scroll response as the old face */
+.nx-mark--book {
+  width: min(80vw, 560px);
+  aspect-ratio: 1.62;
+}
+.nx-mark__tilt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(calc(var(--ty) * -7deg))
+    rotateY(calc(var(--tx) * 7deg))
+    rotate(calc(var(--p) * 2deg))
+    scale(calc(1 + var(--p) * 0.04));
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-mark__tilt { transform: none; }
+}
+
 /* the name: the largest thing on the page, and it stays type */
 .nx-hero-title {
   font-size: clamp(2.6rem, 10.5vw, 5.6rem);
@@ -895,4 +919,427 @@ html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
 }
 .nx-math-inline .katex {
   font-size: 1.02em;
+}
+
+/* =========================================================================
+   NEXUS X — the book
+   The mark is a book now: a closed cover with the name on it, hinged at the
+   spine, opening to a two-page spread out of which the code and engineering
+   marks rise. Everything is transform and opacity only, so a phone keeps its
+   frame rate, and the scene is completely still once it settles.
+   ========================================================================= */
+.nx-book {
+  --w: min(74vw, 520px);
+  --open: 0;
+  --flip: 0;
+  --chips: 0;
+  --shift: -25%;
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 0.66);
+  perspective: 1400px;
+  perspective-origin: 50% 44%;
+}
+html[dir="rtl"] .nx-book {
+  --shift: 25%;
+}
+
+/* the whole object tilts back a little, and the closed book is centred by a
+   transform rather than by layout, so nothing reflows when it opens */
+.nx-book__stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateX(calc((1 - var(--open)) * var(--shift))) rotateX(11deg);
+  transition: transform 940ms cubic-bezier(0.22, 0.85, 0.2, 1);
+}
+
+.nx-book__spread {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* a soft shadow on the surface under the book, so it sits in the room */
+.nx-book__spread::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -9%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent 72%);
+  filter: blur(10px);
+  transform: translateZ(-30px);
+  pointer-events: none;
+}
+
+/* the body of the book: a dark cover under the pages, so an open book still
+   reads as a bound object rather than two loose sheets */
+.nx-book__base {
+  position: absolute;
+  inset: -2% -2.5% -3.5% -2.5%;
+  border-radius: 9px;
+  background: linear-gradient(158deg, #0f4438, #07241c 62%, #0b3027);
+  border: 1px solid rgba(224, 190, 125, 0.34);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.22),
+    0 28px 54px -36px rgba(0, 0, 0, 0.9);
+  /* closed, the body is one page wide and sits under the cover; it widens as
+     the book opens, so the closed object is a book and not a slab */
+  transform: translateZ(-8px) scaleX(calc(0.5 + 0.5 * var(--open)));
+  transition: transform 940ms cubic-bezier(0.22, 0.85, 0.2, 1);
+}
+/* the body collapses towards the side the closed cover sits on, which is the
+   outer edge, not the spine */
+html[dir="ltr"] .nx-book__base {
+  transform-origin: right center;
+}
+html[dir="rtl"] .nx-book__base {
+  transform-origin: left center;
+}
+
+/* the page block: two paper leaves, gold hairlines at the edges */
+.nx-book__page {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06), transparent 24%),
+    linear-gradient(165deg, #fbf7ec, #efe6d3 62%, #e7dcc6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -14px 24px -18px rgba(8, 26, 21, 0.45);
+}
+html[dir="ltr"] .nx-book__page--l {
+  left: 0;
+  border-radius: 5px 1px 1px 5px;
+  opacity: var(--open);
+  transition: opacity 620ms ease 150ms;
+}
+html[dir="rtl"] .nx-book__page--r {
+  right: 0;
+  border-radius: 1px 5px 5px 1px;
+  opacity: var(--open);
+  transition: opacity 620ms ease 150ms;
+}
+html[dir="ltr"] .nx-book__page--r {
+  right: 0;
+  border-radius: 1px 5px 5px 1px;
+  box-shadow:
+    inset 16px 0 26px -22px rgba(8, 26, 21, 0.6),
+    inset 0 -14px 24px -18px rgba(8, 26, 21, 0.35);
+}
+/* faint ruled lines: it is a study book, and blank paper looks like a placeholder */
+.nx-book__page::after {
+  content: "";
+  position: absolute;
+  inset: 9% 7% 11% 7%;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(8, 26, 21, 0.085) 0 1px,
+    transparent 1px 10px
+  );
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  pointer-events: none;
+}
+html[dir="rtl"] .nx-book__page--l {
+  left: 0;
+  border-radius: 5px 1px 1px 5px;
+  box-shadow:
+    inset -16px 0 26px -22px rgba(8, 26, 21, 0.6),
+    inset 0 -14px 24px -18px rgba(8, 26, 21, 0.35);
+}
+
+/* the fold: a soft shadow down the spine */
+/* the stacked page edges, so the block has thickness at its outer sides */
+.nx-book__base::after {
+  content: "";
+  position: absolute;
+  left: 1.5%;
+  right: 1.5%;
+  bottom: -1.2%;
+  height: 3.4%;
+  border-radius: 0 0 7px 7px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(239, 230, 211, 0.92) 0 1px,
+    rgba(210, 198, 175, 0.85) 1px 2px
+  );
+  opacity: 0.9;
+}
+
+.nx-book__gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 12%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(8, 26, 21, 0.22) 45%, rgba(8, 26, 21, 0.22) 55%, transparent);
+  opacity: calc(0.25 + var(--open) * 0.75);
+  transition: opacity 700ms ease;
+  pointer-events: none;
+}
+
+/* pages turning: three leaves hinged at the spine, staggered */
+.nx-book__leaf {
+  position: absolute;
+  top: 1.5%;
+  bottom: 1.5%;
+  width: 49%;
+  transform-style: preserve-3d;
+  transform-origin: var(--hinge) center;
+  transform: rotateY(calc(var(--flip) * var(--spin) * 176deg));
+  opacity: calc(1 - var(--flip) * 0.45);
+  background: linear-gradient(105deg, #fdfaf1, #f2ead8 70%, #e9dfc9);
+  border: 1px solid rgba(138, 98, 18, 0.16);
+  border-radius: 4px;
+  transition:
+    transform 660ms cubic-bezier(0.3, 0.72, 0.2, 1),
+    opacity 660ms linear;
+  backface-visibility: hidden;
+}
+html[dir="ltr"] .nx-book__leaf {
+  --hinge: left;
+  --spin: -1;
+  right: 1%;
+}
+html[dir="rtl"] .nx-book__leaf {
+  --hinge: right;
+  --spin: 1;
+  left: 1%;
+}
+.nx-book__leaf--b {
+  transition-delay: 190ms;
+}
+.nx-book__leaf--c {
+  transition-delay: 380ms;
+}
+
+/* the cover: teal leather, gold rule, the name set on it */
+.nx-book__cover {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  transform-origin: var(--hinge) center;
+  transform: rotateY(calc(var(--open) * var(--spin) * 168deg));
+  transition: transform 980ms cubic-bezier(0.24, 0.86, 0.2, 1);
+  display: grid;
+  place-content: center;
+  gap: 0.35em;
+  padding: 0 6%;
+  text-align: center;
+  background:
+    radial-gradient(120% 120% at 26% 12%, rgba(224, 190, 125, 0.16), transparent 46%),
+    linear-gradient(158deg, #10463c, #08281f 58%, #0c342c);
+  border: 1px solid rgba(224, 190, 125, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -22px 40px rgba(0, 0, 0, 0.45),
+    0 30px 60px -44px rgba(0, 0, 0, 0.8);
+  backface-visibility: hidden;
+}
+html[dir="ltr"] .nx-book__cover {
+  --hinge: left;
+  --spin: -1;
+  right: 0;
+  border-radius: 2px 6px 6px 2px;
+}
+html[dir="rtl"] .nx-book__cover {
+  --hinge: right;
+  --spin: 1;
+  left: 0;
+  border-radius: 6px 2px 2px 6px;
+}
+/* the spine: a lit gold edge on the hinge side */
+.nx-book__cover::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8%;
+  background: linear-gradient(90deg, rgba(224, 190, 125, 0.5), rgba(224, 190, 125, 0.05));
+}
+html[dir="ltr"] .nx-book__cover::before {
+  left: 0;
+}
+html[dir="rtl"] .nx-book__cover::before {
+  right: 0;
+  background: linear-gradient(270deg, rgba(224, 190, 125, 0.5), rgba(224, 190, 125, 0.05));
+}
+
+/* the inside of the front cover: it faces the room once the cover is open, so
+   the cover reads as opened rather than vanished */
+.nx-book__cover-inner {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: rotateY(180deg) translateZ(1px);
+  backface-visibility: hidden;
+  background:
+    linear-gradient(90deg, rgba(138, 98, 18, 0.12), transparent 22%),
+    linear-gradient(165deg, #f7f1e2, #ece1cb 66%, #e2d5bb);
+  box-shadow: inset 0 0 0 1px rgba(138, 98, 18, 0.18);
+}
+
+.nx-book__cover::after {
+  content: "";
+  position: absolute;
+  inset: 7% 8%;
+  border: 1px solid rgba(224, 190, 125, 0.22);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.nx-book__name {
+  font-size: calc(var(--w) * 0.062);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #f4e9cf;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  line-height: 1;
+}
+.nx-book__rule {
+  width: 42%;
+  height: 1px;
+  margin: 0.5em auto 0.35em;
+  background: linear-gradient(90deg, transparent, rgba(224, 190, 125, 0.85), transparent);
+}
+.nx-book__tagline {
+  font-size: calc(var(--w) * 0.031);
+  letter-spacing: 0.02em;
+  color: rgba(244, 233, 207, 0.72);
+  line-height: 1.5;
+}
+
+/* what comes out of the middle pages */
+.nx-book__chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--w) * 0.104);
+  height: calc(var(--w) * 0.104);
+  border-radius: 0.5em;
+  border: 1px solid rgba(224, 190, 125, 0.42);
+  background:
+    linear-gradient(158deg, rgba(16, 70, 60, 0.94), rgba(8, 40, 31, 0.96));
+  color: #f0dfb6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 26px -20px rgba(0, 0, 0, 0.95);
+  opacity: var(--chips);
+  transform:
+    translate(-50%, -50%)
+    translate(calc(var(--dx) * var(--chips)), calc(var(--dy) * var(--chips)))
+    scale(calc(0.72 + 0.28 * var(--chips)));
+  transition:
+    transform 640ms cubic-bezier(0.2, 0.82, 0.2, 1),
+    opacity 460ms ease;
+  transition-delay: var(--d, 0ms);
+  will-change: transform, opacity;
+}
+.nx-book__chip-inner {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.nx-book__chip svg {
+  width: 52%;
+  height: 52%;
+  stroke-width: 1.7;
+}
+
+/* the settled scene stays alive: sections keep rising out of the pages and
+   drifting, each on its own slow cycle, never repeating the opening */
+.nx-book--live .nx-book__chip-inner {
+  animation: nx-chip-cycle var(--cycle, 14s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes nx-chip-cycle {
+  0%   { opacity: 0.15; transform: translateY(7%) scale(0.9); }
+  14%  { opacity: 1; transform: translateY(0) scale(1); }
+  62%  { opacity: 1; transform: translateY(-5%) scale(1.03); }
+  86%  { opacity: 0.55; transform: translateY(-9%) scale(0.97); }
+  100% { opacity: 0.15; transform: translateY(7%) scale(0.9); }
+}
+.nx-book--live .nx-book__stage {
+  animation: nx-book-float 11s ease-in-out infinite alternate;
+}
+@keyframes nx-book-float {
+  from { transform: translateX(calc((1 - var(--open)) * var(--shift))) rotateX(11deg) translateY(-4px); }
+  to   { transform: translateX(calc((1 - var(--open)) * var(--shift))) rotateX(11deg) translateY(4px); }
+}
+.nx-motion-reduced .nx-book--live .nx-book__chip-inner,
+.nx-motion-reduced .nx-book--live .nx-book__stage {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-book__stage,
+  .nx-book__cover,
+  .nx-book__leaf,
+  .nx-book__page,
+  .nx-book__chip,
+  .nx-book__gutter {
+    transition: none !important;
+  }
+}
+
+/* =========================================================================
+   The intro: one closed book on entry, then the site
+   ========================================================================= */
+.nx-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  padding: 1.25rem;
+  background:
+    radial-gradient(120% 92% at 50% 38%, color-mix(in srgb, var(--nx-gold-soft) 55%, transparent), transparent 62%),
+    var(--nx-bg);
+  opacity: 1;
+  transition: opacity 300ms ease;
+}
+.nx-intro[data-leaving="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.nx-intro__skip {
+  position: absolute;
+  top: max(0.9rem, env(safe-area-inset-top));
+  inset-inline-end: 1rem;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-panel-solid) 78%, transparent);
+  color: var(--nx-muted);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  backdrop-filter: blur(6px);
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.nx-intro__skip:hover {
+  color: var(--nx-text);
+  border-color: var(--nx-line-strong);
+}
+.nx-intro__hint {
+  position: absolute;
+  bottom: max(1.4rem, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--nx-soft);
+  opacity: 0.75;
 }

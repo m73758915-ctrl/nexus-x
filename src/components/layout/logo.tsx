@@ -20,10 +20,18 @@ export function LogoMark({ className }: { className?: string }) {
               <stop offset="100%" stopColor="var(--nx-accent-2)" />
             </linearGradient>
           </defs>
+          {/* the mark is a book now: two pages and a spine */}
           <path
-            d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"
+            d="M12 7.1c-1.5-1.1-3.4-1.6-5.4-1.4-.4 0-.7.4-.7.8v9.4c0 .4.3.8.7.8 1.8-.2 3.6.2 4.9 1.2.3.2.7.2 1 0 1.3-1 3.1-1.4 4.9-1.2.4 0 .7-.4.7-.8V6.5c0-.4-.3-.8-.7-.8-2-.2-3.9.3-5.4 1.4Z"
             stroke={`url(#${gradientId})`}
-            strokeWidth="2.6"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <path
+            d="M12 7.3v9.4"
+            stroke={`url(#${gradientId})`}
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
         </svg>

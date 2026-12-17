@@ -6,6 +6,7 @@ import { Topbar } from "@/components/layout/topbar";
 import { Footer } from "@/components/layout/footer";
 import { Background } from "@/components/layout/background";
 import { GlobalSearch } from "@/components/search/global-search";
+import { BookIntro } from "@/components/home/book-intro";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils/cn";
 import { ActionNote } from "@/components/ui/action-note";
@@ -115,6 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <ActionNote />
+      <BookIntro />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );

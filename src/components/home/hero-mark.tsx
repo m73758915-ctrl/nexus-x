@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/components/providers/i18n-provider";
+import { BookObject } from "@/components/home/book-object";
+
+const copy = {
+  ar: { tagline: "كل ما تحتاجه. كون واحد." },
+  en: { tagline: "Everything you need. One universe." },
+};
 
 /**
- * The mark, as an object rather than an icon: a glass disc with the X inside,
- * a warm halo breathing behind it, and a sheen that crosses the face. Scroll
- * drives a small scale and turn, the pointer tips it (desktop only), and both
- * stop entirely under prefers-reduced-motion while the disc stays painted.
+ * The mark on the landing page: the book itself, open, with the site's
+ * sections still rising out of its pages — the same object the intro opens,
+ * kept alive rather than frozen. A warm halo sits behind it, the pointer tips
+ * it a few degrees on a desktop, and all of that stops under reduced motion
+ * while the scene stays painted.
  */
 export function HeroMark() {
+  const { lang } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,28 +62,11 @@ export function HeroMark() {
   }, []);
 
   return (
-    <div ref={ref} className="nx-mark" aria-hidden="true">
+    <div ref={ref} className="nx-mark nx-mark--book">
       <span className="nx-mark__halo" />
-      <span className="nx-mark__float">
-      <span className="nx-mark__disc">
-        <span className="nx-mark__sheen" />
-        <svg viewBox="0 0 24 24" className="nx-mark__x" aria-hidden="true">
-          <defs>
-            <linearGradient id="nx-mark-stroke" x1="0" y1="0" x2="24" y2="24">
-              <stop offset="0%" stopColor="var(--nx-accent-3)" />
-              <stop offset="55%" stopColor="var(--nx-accent)" />
-              <stop offset="100%" stopColor="var(--nx-accent-2)" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"
-            stroke="url(#nx-mark-stroke)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
-      </span>
+      <div className="nx-mark__tilt">
+        <BookObject phase="hold" title="NEXUS X" tagline={copy[lang].tagline} live />
+      </div>
     </div>
   );
 }

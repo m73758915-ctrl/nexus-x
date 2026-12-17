@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
+import { normalisePath, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
 
 /**
  * الخلوة's own server route: one file, four actions.
@@ -84,15 +85,15 @@ function sameOrigin(request: NextRequest): boolean {
 const ROOM_HEADER = "x-khulwa-room";
 const PATH_HEADER = "x-khulwa-path";
 
-/** A fresh code with the same shape the browser makes: 24 lower-case hex. */
-function freshRoom(): string {
-  const bytes = new Uint8Array(12);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 function roomFrom(request: NextRequest): string | null {
   return readRoom(request.headers.get(ROOM_HEADER));
+}
+
+/** Nothing that reaches a log line may carry a key, a token or a raw SDK string. */
+function safeError(error: unknown, key?: string | null): string {
+  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const stripped = key ? text.split(key).join("[key]") : text;
+  return stripped.replace(/[A-Za-z0-9_-]{20,}/g, "[redacted]").slice(0, 300);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -214,8 +215,11 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const action = params.get("action");
   // A URL that still carries ?room= is an old link: it grants nothing now.
-  const room = roomFrom(request);
-  if (!room) return fail(401, "no_room");
+  const key = roomFrom(request);
+  if (!key) return fail(401, "no_room");
+  const found = await resolveRoom(key, false);
+  if (!found) return Response.json({ files: [], sessions: [] });
+  const room = found.id;
 
   if (action === "list") {
     try {
@@ -266,8 +270,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (action === "file") {
-    const pathname = request.headers.get(PATH_HEADER) ?? "";
-    if (!pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_path");
+    const given = request.headers.get(PATH_HEADER) ?? "";
+    const pathname = normalisePath(room, given, key);
+    if (!pathname) return fail(400, "bad_path");
     try {
       const blob = await get(pathname, { access: "private" });
       if (!blob || blob.statusCode !== 200) return fail(404, "not_found");
@@ -294,7 +299,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail(403, "forbidden");
   const action = request.nextUrl.searchParams.get("action");
-  const headerRoom = roomFrom(request);
+  const roomKey = roomFrom(request);
+  const creates = action === "put" || action === "log";
+  const found = roomKey ? await resolveRoom(roomKey, creates) : null;
+  const headerRoom = found?.id ?? null;
 
   if (action === "put") {
     let form: FormData;
@@ -344,8 +352,9 @@ export async function POST(request: NextRequest) {
       return fail(400, "bad_request");
     }
     const room = headerRoom;
-    const pathname = typeof payload.path === "string" ? payload.path : "";
-    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
+    if (!room) return fail(401, "no_room");
+    const pathname = normalisePath(room, typeof payload.path === "string" ? payload.path : "", roomKey ?? "");
+    if (!pathname) return fail(400, "bad_request");
     if (await overRate(room, "outline")) return fail(429, "rate_limited");
     const interfaceLanguage = payload.lang === "en" ? "en" : "ar";
     try {
@@ -400,9 +409,10 @@ export async function POST(request: NextRequest) {
       return fail(400, "bad_request");
     }
     const room = headerRoom;
-    const pathname = typeof payload.path === "string" ? payload.path : "";
+    if (!room) return fail(401, "no_room");
+    const pathname = normalisePath(room, typeof payload.path === "string" ? payload.path : "", roomKey ?? "");
     const label = typeof payload.label === "string" ? payload.label.slice(0, 120) : "";
-    if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..") || !label) {
+    if (!pathname || !label) {
       return fail(400, "bad_request");
     }
     if (await overRate(room, "exam")) return fail(429, "rate_limited");
@@ -467,6 +477,7 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
+  
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
     const at = Date.now();
@@ -502,17 +513,17 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail(400, "bad_request");
     }
+  
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
     const pathnames = Array.isArray(payload.pathnames)
       ? payload.pathnames.filter((value): value is string => typeof value === "string")
       : [];
     if (pathnames.length === 0 || pathnames.length > MAX_DELETE_BATCH) return fail(400, "bad_request");
-    if (pathnames.some((pathname) => !pathname.startsWith(`khulwa/${room}/`) || pathname.includes(".."))) {
-      return fail(400, "bad_path");
-    }
+    const cleaned = pathnames.map((pathname) => normalisePath(room, pathname, roomKey ?? ""));
+    if (cleaned.some((pathname) => !pathname)) return fail(400, "bad_path");
     try {
-      await del(pathnames);
+      await del(cleaned as string[]);
       return Response.json({ deleted: pathnames.length });
     } catch (error) {
       console.error("[khulwa] delete failed", String(error));
@@ -522,35 +533,16 @@ export async function POST(request: NextRequest) {
 
 
   if (action === "rotate") {
-    // A code that has been pasted somewhere can be retired: everything the room
-    // owns is copied to a new code, then the old code is emptied, so the old
-    // string opens nothing at all.
+    // The room keeps its identity and its files; only the key that opens it
+    // changes, in one write. Nothing is copied, so nothing can be lost, and the
+    // old key stops matching the moment the new one starts.
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
-    const next = freshRoom();
     try {
-      const moved: string[] = [];
-      let cursor: string | undefined;
-      for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
-        const result = await list({ prefix: `khulwa/${room}/`, cursor, limit: LIST_PAGE });
-        for (const blob of result.blobs) {
-          const stored = await get(blob.pathname, { access: "private" });
-          if (!stored || stored.statusCode !== 200) continue;
-          const tail = blob.pathname.slice(`khulwa/${room}/`.length);
-          await put(`khulwa/${next}/${tail}`, stored.stream, {
-            access: "private",
-            contentType: stored.blob.contentType || "application/octet-stream",
-            addRandomSuffix: false,
-          });
-          moved.push(blob.pathname);
-        }
-        if (!result.hasMore || !result.cursor) break;
-        cursor = result.cursor;
-      }
-      if (moved.length > 0) await del(moved);
-      return Response.json({ room: next, moved: moved.length });
+      const next = await rotateRoomKey(room, roomKey ?? "");
+      return Response.json({ room: next });
     } catch (error) {
-      console.error("[khulwa] rotate failed", String(error));
+      console.error("[khulwa] rotate failed", safeError(error));
       return fail(502, "rotate_failed");
     }
   }

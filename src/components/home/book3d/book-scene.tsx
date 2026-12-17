@@ -161,26 +161,62 @@ export function BookScene({
     ground.position.y = -0.0016;
     if (studio) {
       (ground.material as THREE.MeshBasicMaterial).color.setScalar(0.16);
+      const brushed = new THREE.CanvasTexture((() => {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const g = c.getContext("2d")!;
+        g.fillStyle = "#8a8a8a";
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 900; i += 1) {
+          const r = 20 + Math.random() * 240;
+          g.strokeStyle = `rgba(${120 + Math.random() * 90},${120 + Math.random() * 90},${120 + Math.random() * 90},0.5)`;
+          g.lineWidth = 0.6 + Math.random() * 1.4;
+          g.beginPath();
+          g.arc(256, 256, r, 0, Math.PI * 2);
+          g.stroke();
+        }
+        return c;
+      })());
       const platform = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.7, 0.78, 0.05, 72),
-        new THREE.MeshStandardMaterial({ color: 0x23261f, metalness: 0.95, roughness: 0.32 }),
+        new THREE.CylinderGeometry(0.74, 0.82, 0.07, 96),
+        new THREE.MeshStandardMaterial({
+          color: 0x2a2c26,
+          metalness: 1,
+          roughness: 0.32,
+          roughnessMap: brushed,
+          envMapIntensity: 1.1,
+        }),
       );
-      platform.position.y = -0.03;
+      platform.position.y = -0.035;
       platform.receiveShadow = true;
       scene.add(platform);
-      const ringMat = new THREE.MeshStandardMaterial({
-        color: 0x0d1a12,
-        emissive: 0x2fe08a,
-        emissiveIntensity: 2.6,
-        metalness: 0.4,
-        roughness: 0.3,
-      });
-      for (const [radius, tube, yy] of [[0.46, 0.006, 0.005], [0.58, 0.005, 0.005], [0.72, 0.008, 0.005]]) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 10, 128), ringMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = yy;
-        scene.add(ring);
+      // the glow comes out of channels cut into the metal, not off its surface:
+      // a dark groove with an emissive strip sunk inside it
+      for (const [radius, tube] of [[0.44, 0.006], [0.57, 0.005], [0.7, 0.007]] as [number, number][]) {
+        const groove = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, tube * 2.6, 12, 128),
+          new THREE.MeshStandardMaterial({ color: 0x080a08, metalness: 0.8, roughness: 0.6 }),
+        );
+        groove.rotation.x = Math.PI / 2;
+        groove.position.y = 0.001;
+        scene.add(groove);
+        const glow = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, tube, 10, 128),
+          new THREE.MeshStandardMaterial({ color: 0x0c1a10, emissive: 0x35e08c, emissiveIntensity: 2.4, metalness: 0.2, roughness: 0.4 }),
+        );
+        glow.rotation.x = Math.PI / 2;
+        glow.position.y = 0.0;
+        scene.add(glow);
       }
+      // a soft bloom on the metal under the book, read as its reflection
+      const sheen = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, opacity: 0.5, color: 0x6fe3a8, depthWrite: false, blending: THREE.AdditiveBlending }),
+      );
+      sheen.rotation.x = -Math.PI / 2;
+      sheen.position.y = 0.004;
+      scene.add(sheen);
       const pool = new THREE.Mesh(
         new THREE.PlaneGeometry(2.4, 2.4),
         new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, depthWrite: false, opacity: 0.85 }),
@@ -303,6 +339,7 @@ export function BookScene({
             // mirror and scale touch them: the open spread is centred on its
             // gutter, the closed book on its own cover, and each frame uses the
             // box of whichever state is on screen
+            if (closedMesh) stripRaisedDetails(closedMesh);
             const openBox = new THREE.Box3().setFromObject(subject);
             const closedBox = closedMesh ? new THREE.Box3().setFromObject(closedMesh) : openBox.clone();
             const openSize = openBox.getSize(new THREE.Vector3());
@@ -357,6 +394,36 @@ export function BookScene({
               }
             });
             book.add(root);
+            if (studio && closedMesh) {
+              // four small gold plates, bevelled, on the corners of the cover
+              const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xe8c977,
+                metalness: 1,
+                roughness: 0.24,
+                envMapIntensity: 2.4,
+              });
+              const csize2 = closedBox.getSize(new THREE.Vector3());
+              const armLen = Math.min(csize2.x, csize2.z) * 0.14;
+              const bar = Math.min(csize2.x, csize2.z) * 0.022;
+              const inset = Math.min(csize2.x, csize2.z) * 0.07;
+              const corners: [number, number, number, number][] = [
+                [closedBox.min.x + inset, closedBox.min.z + inset, 1, 1],
+                [closedBox.max.x - inset, closedBox.min.z + inset, -1, 1],
+                [closedBox.min.x + inset, closedBox.max.z - inset, 1, -1],
+                [closedBox.max.x - inset, closedBox.max.z - inset, -1, -1],
+              ];
+              for (const [px, pz, sx, sz] of corners) {
+                const plate = new THREE.Group();
+                const a = new THREE.Mesh(new THREE.BoxGeometry(armLen, bar * 0.55, bar), goldMat);
+                a.position.set((sx * armLen) / 2, 0, (sz * bar) / 2);
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(bar, bar * 0.55, armLen), goldMat);
+                b2.position.set((sx * bar) / 2, 0, (sz * armLen) / 2);
+                plate.add(a, b2);
+                plate.position.set(px, closedBox.max.y + bar * 0.2, pz);
+                plate.scale.setScalar(1 / scale);
+                root.add(plate);
+              }
+            }
             modelRoot = root;
             modelOpen = openMesh;
             modelClosed = closedMesh;
@@ -1012,4 +1079,271 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
   material.roughness = 0.62;
   material.metalness = 0.1;
   material.needsUpdate = true;
+}
+
+/**
+ * The binder's strap, keeper and pen loop are raised above the cover board but
+ * are part of the same mesh. Rather than arrange the cover around them, they
+ * are cut away: the cover's own top surface is found as the highest plane that
+ * carries real area, and every triangle above it goes.
+ */
+function stripRaisedDetails(mesh: THREE.Object3D) {
+  mesh.traverse((child) => {
+    const m = child as THREE.Mesh;
+    if (!m.isMesh || !m.geometry) return;
+    const geo = m.geometry as THREE.BufferGeometry;
+    const pos = geo.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    const index = geo.getIndex();
+    const triCount = index ? index.count / 3 : Math.floor(pos.count / 3);
+    if (!triCount) return;
+    const at = (t: number, k: number) => (index ? index.getX(t * 3 + k) : t * 3 + k);
+    geo.computeBoundingBox();
+    const box = geo.boundingBox;
+    if (!box) return;
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const uv = geo.getAttribute("uv") as THREE.BufferAttribute | undefined;
+
+    // the strap, its keeper and the pen loop are separate shells inside the
+    // same mesh, so they are found as connected islands and dropped whole: no
+    // cover face is ever clipped, because the cover is one large island
+    const parent = new Int32Array(pos.count);
+    for (let i = 0; i < pos.count; i += 1) parent[i] = i;
+    const find = (a: number) => {
+      let r = a;
+      while (parent[r] !== r) r = parent[r];
+      let c = a;
+      while (parent[c] !== r) {
+        const next = parent[c];
+        parent[c] = r;
+        c = next;
+      }
+      return r;
+    };
+    for (let t = 0; t < triCount; t += 1) {
+      const a = find(at(t, 0));
+      const b = find(at(t, 1));
+      const c = find(at(t, 2));
+      if (b !== a) parent[b] = a;
+      if (c !== a) parent[c] = a;
+    }
+
+    type Island = { tris: number[]; minX: number; maxX: number; minZ: number; maxZ: number; maxY: number };
+    const islands = new Map<number, Island>();
+    const a1 = new THREE.Vector3();
+    const b1 = new THREE.Vector3();
+    const c1 = new THREE.Vector3();
+    const ab = new THREE.Vector3();
+    const ac = new THREE.Vector3();
+    const nrm = new THREE.Vector3();
+    for (let t = 0; t < triCount; t += 1) {
+      const root = find(at(t, 0));
+      let isl = islands.get(root);
+      if (!isl) {
+        isl = { tris: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, maxY: -Infinity };
+        islands.set(root, isl);
+      }
+      isl.tris.push(t);
+      for (let k = 0; k < 3; k += 1) {
+        const idx = at(t, k);
+        const x = pos.getX(idx);
+        const y = pos.getY(idx);
+        const z = pos.getZ(idx);
+        if (x < isl.minX) isl.minX = x;
+        if (x > isl.maxX) isl.maxX = x;
+        if (z < isl.minZ) isl.minZ = z;
+        if (z > isl.maxZ) isl.maxZ = z;
+        if (y > isl.maxY) isl.maxY = y;
+      }
+    }
+
+    // the keeper shells sit on the right edge, are short in the book's own
+    // vertical axis, and reach the highest geometry in the mesh
+    const rightEdge = box.min.x + size.x * 0.7;
+    const topBand = box.max.y - size.y * 0.1;
+    const keeper: Island[] = [];
+    islands.forEach((isl) => {
+      if (isl.maxZ - isl.minZ > size.z * 0.35) return;
+      if (isl.maxX < rightEdge) return;
+      if (isl.maxY < topBand) return;
+      keeper.push(isl);
+    });
+    const cut = new Set<number>();
+    for (const isl of keeper) for (const t of isl.tris) cut.add(t);
+    if (keeper.length) {
+      let zLo = Infinity;
+      let zHi = -Infinity;
+      let xLo = Infinity;
+      for (const isl of keeper) {
+        zLo = Math.min(zLo, isl.minZ);
+        zHi = Math.max(zHi, isl.maxZ);
+        xLo = Math.min(xLo, isl.minX);
+      }
+      const zPad = (zHi - zLo) * 0.25;
+      islands.forEach((isl) => {
+        if (isl.maxZ - isl.minZ > size.z * 0.35) return;
+        if (isl.minZ < zLo - zPad || isl.maxZ > zHi + zPad) return;
+        if (isl.maxX < xLo - size.x * 0.02) return;
+        if (isl.maxY < box.max.y - size.y * 0.45) return;
+        for (const t of isl.tris) cut.add(t);
+      });
+    }
+
+    // the strap's own band is welded into the cover shell, so it is not cut:
+    // the cover's face plane is found first (the largest up-facing surface in
+    // the top half of the mesh), then everything standing above that plane on
+    // the strap's side is pressed down onto it, and those faces are re-mapped
+    // onto the cover panel's UVs so they wear the cover design instead of the
+    // strap's own atlas region
+    const midY = box.min.y + size.y * 0.5;
+    const upArea = new Map<number, number>();
+    for (let t = 0; t < triCount; t += 1) {
+      if (cut.has(t)) continue;
+      a1.fromBufferAttribute(pos, at(t, 0));
+      b1.fromBufferAttribute(pos, at(t, 1));
+      c1.fromBufferAttribute(pos, at(t, 2));
+      ab.subVectors(b1, a1);
+      ac.subVectors(c1, a1);
+      nrm.crossVectors(ab, ac);
+      const area = nrm.length() * 0.5;
+      if (!area) continue;
+      nrm.normalize();
+      if (nrm.y < 0.85) continue;
+      const cy = (a1.y + b1.y + c1.y) / 3;
+      if (cy < midY) continue;
+      const key = Math.round(cy * 1000);
+      upArea.set(key, (upArea.get(key) ?? 0) + area);
+    }
+    let planeKey = 0;
+    let bestArea = 0;
+    upArea.forEach((area, key) => {
+      if (area > bestArea) {
+        bestArea = area;
+        planeKey = key;
+      }
+    });
+    if (!bestArea) return;
+    const plane = planeKey / 1000;
+
+    // fit the cover panel's (x,z) -> (u,v) mapping from the board's own face
+    let n = 0;
+    let sx = 0;
+    let sz = 0;
+    let su = 0;
+    let sv = 0;
+    let sxx = 0;
+    let szz = 0;
+    let sxu = 0;
+    let szv = 0;
+    let raisedX = Infinity;
+    let faceMaxX = -Infinity;
+    let faceMinX = Infinity;
+    let faceMinZ = Infinity;
+    let faceMaxZ = -Infinity;
+    for (let t = 0; t < triCount; t += 1) {
+      if (cut.has(t)) continue;
+      a1.fromBufferAttribute(pos, at(t, 0));
+      b1.fromBufferAttribute(pos, at(t, 1));
+      c1.fromBufferAttribute(pos, at(t, 2));
+      ab.subVectors(b1, a1);
+      ac.subVectors(c1, a1);
+      nrm.crossVectors(ab, ac);
+      const area = nrm.length() * 0.5;
+      if (!area) continue;
+      nrm.normalize();
+      const cy = (a1.y + b1.y + c1.y) / 3;
+      if (cy > plane + 0.0012) {
+        raisedX = Math.min(raisedX, a1.x, b1.x, c1.x);
+        continue;
+      }
+      if (!uv || nrm.y < 0.85 || Math.abs(cy - plane) > 0.0008) continue;
+      for (let k = 0; k < 3; k += 1) {
+        const idx = at(t, k);
+        const x = pos.getX(idx);
+        const z = pos.getZ(idx);
+        const u = uv.getX(idx);
+        const v = uv.getY(idx);
+        // only the cover panel's own unwrap feeds the mapping: the strap and
+        // the lining sit on other atlas regions and would skew the fit
+        // the board's own unwrap is one narrow strip of the atlas; the spine,
+        // the lining and the strap sit on other regions and skew a wider fit
+        const inPanel = x > 0.03 && x < 0.112 && u > 0.1 && u < 0.26 && v > 0.0 && v < 0.42;
+        if (!inPanel) continue;
+        if (x > faceMaxX) faceMaxX = x;
+        if (x < faceMinX) faceMinX = x;
+        if (z < faceMinZ) faceMinZ = z;
+        if (z > faceMaxZ) faceMaxZ = z;
+        n += 1;
+        sx += x;
+        sz += z;
+        su += u;
+        sv += v;
+        sxx += x * x;
+        szz += z * z;
+        sxu += x * u;
+        szv += z * v;
+      }
+    }
+    let mapU: ((x: number) => number) | null = null;
+    let mapV: ((z: number) => number) | null = null;
+    if (n > 8) {
+      const du = n * sxx - sx * sx;
+      const dv = n * szz - sz * sz;
+      if (Math.abs(du) > 1e-12 && Math.abs(dv) > 1e-12) {
+        const au = (n * sxu - sx * su) / du;
+        const bu = (su - au * sx) / n;
+        const av = (n * szv - sz * sv) / dv;
+        const bv = (sv - av * sz) / n;
+        mapU = (x: number) => au * x + bu;
+        mapV = (z: number) => av * z + bv;
+      }
+    }
+    // the lining under the strap tops out just under the cover face, so the
+    // press lands above it and the paper never shows through
+    const pressY = plane + 0.0018;
+    const press = Number.isFinite(raisedX) ? raisedX - size.x * 0.02 : Infinity;
+
+    const keep: number[] = [];
+    const uvs: number[] = [];
+    const norms: number[] = [];
+    const normal = geo.getAttribute("normal") as THREE.BufferAttribute | undefined;
+    for (let t = 0; t < triCount; t += 1) {
+      if (cut.has(t)) continue;
+      const lowX = Math.min(pos.getX(at(t, 0)), pos.getX(at(t, 1)), pos.getX(at(t, 2)));
+      const midX = (pos.getX(at(t, 0)) + pos.getX(at(t, 1)) + pos.getX(at(t, 2))) / 3;
+      const cy = (pos.getY(at(t, 0)) + pos.getY(at(t, 1)) + pos.getY(at(t, 2))) / 3;
+      const pressed = midX >= press;
+      for (let k = 0; k < 3; k += 1) {
+        const idx = at(t, k);
+        const x = pos.getX(idx);
+        const y0 = pos.getY(idx);
+        const z = pos.getZ(idx);
+        let u = uv ? uv.getX(idx) : 0;
+        let v = uv ? uv.getY(idx) : 0;
+        let nx = normal ? normal.getX(idx) : 0;
+        let ny = normal ? normal.getY(idx) : 1;
+        let nz = normal ? normal.getZ(idx) : 0;
+        // what is left of the strap is pressed flat into the cover and made to
+        // wear the cover panel's own artwork, so the band reads as the cover
+        if (pressed && y0 > pressY) {
+          u = mapU ? mapU(x) : u;
+          v = mapV ? mapV(z) : v;
+          nx = 0;
+          ny = 1;
+          nz = 0;
+        }
+        keep.push(x, pressed && y0 > pressY ? pressY : y0, z);
+        uvs.push(u, v);
+        norms.push(nx, ny, nz);
+      }
+    }
+    if (keep.length < 3) return;
+    const out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(keep, 3));
+    out.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(norms, 3));
+    geo.dispose();
+    m.geometry = out;
+  });
 }

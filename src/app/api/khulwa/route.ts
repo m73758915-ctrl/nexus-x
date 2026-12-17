@@ -323,33 +323,30 @@ export async function POST(request: NextRequest) {
     try {
       const file = await readBlobAsBase64(pathname);
       if (!file) return fail(413, "too_large");
-      const range = from && to && to >= from ? `من الصفحة ${from} إلى الصفحة ${to}` : "الفصل المطلوب فقط";
-      const extractPrompt = [
-        `اقرأ ${range} من هذا الملف وحده، واستخرج نصه كما هو.`,
-        "لا تلخص ولا تضف. إن لم تكن الصفحات موجودة، أعد النص المتاح من الفصل المذكور.",
-        `الفصل المطلوب: «${label}».`,
-      ].join("\n");
-      const material = await askGemini(
-        [{ inlineData: { mimeType: file.mimeType, data: file.data } }, { text: extractPrompt }],
-        8192,
-      );
-      if (material.trim().length < 80) return fail(422, "no_text");
+      // One call, not two: the model reads the chapter straight from the file and
+      // writes the questions in the same pass. Two sequential calls (extract,
+      // then write) could outlast the function's own time budget on a slow day.
+      const range = from && to && to >= from ? `من الصفحة ${from} إلى الصفحة ${to}` : "الفصل المذكور";
       const examPrompt = [
-        "أنت مصمّم امتحانات جامعية. اقرأ المادة التالية ولا تستخدم أي معلومة من خارجها.",
+        "أنت مصمّم امتحانات جامعية. اقرأ من هذا الملف " + range + " فقط، ولا تستخدم أي معلومة من خارجها.",
+        `الفصل المطلوب: «${label}». إن لم تطابق الصفحات الفصل، فاعتمد الفصل المذكور بالاسم.`,
         "تجاهل كل ما هو إداري: أسماء المحاضرين والطلاب، رموز المساق، التواريخ وأرقام الصفحات، توزيع الدرجات، الترويسات.",
         "كل سؤال يجب أن يقيس شيئاً يُسأل عنه الطالب فعلاً، وأن تكون الخيارات الخاطئة نتائج أخطاء شائعة.",
         `اكتب ${count} أسئلة اختيار من متعدد من جوهر المادة، لكل سؤال أربعة خيارات وواحد صحيح.`,
         "أضف لكل سؤال حقل why: انقل الجملة التي يبني عليها السؤال من المادة بين «...» ثم اشرح في سطر واحد.",
         examLanguage === "ar"
-          ? "اكتب الأسئلة والخيارات والشرح بالعربية الفصحى مهما كانت لغة المادة: الطالب يقرأ الواجهة بالعربية. أما الرموز والمعادلات فاتركها كما هي بصيغة LaTeX بين علامتي دولار، ولا تترجم المصطلح الإنجليزي الوارد في المادة إن كان الأصل أن يبقى بالإنجليزية بين قوسين."
+          ? "اكتب الأسئلة والخيارات والشرح بالعربية الفصحى مهما كانت لغة المادة: الطالب يقرأ الواجهة بالعربية. أما الرموز والمعادلات فاتركها كما هي بصيغة LaTeX بين علامتي دولار، وإن كان المصطلح الإنجليزي هو الأصل في المادة فاذكره بين قوسين بعد العربي."
           : "Write the questions, the options and the explanations in English whatever language the material is in: the reader is using the English interface. Keep formulas in LaTeX between dollar signs.",
         'أعد JSON فقط: {"title":"...","questions":[{"q":"...","options":["..","..","..",".."],"correct":0,"why":"..."}]}',
-        "",
-        "المادة:",
-        material.slice(0, 30000),
       ].join("\n");
-      const raw = await askGemini([{ text: examPrompt }], 4096);
-      const parsed = readJsonObject<{ title?: string; questions?: { q?: string; options?: string[]; correct?: number; why?: string }[] }>(raw);
+      const raw = await askGemini(
+        [{ inlineData: { mimeType: file.mimeType, data: file.data } }, { text: examPrompt }],
+        4096,
+      );
+      const parsed = readJsonObject<{
+        title?: string;
+        questions?: { q?: string; options?: string[]; correct?: number; why?: string }[];
+      }>(raw);
       const questions = (parsed?.questions ?? [])
         .filter(
           (question) =>

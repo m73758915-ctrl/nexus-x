@@ -23,6 +23,16 @@ const ROOM_PATTERN = /^[a-z0-9]{16,40}$/;
 const KINDS = new Set(["summary", "exam", "other"]);
 /** Just under the platform's 4.5 MB request-body ceiling for a function. */
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+/**
+ * A room is a person's summaries and exams, not a drive. Sixty megabytes is
+ * about fifteen full-size files or sixty small ones — far more than a semester
+ * of notes needs, and small enough that a loop cannot run up a bill.
+ */
+const MAX_ROOM_BYTES = 60 * 1024 * 1024;
+/** A rolling hour, one counter per action per room. */
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const RATE_LIMITS: Record<string, number> = { put: 20, outline: 10, exam: 10 };
+const LIMIT_PREFIX = "limits";
 const MAX_DELETE_BATCH = 50;
 const LIST_PAGE = 1000;
 /** One Gemini call reads the file for its own structure, or for one chapter of it. */
@@ -83,6 +93,55 @@ function freshRoom(): string {
 
 function roomFrom(request: NextRequest): string | null {
   return readRoom(request.headers.get(ROOM_HEADER));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Limits: a ceiling on what a room stores, and a rate on what it can spend     */
+/* -------------------------------------------------------------------------- */
+
+async function roomBytes(room: string): Promise<number> {
+  let total = 0;
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
+    const result = await list({ prefix: `khulwa/${room}/`, cursor, limit: LIST_PAGE });
+    for (const blob of result.blobs) total += blob.size;
+    if (!result.hasMore || !result.cursor) break;
+    cursor = result.cursor;
+  }
+  return total;
+}
+
+/**
+ * Counts the expensive calls per room per hour. A failed counter never blocks
+ * the work: the limit exists to stop a loop, not to punish a slow day.
+ */
+async function overRate(room: string, action: string): Promise<boolean> {
+  const cap = RATE_LIMITS[action];
+  if (!cap) return false;
+  const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
+  const path = `${LIMIT_PREFIX}/${room}/${action}-${bucket}.json`;
+  let count = 0;
+  try {
+    const stored = await get(path, { access: "private" });
+    if (stored && stored.statusCode === 200) {
+      const parsed = (await new Response(stored.stream).json()) as { count?: number };
+      count = typeof parsed.count === "number" ? parsed.count : 0;
+    }
+  } catch {
+    count = 0;
+  }
+  if (count >= cap) return true;
+  try {
+    await put(path, JSON.stringify({ count: count + 1 }), {
+      access: "private",
+      contentType: "application/json",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+  } catch {
+    /* counting is best effort */
+  }
+  return false;
 }
 
 function readRoom(value: string | null): string | null {
@@ -247,6 +306,8 @@ export async function POST(request: NextRequest) {
     if (file.size === 0) return fail(400, "empty_file");
     if (file.size > MAX_UPLOAD_BYTES) return fail(413, "too_large");
     if (file.type && !ALLOWED_TYPES.includes(file.type)) return fail(415, "unsupported_type");
+    if (await overRate(room, "put")) return fail(429, "rate_limited");
+    if ((await roomBytes(room)) + file.size > MAX_ROOM_BYTES) return fail(413, "room_full");
 
     const name = String(form.get("name") || file.name || "file");
     const pathname = `khulwa/${room}/${kind}/${Date.now()}-${name}`;
@@ -279,6 +340,7 @@ export async function POST(request: NextRequest) {
     const room = headerRoom;
     const pathname = typeof payload.path === "string" ? payload.path : "";
     if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
+    if (await overRate(room, "outline")) return fail(429, "rate_limited");
     const interfaceLanguage = payload.lang === "en" ? "en" : "ar";
     try {
       const file = await readBlobAsBase64(pathname);
@@ -337,6 +399,7 @@ export async function POST(request: NextRequest) {
     if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..") || !label) {
       return fail(400, "bad_request");
     }
+    if (await overRate(room, "exam")) return fail(429, "rate_limited");
     const from = typeof payload.from === "number" && payload.from > 0 ? Math.floor(payload.from) : null;
     const to = typeof payload.to === "number" && payload.to > 0 ? Math.floor(payload.to) : from;
     const count = typeof payload.count === "number" ? Math.min(10, Math.max(4, Math.floor(payload.count))) : 6;

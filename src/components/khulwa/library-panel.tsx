@@ -108,8 +108,12 @@ export function LibraryPanel() {
         try {
           await uploadMaterial(room, kind, file);
           notice(C.uploaded(file.name));
-        } catch {
-          notice(C.failed(file.name), "error");
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "";
+          if (code === "room_full") notice(C.roomFull, "error");
+          else if (code === "rate_limited") notice(C.slowDown, "error");
+          else if (code === "too_large") notice(C.tooBig, "error");
+          else notice(C.failed(file.name), "error");
         } finally {
           setPending((current) => current.filter((item) => item.id !== id));
         }

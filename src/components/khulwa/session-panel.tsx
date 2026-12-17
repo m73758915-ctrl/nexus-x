@@ -128,6 +128,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const [chapters, setChapters] = useState<OutlineChapter[]>([]);
   const [outlineLoading, setOutlineLoading] = useState(false);
   const [outlineFailed, setOutlineFailed] = useState(false);
+  const [limited, setLimited] = useState(false);
   const [chapter, setChapter] = useState<OutlineChapter | null>(null);
   const [exam, setExam] = useState<{ title: string; scope: string; questions: ExamQuestion[] } | null>(null);
   const [examLoading, setExamLoading] = useState(false);
@@ -482,12 +483,14 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     if (!chosen) return;
     setOutlineLoading(true);
     setOutlineFailed(false);
+    setLimited(false);
     try {
       const list = await fetchOutline(room, chosen.pathname, lang);
       setChapters(list);
       if (list.length === 1) setChapter(list[0]);
-    } catch {
-      setOutlineFailed(true);
+    } catch (error) {
+      if (error instanceof Error && error.message === "rate_limited") setLimited(true);
+      else setOutlineFailed(true);
     } finally {
       setOutlineLoading(false);
     }
@@ -504,12 +507,14 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setStage("exam");
     setExamLoading(true);
     setExamFailed(false);
+    setLimited(false);
     try {
       const built = await generateExam(room, chosen.pathname, chapter, lang);
       setExam(built);
       setAnswers(new Array(built.questions.length).fill(-1));
-    } catch {
-      setExamFailed(true);
+    } catch (error) {
+      if (error instanceof Error && error.message === "rate_limited") setLimited(true);
+      else setExamFailed(true);
     } finally {
       setExamLoading(false);
     }
@@ -718,6 +723,8 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 <Loader2 className="size-4 animate-spin text-accent" />
                 {S.scopeLoading}
               </p>
+            ) : limited ? (
+              <p className="nx-sm text-danger">{S.limitReached}</p>
             ) : outlineFailed ? (
               <div className="flex flex-wrap items-center gap-2">
                 <p className="nx-sm text-danger">{S.scopeError}</p>
@@ -789,6 +796,8 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 <Loader2 className="size-4 animate-spin text-accent" />
                 {S.examLoading}
               </p>
+            ) : limited ? (
+              <p className="nx-sm text-danger">{S.limitReached}</p>
             ) : examFailed ? (
               <div className="flex flex-wrap items-center gap-2">
                 <p className="nx-sm text-danger">{S.examError}</p>

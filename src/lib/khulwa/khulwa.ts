@@ -189,6 +189,17 @@ function roomHeaders(room: string, pathname?: string): HeadersInit {
 }
 
 /** One private file, fetched with the room in a header and handed back as a blob. */
+/** The server names what went wrong; the screens turn that into one Arabic line. */
+async function failure(response: Response, fallback: string): Promise<Error> {
+  try {
+    const body = (await response.json()) as { error?: string };
+    if (body?.error) return new Error(body.error);
+  } catch {
+    /* not json */
+  }
+  return new Error(fallback);
+}
+
 export async function materialBlobUrl(room: string, pathname: string): Promise<string> {
   const response = await fetch("/api/khulwa?action=file", { headers: roomHeaders(room, pathname), cache: "no-store" });
   if (!response.ok) throw new Error(`file failed: ${response.status}`);
@@ -233,7 +244,7 @@ export async function uploadMaterial(room: string, kind: MaterialKind, file: Fil
   form.set("name", cleanFileName(file.name));
   form.set("file", file);
   const response = await fetch("/api/khulwa?action=put", { method: "POST", headers: roomHeaders(room), body: form });
-  if (!response.ok) throw new Error(`upload failed: ${response.status}`);
+  if (!response.ok) throw await failure(response, `upload_failed`);
   return (await response.json()) as Material;
 }
 
@@ -283,7 +294,7 @@ export async function fetchOutline(
     headers: { ...roomHeaders(room), "Content-Type": "application/json" },
     body: JSON.stringify({ path: pathname, lang }),
   });
-  if (!response.ok) throw new Error(`outline failed: ${response.status}`);
+  if (!response.ok) throw await failure(response, `outline_failed`);
   const payload = (await response.json()) as { chapters?: OutlineChapter[] };
   return Array.isArray(payload.chapters) ? payload.chapters : [];
 }
@@ -306,7 +317,7 @@ export async function generateExam(
       lang,
     }),
   });
-  if (!response.ok) throw new Error(`exam failed: ${response.status}`);
+  if (!response.ok) throw await failure(response, `exam_failed`);
   return (await response.json()) as SessionExam;
 }
 
@@ -508,6 +519,7 @@ export const khulwaText = {
       scopeAsk: (material: string) => `كم قرأت من ${material}؟`,
       scopeHint: "اختار من هيكل الملف نفسه، عشان الامتحان يكون على اللي قرأته بالضبط.",
       scopeLoading: "عم بقرأ فهرس الملف…",
+      limitReached: "جرّبت كتير بهالساعة. استنى شوي وجرّب مرة ثانية.",
       scopeError: "تعذّر قراءة فهرس الملف. جرّب مرة ثانية.",
       scopePick: "اختار الفصل",
       scopeAll: "الملف كامل",
@@ -561,6 +573,9 @@ export const khulwaText = {
       uploaded: (name: string) => `رُفع ${name}.`,
       rejected: (name: string) => `${name}: النوع غير مدعوم أو الحجم أكبر من ٤ ميغابايت.`,
       failed: (name: string) => `${name}: فشل الرفع. جرّب مرة ثانية.`,
+      roomFull: "الغرفة وصلت حدّها من التخزين (٦٠ ميغابايت). احذف ملف قديم وجرّب مرة ثانية.",
+      slowDown: "رفعت ملفات كتير بهالساعة. استنى شوي وجرّب.",
+      tooBig: "الملف أكبر من ٤ ميغابايت. اضغطه أو قسّمه وجرّب.",
       open: "افتح",
       download: "نزّل",
       remove: "احذف",
@@ -627,6 +642,7 @@ export const khulwaText = {
       scopeAsk: (material: string) => `How much of ${material} did you cover?`,
       scopeHint: "Pick from the file's own structure, so the exam covers exactly that.",
       scopeLoading: "Reading the file's outline…",
+      limitReached: "That is a lot of tries in an hour. Wait a bit and try again.",
       scopeError: "Could not read the file's outline. Try again.",
       scopePick: "Pick the chapter",
       scopeAll: "The whole file",
@@ -679,6 +695,9 @@ export const khulwaText = {
       uploaded: (name: string) => `${name} uploaded.`,
       rejected: (name: string) => `${name}: unsupported type, or larger than 4 MB.`,
       failed: (name: string) => `${name}: upload failed. Try again.`,
+      roomFull: "This room has reached its storage limit (60 MB). Delete an old file and try again.",
+      slowDown: "That is a lot of uploads in an hour. Wait a bit and try again.",
+      tooBig: "That file is over 4 MB. Compress or split it and try again.",
       open: "Open",
       download: "Download",
       remove: "Delete",

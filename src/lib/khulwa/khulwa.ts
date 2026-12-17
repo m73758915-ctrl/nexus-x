@@ -214,7 +214,10 @@ export async function deleteMaterials(room: string, pathnames: string[]): Promis
 /* -------------------------------------------------------------------------- */
 
 export interface OutlineChapter {
+  /** the name as the file writes it, never rewritten */
   label: string;
+  /** the same name in the interface's language, for reading */
+  labelLocal: string;
   from: number | null;
   to: number | null;
 }
@@ -233,11 +236,15 @@ export interface SessionExam {
 }
 
 /** Asks the file itself what it is made of, so the question is a list, not free text. */
-export async function fetchOutline(room: string, pathname: string): Promise<OutlineChapter[]> {
+export async function fetchOutline(
+  room: string,
+  pathname: string,
+  lang: "ar" | "en",
+): Promise<OutlineChapter[]> {
   const response = await fetch("/api/khulwa?action=outline", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ room, path: pathname }),
+    body: JSON.stringify({ room, path: pathname, lang }),
   });
   if (!response.ok) throw new Error(`outline failed: ${response.status}`);
   const payload = (await response.json()) as { chapters?: OutlineChapter[] };
@@ -248,6 +255,7 @@ export async function generateExam(
   room: string,
   pathname: string,
   chapter: OutlineChapter,
+  lang: "ar" | "en",
 ): Promise<SessionExam> {
   const response = await fetch("/api/khulwa?action=exam", {
     method: "POST",
@@ -259,6 +267,7 @@ export async function generateExam(
       from: chapter.from,
       to: chapter.to,
       count: EXAM_QUESTIONS,
+      lang,
     }),
   });
   if (!response.ok) throw new Error(`exam failed: ${response.status}`);
@@ -484,7 +493,12 @@ export const khulwaText = {
       resultSaved: "انحفظت الجلسة في سجلك.",
       resultSaveFailed: "تعذّر حفظ الجلسة في السجل. النقاط انحسبت بمتصفحك.",
       again: "جلسة جديدة",
-      why: "ليش؟",
+      reviewTitle: "مراجعة الأسئلة",
+      reviewCorrect: "الجواب الصحيح",
+      reviewYours: "جوابك",
+      reviewWhy: "ليش؟",
+      reviewRight: "صح",
+      reviewWrong: "خطأ",
     },
     sounds: {
       heading: "صوت الخلفية",
@@ -589,7 +603,12 @@ export const khulwaText = {
       resultSaved: "The session is saved in your history.",
       resultSaveFailed: "Could not save the session to the history. The points still counted in this browser.",
       again: "New session",
-      why: "Why?",
+      reviewTitle: "Question review",
+      reviewCorrect: "Correct answer",
+      reviewYours: "Your answer",
+      reviewWhy: "Why?",
+      reviewRight: "Right",
+      reviewWrong: "Wrong",
     },
     sounds: {
       heading: "Background sound",

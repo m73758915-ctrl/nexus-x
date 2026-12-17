@@ -109,6 +109,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
   const [examLoading, setExamLoading] = useState(false);
   const [examFailed, setExamFailed] = useState(false);
   const [answers, setAnswers] = useState<number[]>([]);
+  const [review, setReview] = useState<{ questions: ExamQuestion[]; answers: number[] } | null>(null);
   const [result, setResult] = useState<{
     correct: number;
     total: number;
@@ -359,7 +360,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setOutlineLoading(true);
     setOutlineFailed(false);
     try {
-      const list = await fetchOutline(room, chosen.pathname);
+      const list = await fetchOutline(room, chosen.pathname, lang);
       setChapters(list);
       if (list.length === 1) setChapter(list[0]);
     } catch {
@@ -367,7 +368,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     } finally {
       setOutlineLoading(false);
     }
-  }, [chosen, room]);
+  }, [chosen, room, lang]);
 
   useEffect(() => {
     if (stage === "scope" && chosen && chapters.length === 0 && !outlineLoading && !outlineFailed) {
@@ -381,7 +382,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     setExamLoading(true);
     setExamFailed(false);
     try {
-      const built = await generateExam(room, chosen.pathname, chapter);
+      const built = await generateExam(room, chosen.pathname, chapter, lang);
       setExam(built);
       setAnswers(new Array(built.questions.length).fill(-1));
     } catch {
@@ -389,7 +390,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     } finally {
       setExamLoading(false);
     }
-  }, [chosen, chapter, room]);
+  }, [chosen, chapter, room, lang]);
 
   const submitExam = useCallback(async () => {
     if (!exam) return;
@@ -418,6 +419,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
     } catch {
       saved = false;
     }
+    setReview({ questions: exam.questions, answers: [...answers] });
     setResult({ correct, total: exam.questions.length, floor, bonus, points, saved });
     setStage("result");
   }, [exam, answers, capLeft, pointsLeft, session, length, chosen, chapter, room, reloadHistory]);
@@ -607,6 +609,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                     key={`${item.label}-${item.from ?? "x"}`}
                     type="button"
                     onClick={() => setChapter(item)}
+                    title={item.label}
                     aria-pressed={chapter?.label === item.label}
                     className={cn(
                       "rounded-lg border px-2.5 py-1.5 text-[12.5px] font-medium transition",
@@ -615,7 +618,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                         : "border-line text-muted hover:border-line-strong hover:text-main",
                     )}
                   >
-                    {item.label}
+                    {lang === "ar" ? item.labelLocal || item.label : item.label}
                     {item.from && item.to ? (
                       <span className="ms-1.5 text-soft/80">
                         {formatNumber(item.from)}–{formatNumber(item.to)}
@@ -626,7 +629,7 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 {chosen ? (
                   <button
                     type="button"
-                    onClick={() => setChapter({ label: chosen.name, from: null, to: null })}
+                    onClick={() => setChapter({ label: chosen.name, labelLocal: chosen.name, from: null, to: null })}
                     aria-pressed={chapter?.label === chosen.name}
                     className={cn(
                       "rounded-lg border px-2.5 py-1.5 text-[12.5px] font-medium transition",
@@ -758,6 +761,42 @@ export function SessionPanel({ onOpenLibrary }: { onOpenLibrary: () => void }) {
                 {S.again}
               </button>
             </div>
+
+            {review ? (
+              <div className="border-t border-line pt-3">
+                <p className="nx-label mb-2 text-soft">{S.reviewTitle}</p>
+                <ol className="flex flex-col gap-2" dir="auto">
+                  {review.questions.map((question, index) => {
+                    const right = review.answers[index] === question.correct;
+                    return (
+                      <li key={index} className="rounded-lg border border-line p-2.5">
+                        <p className="flex gap-1.5 text-[12.5px] font-medium leading-relaxed text-main">
+                          <span className="nx-num shrink-0 tabular-nums text-soft">{formatNumber(index + 1)}.</span>
+                          <span className="text-start">
+                            <MathLine text={question.q} />
+                          </span>
+                        </p>
+                        <p className={cn("mt-1 text-[12px]", right ? "text-ok" : "text-danger")}>
+                          {right ? S.reviewRight : S.reviewWrong}
+                          {!right ? (
+                            <>
+                              {" · "}
+                              {S.reviewCorrect}: <MathLine text={question.options[question.correct] ?? ""} />
+                            </>
+                          ) : null}
+                        </p>
+                        {question.why ? (
+                          <p className="mt-1 text-[11.5px] leading-relaxed text-soft">
+                            <span className="text-muted">{S.reviewWhy} </span>
+                            <MathLine text={question.why} />
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

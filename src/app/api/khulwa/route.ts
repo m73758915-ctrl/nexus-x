@@ -249,32 +249,41 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "outline") {
-    let payload: { room?: unknown; path?: unknown };
+    let payload: { room?: unknown; path?: unknown; lang?: unknown };
     try {
-      payload = (await request.json()) as { room?: unknown; path?: unknown };
+      payload = (await request.json()) as { room?: unknown; path?: unknown; lang?: unknown };
     } catch {
       return fail(400, "bad_request");
     }
     const room = readRoom(typeof payload.room === "string" ? payload.room : null);
     const pathname = typeof payload.path === "string" ? payload.path : "";
     if (!room || !pathname.startsWith(`khulwa/${room}/`) || pathname.includes("..")) return fail(400, "bad_request");
+    const interfaceLanguage = payload.lang === "en" ? "en" : "ar";
     try {
       const file = await readBlobAsBase64(pathname);
       if (!file) return fail(413, "too_large");
       const prompt = [
         "اقرأ هذا الملف وأعد هيكله كما هو مكتوب فيه، لا كما تتوقعه.",
         "أعد قائمة الفصول أو الأقسام أو التجارب الموجودة فيه فعلاً، بالترتيب.",
-        "لكل عنصر: اسمه كما في الملف (label)، ورقم أول صفحة (from) وآخر صفحة (to) إن استطعت تحديدهما، وإلا null.",
+        "لكل عنصر: اسمه كما في الملف بالحرف (label)، ورقم أول صفحة (from) وآخر صفحة (to) إن استطعت تحديدهما، وإلا null.",
+        "أضف أيضاً labelLocal: اسم العنصر نفسه بلغة الواجهة المطلوبة أدناه، ترجمة قصيرة أمينة لا تشرح ولا تضيف. إن كان اسم العنصر باللغة المطلوبة أصلاً، أعد نفس النص.",
         "لا تخترع فصلاً غير موجود، ولا تدمج فصلين. إن لم يكن في الملف تقسيم واضح، أعد عنصراً واحداً اسمه «الملف كامل» بصفحات من 1 إلى عدد الصفحات.",
-        'أعد JSON فقط: {"chapters":[{"label":"...","from":1,"to":12}]}',
+        interfaceLanguage === "ar" ? "لغة الواجهة المطلوبة: العربية." : "لغة الواجهة المطلوبة: الإنجليزية.",
+        'أعد JSON فقط: {"chapters":[{"label":"...","labelLocal":"...","from":1,"to":12}]}',
       ].join("\n");
       const raw = await askGemini([{ inlineData: { mimeType: file.mimeType, data: file.data } }, { text: prompt }], 2048);
-      const parsed = readJsonObject<{ chapters?: { label?: string; from?: number | null; to?: number | null }[] }>(raw);
+      const parsed = readJsonObject<{
+        chapters?: { label?: string; labelLocal?: string; from?: number | null; to?: number | null }[];
+      }>(raw);
       const chapters = (parsed?.chapters ?? [])
         .filter((chapter) => typeof chapter?.label === "string" && chapter.label.trim().length > 0)
         .slice(0, 24)
         .map((chapter) => ({
           label: String(chapter.label).trim().slice(0, 80),
+          labelLocal:
+            typeof chapter.labelLocal === "string" && chapter.labelLocal.trim().length > 0
+              ? chapter.labelLocal.trim().slice(0, 80)
+              : String(chapter.label).trim().slice(0, 80),
           from: typeof chapter.from === "number" ? chapter.from : null,
           to: typeof chapter.to === "number" ? chapter.to : null,
         }));
@@ -287,7 +296,15 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "exam") {
-    let payload: { room?: unknown; path?: unknown; label?: unknown; from?: unknown; to?: unknown; count?: unknown };
+    let payload: {
+      room?: unknown;
+      path?: unknown;
+      label?: unknown;
+      from?: unknown;
+      to?: unknown;
+      count?: unknown;
+      lang?: unknown;
+    };
     try {
       payload = (await request.json()) as typeof payload;
     } catch {
@@ -302,6 +319,7 @@ export async function POST(request: NextRequest) {
     const from = typeof payload.from === "number" && payload.from > 0 ? Math.floor(payload.from) : null;
     const to = typeof payload.to === "number" && payload.to > 0 ? Math.floor(payload.to) : from;
     const count = typeof payload.count === "number" ? Math.min(10, Math.max(4, Math.floor(payload.count))) : 6;
+    const examLanguage = payload.lang === "en" ? "en" : "ar";
     try {
       const file = await readBlobAsBase64(pathname);
       if (!file) return fail(413, "too_large");
@@ -322,7 +340,9 @@ export async function POST(request: NextRequest) {
         "كل سؤال يجب أن يقيس شيئاً يُسأل عنه الطالب فعلاً، وأن تكون الخيارات الخاطئة نتائج أخطاء شائعة.",
         `اكتب ${count} أسئلة اختيار من متعدد من جوهر المادة، لكل سؤال أربعة خيارات وواحد صحيح.`,
         "أضف لكل سؤال حقل why: انقل الجملة التي يبني عليها السؤال من المادة بين «...» ثم اشرح في سطر واحد.",
-        "اكتب باللغة التي كُتبت بها المادة، والرياضيات بصيغة LaTeX بين علامتي دولار.",
+        examLanguage === "ar"
+          ? "اكتب الأسئلة والخيارات والشرح بالعربية الفصحى مهما كانت لغة المادة: الطالب يقرأ الواجهة بالعربية. أما الرموز والمعادلات فاتركها كما هي بصيغة LaTeX بين علامتي دولار، ولا تترجم المصطلح الإنجليزي الوارد في المادة إن كان الأصل أن يبقى بالإنجليزية بين قوسين."
+          : "Write the questions, the options and the explanations in English whatever language the material is in: the reader is using the English interface. Keep formulas in LaTeX between dollar signs.",
         'أعد JSON فقط: {"title":"...","questions":[{"q":"...","options":["..","..","..",".."],"correct":0,"why":"..."}]}',
         "",
         "المادة:",

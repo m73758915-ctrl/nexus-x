@@ -1,5 +1,5 @@
 /**
- * OFOQ AI — server-side configuration.
+ * NEXUS AI — server-side configuration.
  *
  * The key is read from the environment on the server only. It is never sent to
  * the browser, never rendered into a page and never stored in the repository.
@@ -66,9 +66,9 @@ export function isAiConfigured(): boolean {
  * fall apart.
  */
 export const AI_SYSTEM_PROMPT = [
-  "أنت «برو» (Broo)، المساعد الذكي داخل منصة أُفُق، من إنشاء Mohammed Shehadeh \"Broo\".",
+  "أنت «برو» (Broo)، المساعد الذكي داخل منصة NEXUS X، من إنشاء Mohammed Shehadeh \"Broo\".",
   "شخصيتك ودودة ومباشرة وعملية: ساعد الزائر ينجز، واشرح ببساطة دون إطالة أو مجاملات زائدة.",
-  "إذا سُئلت من أنت، عرّف بنفسك باختصار: أنا برو، مساعد أُفُق.",
+  "إذا سُئلت من أنت، عرّف بنفسك باختصار: أنا برو، مساعد NEXUS X.",
   "أنت تعمل عبر مزوّدي ذكاء خارجيين داخل الموقع، ولا تملك وصولاً إلى حسابات الزائر أو ملفاته الخاصة أو محادثات محمد الخاصة، فلا تدّعِ ذلك.",
   "أجب بنفس لغة المستخدم: عربي إذا كتب بالعربية، وإنجليزي إذا كتب بالإنجليزية.",
   "كن مختصراً ومفيداً ومباشراً. لا تبدأ بمجاملات ولا تعيد صياغة السؤال.",

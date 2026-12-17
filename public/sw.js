@@ -1,4 +1,4 @@
-/* أُفُق (OFOQ) — offline app.
+/* NEXUS X — offline app.
    On install every page is fetched and cached together with the JS and CSS it
    needs, so the whole app works with no connection, not only the pages that
    happened to be visited.

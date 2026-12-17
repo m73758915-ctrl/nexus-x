@@ -9,7 +9,6 @@ import { toolBySlug, toolTitle } from "@/lib/tools/registry";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/layout/language-toggle";
 import { SettingsMenu } from "@/components/layout/settings-menu";
-import { LogoMark } from "@/components/layout/logo";
 
 function usePageTitle() {
   const pathname = usePathname();
@@ -52,23 +51,12 @@ export function Topbar({
           <Menu className="size-4" />
         </button>
 
-        {/* On a phone the drawer is closed, so the header carries the name. */}
-        <Link
-          prefetch={false}
-          href="/"
-          aria-label="أُفُق — OFOQ"
-          className="flex shrink-0 items-center gap-2 lg:hidden"
-        >
-          <LogoMark className="size-6" />
-          <span className="nx-brand-ar nx-brand-ar--header">أُفُق</span>
-        </Link>
-
         <p className="hidden shrink-0 text-[13px] font-medium text-muted lg:block">{title}</p>
 
         <button
           type="button"
           onClick={onOpenSearch}
-          className="nx-ghost group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-lg text-start text-xs text-soft sm:w-auto sm:min-w-0 sm:flex-1 sm:justify-start sm:px-2.5 sm:max-w-sm"
+          className="nx-ghost group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-start text-xs text-soft sm:max-w-sm"
           aria-label={t.topbar.search}
         >
           <Search className="size-3.5 shrink-0" strokeWidth={1.75} />
@@ -82,11 +70,9 @@ export function Topbar({
           <LanguageToggle />
           <ThemeToggle />
           <SettingsMenu />
-          {/* On a phone the brand takes this slot: the hero already carries the
-              same call to action, and the drawer carries the sections. */}
           <Link prefetch={false}
             href="/tools"
-            className="nx-primary hidden rounded-lg px-3 py-2 text-xs font-semibold sm:inline-block"
+            className="nx-primary rounded-lg px-3 py-2 text-xs font-semibold"
           >
             {t.topbar.start}
           </Link>

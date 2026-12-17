@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * خلوة — the rules the study room runs on.
+ * الخلوة — the rules the study room runs on.
  *
  * Everything that is not a React component lives here: the words in both
  * languages, the room code that names a person's own shelf on the server, the
@@ -484,7 +484,7 @@ const arForms = {
 
 export const khulwaText = {
   ar: {
-    title: "خلوة",
+    title: "الخلوة",
     sub: "غرفة دراسة هادئة: جلسة بتركيز، صوت خلفية، وامتحان قصير في آخرها هو اللي بيعطي النقاط.",
     tabs: { session: "الجلسة", library: "مكتبتي" },
     tabHint: "بدّل بين الجلسة ومكتبتك بدون ما تطلع من الصفحة.",
@@ -549,7 +549,7 @@ export const khulwaText = {
       reviewWrong: "خطأ",
     },
     sounds: {
-      heading: "صوت خلوة",
+      heading: "صوت الخلوة",
       sub: "موسيقى هادئة تُولَّد داخل المتصفح: بلا ملفات تُنزّل، بلا حقوق مشكوك فيها، وبلا إيقاع يشدّك عن القراءة. تبدأ مع الجلسة وتوقف معها.",
       moods: { silence: "بدون", pad: "باد", piano: "بيانو", rain: "مطر", lofi: "لو-فاي", wind: "ريح", ocean: "بحر", bell: "جرس", fire: "مدفأة", forest: "غابة", file: "ملفّي" },
       ownNote: "من جهازك، ما بينرفع على السيرفر.",

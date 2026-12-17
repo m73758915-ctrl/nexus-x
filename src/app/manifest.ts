@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     // Arabic first, like the page title; English stays as the alternate name.
-    name: "أُفُق — OFOQ",
-    short_name: "أُفُق",
+    name: "NEXUS X — ONE UNIVERSE",
+    short_name: "NEXUS X",
     description:
       "منصة إنتاجية رقمية: أدوات نصوص وحاسبات ومحوّلات تعمل داخل متصفحك، بالعربية والإنجليزية.",
     id: "/",

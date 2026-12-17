@@ -9,7 +9,7 @@ import { LibraryPanel } from "@/components/khulwa/library-panel";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * خلوة — the room itself.
+ * الخلوة — the room itself.
  *
  * Two places, one page: the session and the library. Switching is a local state
  * change with the site's own 220ms rise, so nothing reloads, the timer keeps

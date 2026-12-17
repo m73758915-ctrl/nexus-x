@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Everything in the daily-life store lives in this browser only: no server, no sync. */
+/** Everything in NEXUS LIFE lives in this browser only: no server, no sync. */
 export const LIFE_STORAGE_KEY = "nexus-life-v1";
 
 export interface LifeTask {

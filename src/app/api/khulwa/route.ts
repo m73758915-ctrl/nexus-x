@@ -2,10 +2,9 @@ import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
 import { fileId, normalisePath, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
-import { cleanFileName } from "@/lib/khulwa/khulwa";
 
 /**
- * خلوة's own server route: one file, four actions.
+ * الخلوة's own server route: one file, four actions.
  *
  * `put` takes one uploaded file and writes it to a private store, `list` reads
  * the room's own prefix back, `file` streams one blob to the person who asked
@@ -33,7 +32,7 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const MAX_ROOM_BYTES = 60 * 1024 * 1024;
 /** A rolling hour, one counter per action per room. */
 const RATE_WINDOW_MS = 60 * 60 * 1000;
-const RATE_LIMITS: Record<string, number> = { put: 20, outline: 10, exam: 10, log: 60 };
+const RATE_LIMITS: Record<string, number> = { put: 20, outline: 10, exam: 10 };
 const LIMIT_PREFIX = "limits";
 const MAX_DELETE_BATCH = 50;
 const LIST_PAGE = 1000;
@@ -215,11 +214,6 @@ async function readBlobAsBase64(pathname: string): Promise<{ data: string; mimeT
   return { data: buffer.toString("base64"), mimeType: blob.blob.contentType || "application/pdf" };
 }
 
-/** HEAD is not part of this route's contract, and it never reaches a write. */
-export function HEAD() {
-  return new Response(null, { status: 405, headers: { Allow: "GET, POST" } });
-}
-
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const action = params.get("action");
@@ -287,14 +281,10 @@ export async function GET(request: NextRequest) {
       const blob = await get(pathname, { access: "private" });
       if (!blob || blob.statusCode !== 200) return fail(404, "not_found");
       const name = pathname.split("/").pop()?.replace(/^\d+-/, "") ?? "file";
-      const stored = blob.blob.contentType || "application/octet-stream";
-      // only a type this route already accepts may render in the page; anything
-      // else leaves as a file the browser has to download
-      const renderable = ALLOWED_TYPES.includes(stored);
-      const disposition = renderable && params.get("download") !== "1" ? "inline" : "attachment";
+      const disposition = params.get("download") === "1" ? "attachment" : "inline";
       return new Response(blob.stream, {
         headers: {
-          "Content-Type": renderable ? stored : "application/octet-stream",
+          "Content-Type": blob.blob.contentType || "application/octet-stream",
           "Content-Length": String(blob.blob.size),
           "Content-Disposition": `${disposition}; filename*=UTF-8''${encodeURIComponent(name)}`,
           "Cache-Control": "private, no-store",
@@ -337,7 +327,7 @@ export async function POST(request: NextRequest) {
     if (await overRate(room, "put")) return fail(429, "rate_limited");
     if ((await roomBytes(room)) + file.size > MAX_ROOM_BYTES) return fail(413, "room_full");
 
-    const name = cleanFileName(String(form.get("name") || file.name || "file"));
+    const name = String(form.get("name") || file.name || "file");
     const pathname = `khulwa/${room}/${kind}/${Date.now()}-${name}`;
     try {
       const stored = await put(pathname, file, {
@@ -500,8 +490,6 @@ export async function POST(request: NextRequest) {
   
     const room = headerRoom;
     if (!room) return fail(401, "no_room");
-    // this branch writes to the store and used to have no ceiling at all
-    if (await overRate(room, "log")) return fail(429, "rate_limited");
     const at = Date.now();
     const minutes = Math.min(600, Math.max(0, Math.round(Number(payload.minutes) || 0)));
     const record = {

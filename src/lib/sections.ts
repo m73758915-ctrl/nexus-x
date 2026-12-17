@@ -73,8 +73,8 @@ export const sections: SectionDef[] = [
   {
     key: "ai",
     href: "/ai",
-    nameAr: "OFOQ AI",
-    nameEn: "OFOQ AI",
+    nameAr: "NEXUS AI",
+    nameEn: "NEXUS AI",
     tagAr: "مساعد ذكي حقيقي يرد على أسئلتك",
     tagEn: "A real assistant that answers you now",
     status: "live",
@@ -117,7 +117,7 @@ export const sections: SectionDef[] = [
   {
     key: "khulwa",
     href: "/khulwa",
-    nameAr: "خلوة",
+    nameAr: "الخلوة",
     nameEn: "Al-Khalwa",
     tagAr: "غرفة دراسة هادئة: مؤقت يجمع نقاطاً، صوت خلفية، وملفاتك محفوظة",
     tagEn: "A quiet study room: a timer that earns points, background sound, your files kept",

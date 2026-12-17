@@ -3,20 +3,10 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The mark at the size it can be seen: the planet, its two gold orbits, and
- * أُفُق in the gold it was drawn in.
- *
- * The artwork is the source of the letterforms (the logotype is cut out of
- * it, gold on transparent), and the planet and the rings around it are drawn
- * here instead of being a picture, so they can actually turn and so the whole
- * thing stays sharp from 340px on a phone to 540px on a desktop.
- *
- * The motion lives in brand.css: every frame there is a transform or an
- * opacity, never a layout or a paint of the page. This file only adds the
- * two things a stylesheet cannot know — how far the page has scrolled and
- * where the pointer is — and it writes them as two custom properties from
- * inside a requestAnimationFrame, so a burst of scroll events still costs
- * one frame.
+ * The mark, as an object rather than an icon: a glass disc with the X inside,
+ * a warm halo breathing behind it, and a sheen that crosses the face. Scroll
+ * drives a small scale and turn, the pointer tips it (desktop only), and both
+ * stop entirely under prefers-reduced-motion while the disc stays painted.
  */
 export function HeroMark() {
   const ref = useRef<HTMLDivElement>(null);
@@ -24,10 +14,8 @@ export function HeroMark() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const lite = document.documentElement.classList.contains("nx-lite");
     let queued = 0;
 
     const flush = () => {
@@ -36,11 +24,11 @@ export function HeroMark() {
       el.style.setProperty("--p", p.toFixed(3));
     };
     const onScroll = () => {
-      if (reduce.matches || lite) return;
+      if (reduce.matches) return;
       if (!queued) queued = requestAnimationFrame(flush);
     };
     const onMove = (event: PointerEvent) => {
-      if (reduce.matches || lite || !fine.matches) return;
+      if (reduce.matches || !fine.matches) return;
       const rect = el.getBoundingClientRect();
       const tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
       const ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
@@ -56,7 +44,6 @@ export function HeroMark() {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerleave", onLeave);
     flush();
-
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
@@ -66,39 +53,27 @@ export function HeroMark() {
   }, []);
 
   return (
-    <div
-      ref={ref}
-      className="nx-ofoq"
-      role="img"
-      aria-label="أُفُق — OFOQ"
-      style={
-        {
-          "--tx": 0,
-          "--ty": 0,
-          "--p": 0,
-        } as React.CSSProperties
-      }
-    >
-      <span className="nx-ofoq__haze" aria-hidden="true" />
-      <span className="nx-ofoq__aura" aria-hidden="true" />
-      <span className="nx-ofoq__orbit" aria-hidden="true">
-        <span className="nx-ofoq__ring nx-ofoq__ring--a" />
-        <span className="nx-ofoq__ring nx-ofoq__ring--b" />
+    <div ref={ref} className="nx-mark" aria-hidden="true">
+      <span className="nx-mark__halo" />
+      <span className="nx-mark__float">
+      <span className="nx-mark__disc">
+        <span className="nx-mark__sheen" />
+        <svg viewBox="0 0 24 24" className="nx-mark__x" aria-hidden="true">
+          <defs>
+            <linearGradient id="nx-mark-stroke" x1="0" y1="0" x2="24" y2="24">
+              <stop offset="0%" stopColor="var(--nx-accent-3)" />
+              <stop offset="55%" stopColor="var(--nx-accent)" />
+              <stop offset="100%" stopColor="var(--nx-accent-2)" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"
+            stroke="url(#nx-mark-stroke)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
       </span>
-      <span className="nx-ofoq__planet" aria-hidden="true" />
-      <span className="nx-ofoq__glint" aria-hidden="true" />
-      <span className="nx-ofoq__orbit nx-ofoq__orbit--front" aria-hidden="true">
-        <span className="nx-ofoq__ring" />
-      </span>
-      <span className="nx-ofoq__word">
-        <img
-          src="/brand/ofoq-word.webp"
-          alt=""
-          width={637}
-          height={351}
-          decoding="async"
-        />
-        <span className="nx-ofoq__shine" aria-hidden="true" />
       </span>
     </div>
   );

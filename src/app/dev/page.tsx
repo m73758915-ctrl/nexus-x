@@ -6,7 +6,7 @@ import { DevWorkspace } from "@/components/dev/dev-workspace";
 export const metadata: Metadata = {
   title: "أدوات المطورين",
   description:
-    "مختبر برمجي داخل أُفُق: شغّل JavaScript وجرّب Python في متصفحك، اكتب HTML/CSS وشاهد النتيجة، واختبر التعبيرات النمطية.",
+    "مختبر برمجي داخل NEXUS X: شغّل JavaScript وجرّب Python في متصفحك، اكتب HTML/CSS وشاهد النتيجة، واختبر التعبيرات النمطية.",
 };
 
 export default async function DevPage() {

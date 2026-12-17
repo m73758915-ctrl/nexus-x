@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
-import "./brand.css";
 import { AppProviders } from "@/components/providers/app-providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistrar } from "@/components/providers/service-worker";
@@ -44,18 +43,18 @@ const OG_DESCRIPTION_EN = `${enNumbered(toolCount, "working tool", "working tool
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "أُفُق — OFOQ",
-    template: "%s · أُفُق",
+    default: "NEXUS X — كون الإنتاجية الرقمية",
+    template: "%s · NEXUS X",
   },
   description: OG_DESCRIPTION_AR,
-  applicationName: "أُفُق",
+  applicationName: "NEXUS X",
   authors: [{ name: "MS12Broo" }],
   creator: "MS12Broo",
   publisher: "MS12Broo",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "أُفُق",
+    title: "NEXUS X",
     statusBarStyle: "black-translucent",
   },
   icons: {
@@ -67,13 +66,13 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "أُفُق — OFOQ",
+    siteName: "NEXUS X",
     url: siteUrl(),
     // The site is bilingual on one URL, so both locales are declared and the
     // card itself carries both languages.
     locale: "ar_AR",
     alternateLocale: ["en_US"],
-    title: "أُفُق — OFOQ · Beyond Every Limit",
+    title: "NEXUS X — كون الإنتاجية الرقمية",
     description: OG_DESCRIPTION_AR,
     images: [
       {
@@ -81,13 +80,13 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         type: "image/png",
-        alt: "أُفُق — OFOQ · Beyond Every Limit",
+        alt: "NEXUS X — كون الإنتاجية الرقمية · The Universe of Digital Productivity",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "أُفُق — OFOQ · Beyond Every Limit",
+    title: "NEXUS X — كون الإنتاجية الرقمية",
     description: OG_DESCRIPTION_AR,
     images: [
       {
@@ -95,7 +94,7 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         type: "image/png",
-        alt: "أُفُق — OFOQ · Beyond Every Limit",
+        alt: "NEXUS X — كون الإنتاجية الرقمية · The Universe of Digital Productivity",
       },
     ],
   },

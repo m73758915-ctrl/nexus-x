@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { KhulwaRoom } from "@/components/khulwa/khulwa-room";
 
 export const metadata: Metadata = {
-  title: "خلوة",
+  title: "الخلوة",
   description:
-    "غرفة دراسة داخل أُفُق: مؤقت يجمع نقاطاً، صوت خلفية هادئ، وملخصاتك وامتحاناتك محفوظة على السيرفر.",
+    "غرفة دراسة داخل NEXUS X: مؤقت يجمع نقاطاً، صوت خلفية هادئ، وملخصاتك وامتحاناتك محفوظة على السيرفر.",
 };
 
 export default function KhulwaPage() {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AI-tell detector for the copy OFOQ shows to people.
+ * AI-tell detector for the copy NEXUS X shows to people.
  *
  * It reads the source of the site's interface text (the dictionary, the
  * component copy blocks and the page files) and looks for the phrases that make

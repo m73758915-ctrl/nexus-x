@@ -143,8 +143,8 @@ export function BookScene({
       scene.add(rim);
       // the page block on the right is paper, not a green light bar: a small
       // warm source on that side keeps it reading as off-white
-      const paper = new THREE.PointLight(0xfff1d6, 2.6, 3.2, 2);
-      paper.position.set(1.15, 0.55, 0.75);
+      const paper = new THREE.PointLight(0xffeccb, 1.15, 2.6, 2);
+      paper.position.set(1.0, 1.45, 0.55);
       scene.add(paper);
       const violet = new THREE.PointLight(0x2fd27e, portrait ? 0.9 : 2.2, 5.5, 2);
       violet.position.set(-1.5, 1.1, -1.3);
@@ -1035,9 +1035,11 @@ function dressForStudio(material: THREE.MeshStandardMaterial) {
     const g = pixels[i + 1];
     const b = pixels[i + 2];
     if (r > 140 && Math.abs(r - b) < 46) {
-      pixels[i] = Math.min(255, r * 0.98);
-      pixels[i + 1] = Math.min(255, g * 1.02);
-      pixels[i + 2] = Math.min(255, b * 1.0);
+      // paper: dim cream, so the fore-edge sits under the boards instead of
+      // glowing brighter than the cover
+      pixels[i] = Math.min(255, r * 0.64);
+      pixels[i + 1] = Math.min(255, g * 0.6);
+      pixels[i + 2] = Math.min(255, b * 0.53);
     } else {
       // everything that is not paper is leather, and all of it goes black:
       // the spine wrap, the boards and the strap alike

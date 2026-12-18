@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import * as chat from "../src/app/api/ai/chat/route";
 import * as study from "../src/app/api/ai/study/route";
+import * as probe from "../src/app/api/ai/chat/probe/route";
 import { aiVisitor } from "../src/lib/ai/visitor";
 import { resetProviderCooldowns } from "../src/lib/ai/fallback";
 
@@ -242,6 +243,38 @@ async function main() {
     assert.deepEqual(calls.slice(-2), ["api.sambanova.ai", "api.z.ai"]);
     delete process.env.SAMBANOVA_API_KEY;
     delete process.env.ZAI_API_KEY;
+
+    // A pinned provider is the only one called, and its refusal comes back as an
+    // error that names the reason instead of a silent reroute.
+    const pinnedRequest = (provider: string) => new NextRequest(`${origin}/api/ai/chat`, {
+      method: "POST",
+      headers: { origin, host: "nexus.example", "x-forwarded-for": `192.0.2.${++march}` },
+      body: JSON.stringify({ model: "auto", provider, keys: { sambanova: "visitor-mock-key" }, messages: [{ role: "user", content: "ping" }] }),
+    });
+    mock({ "api.sambanova.ai": () => Response.json({ error: "no" }, { status: 402 }) });
+    const pinned = await chat.POST(pinnedRequest("sambanova"));
+    assert.equal(pinned.status, 503);
+    const pinnedBody = await pinned.json();
+    assert.equal(pinnedBody.error, "provider_failed");
+    assert.deepEqual(calls, ["api.sambanova.ai"]);
+
+    mock({ "api.sambanova.ai": () => complete("pinned answer") });
+    const pinnedOk = await chat.POST(pinnedRequest("sambanova"));
+    assert.equal(await pinnedOk.text(), "pinned answer");
+    assert.deepEqual(calls, ["api.sambanova.ai"]);
+
+    // The key test spends the visitor's key only and answers with a reason.
+    const probeRequest = () => new NextRequest(`${origin}/api/ai/chat/probe`, {
+      method: "POST",
+      headers: { origin, host: "nexus.example", "x-forwarded-for": `192.0.2.${++march}` },
+      body: JSON.stringify({ provider: "sambanova", keys: { sambanova: "visitor-mock-key" } }),
+    });
+    mock({ "api.sambanova.ai": () => complete("pong") });
+    assert.equal((await (await probe.POST(probeRequest())).json()).ok, true);
+    mock({ "api.sambanova.ai": () => Response.json({}, { status: 401 }) });
+    const probeBad = await (await probe.POST(probeRequest())).json();
+    assert.equal(probeBad.ok, false);
+    assert.equal(probeBad.reason, "invalid_key");
 
     // Nothing configured at all: refused at once, and not one provider is called.
     const geminiKey = process.env.GEMINI_API_KEY;

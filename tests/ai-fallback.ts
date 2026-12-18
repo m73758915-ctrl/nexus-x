@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import * as chat from "../src/app/api/ai/chat/route";
 import * as study from "../src/app/api/ai/study/route";
 import { aiVisitor } from "../src/lib/ai/visitor";
+import { resetProviderCooldowns } from "../src/lib/ai/fallback";
 
 // Local mocked network only. Never uses or tests a real API credential.
 async function main() {
@@ -26,7 +27,8 @@ async function main() {
   });
   const complete = (text: string) => Response.json({ choices: [{ message: { content: text }, finish_reason: "stop" }] });
   const limit = () => Response.json({}, { status: 429 });
-  function mock(replies: Record<string, () => Response>) {
+  function mock(replies: Record<string, () => Response>, resetCooldowns = true) {
+    if (resetCooldowns) resetProviderCooldowns();
     calls.length = 0;
     globalThis.fetch = async (input, options) => {
       const domain = new URL(String(input)).hostname;
@@ -139,6 +141,8 @@ async function main() {
 
     // Third-party "free token" routers are a last resort: never touched while a
     // trusted provider answers, and skipped silently when their key is absent.
+    // They only run at all when the flag turns them back on.
+    process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS = "1";
     process.env.MALIBU_API_KEY = "mock";
     process.env.INFERWAY_API_KEY = "mock";
     mock({ "openrouter.ai": () => complete("trusted wins") });
@@ -161,6 +165,7 @@ async function main() {
     // One AI API Key has no key here: it is skipped, not called.
     delete process.env.MALIBU_API_KEY;
     delete process.env.INFERWAY_API_KEY;
+    delete process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS;
     mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": neurons, "generativelanguage.googleapis.com": limit });
     const noTail = await chat.POST(chatRequest());
     assert.equal(noTail.status, 503);
@@ -181,7 +186,12 @@ async function main() {
     const metadata = await (await chat.GET(chatRequest())).json();
     assert.equal(metadata.provider, "groq");
     assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
-    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "malibu", "inferway", "oneai"]);
+    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini"]);
+    // The three third-party routers stay out of the panel until the flag is on.
+    process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS = "1";
+    const withFlag = await (await chat.GET(chatRequest())).json();
+    assert.deepEqual(withFlag.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "malibu", "inferway", "oneai"]);
+    delete process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS;
 
     // Cloudflare reports as the first provider when it is the only one left, but it
     // is a fallback: it is not offered as a manual choice in the selector.
@@ -196,13 +206,46 @@ async function main() {
     delete process.env.CLOUDFLARE_API_KEY;
     delete process.env.CLOUDFLARE_ACCOUNT_ID;
 
+    // Nothing configured at all: refused at once, and not one provider is called.
+    const geminiKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    process.env.NEXUS_ENABLE_AI_FALLBACKS = "0";
+    mock({});
+    const none = await chat.POST(chatRequest());
+    assert.equal(none.status, 503);
+    assert.equal((await none.json()).error, "not_configured");
+    assert.equal(calls.length, 0);
+    process.env.GEMINI_API_KEY = geminiKey;
+    process.env.NEXUS_ENABLE_AI_FALLBACKS = "1";
+
+    // Every provider refuses: one classified error that names what each said.
+    process.env.OPENROUTER_MODEL = "openrouter/free";
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": neurons, "generativelanguage.googleapis.com": limit });
+    const allDown = await chat.POST(chatRequest());
+    assert.equal(allDown.status, 503);
+    const allDownBody = await allDown.json();
+    assert.equal(allDownBody.error, "all_ai_unavailable");
+    assert.ok(Array.isArray(allDownBody.attempts) && allDownBody.attempts.length >= 2);
+    assert.deepEqual(allDownBody.attempts.map((a: { provider: string }) => a.provider), ["openrouter", "groq"]);
+    assert.ok(allDownBody.attempts.every((a: { reason: string }) => a.reason === "quota"));
+
+    // A provider that just refused is not asked again straight away, so the next
+    // visitor reaches the one that still answers instead of paying the timeout.
+    resetProviderCooldowns();
+    mock({ "openrouter.ai": limit, "api.groq.com": () => complete("groq first") });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "groq first");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com"]);
+    mock({ "api.groq.com": () => complete("groq after cooldown") }, false);
+    assert.equal(await (await chat.POST(chatRequest())).text(), "groq after cooldown");
+    assert.deepEqual(calls, ["api.groq.com"]);
+
     const firstVisitor = aiVisitor(chatRequest());
     const cookie = firstVisitor.attach(new Response()).headers.get("set-cookie")!.split(";", 1)[0];
     for (let i = 0; i < 11; i++) {
       const request = new NextRequest(`${origin}/api/ai/chat`, { headers: { cookie, "x-forwarded-for": `198.51.100.${i}` } });
       assert.equal(aiVisitor(request).limit().allowed, i < 10);
     }
-    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, Cloudflare free-tier fallback, structured study fallback, third-party last-resort tail, anonymous browser limit across IPs");
+    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, Cloudflare free-tier fallback, structured study fallback, third-party last-resort tail, no-provider refusal, per-provider cooldown, anonymous browser limit across IPs");
   } finally { globalThis.fetch = actualFetch; }
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });

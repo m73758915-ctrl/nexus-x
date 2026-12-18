@@ -15,7 +15,7 @@
    images that keep their name, is network-first with a cache fallback.
    API calls are never cached: they need the network. */
 
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = `nexus-x-${VERSION}`;
 const OFFLINE = "/offline";
 

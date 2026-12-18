@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, clientKeysFrom, cloudflareModel, FREE_EXTRA_BUDGET_MS, groqModel, hasFreeExtras, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type Provider, type ProviderAttempt, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, FREE_EXTRA_BUDGET_MS, groqModel, hasFreeExtras, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type Provider, type ProviderAttempt, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -244,7 +244,6 @@ async function handle(request: NextRequest) {
   const selected = (payload as { model?: unknown } | null)?.model ?? "auto";
   if (typeof selected !== "string") return visitor.attach(fail(400, "bad_request"));
   const specific = openRouterChoice(selected);
-  const clientKeys = clientKeysFrom((payload as { keys?: unknown } | null)?.keys);
 
   /**
    * One clock for the whole chain. Vercel ends the function at 60s, and a reply
@@ -259,7 +258,7 @@ async function handle(request: NextRequest) {
   const failed = (status: number, code: string) => Response.json({ error: code, attempts: trace }, { status });
 
   // Nothing to call at all: say so now instead of spending the chain's clock.
-  if (!isAiConfigured() && !clientKeys.gemini && !hasTextFallbacks(clientKeys) && !hasFreeExtras(clientKeys) && !hasThirdPartyFallbacks(clientKeys)) {
+  if (!isAiConfigured() && !hasTextFallbacks() && !hasFreeExtras() && !hasThirdPartyFallbacks()) {
     return visitor.attach(failed(503, "not_configured"));
   }
   const okText = (r: Extract<FallbackResult, { kind: "ok" }>) => new Response(r.text, { headers: {
@@ -282,7 +281,7 @@ async function handle(request: NextRequest) {
   const forced = typeof forcedRaw === "string" && forcedRaw !== "auto" && forcedRaw.trim() ? forcedRaw.trim() : null;
   if (forced && !providerChain().some((provider) => provider.id === forced)) return visitor.attach(fail(400, "bad_request"));
   if (forced === "gemini") {
-    return visitor.attach(await fromGemini(messages.slice(1), request.signal, false, remaining(), clientKeys.gemini));
+    return visitor.attach(await fromGemini(messages.slice(1), request.signal, false, remaining()));
   }
   if (forced) {
     // A provider this deployment has no key for is not "unavailable by chance":
@@ -290,51 +289,51 @@ async function handle(request: NextRequest) {
     if (!providerChain().find((provider) => provider.id === forced)?.ready) {
       return visitor.attach(fail(400, "provider_not_ready"));
     }
-    const only = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, forced as Provider, forced === "openrouter" ? specific?.id : undefined, remaining(), trace, clientKeys);
+    const only = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, forced as Provider, forced === "openrouter" ? specific?.id : undefined, remaining(), trace);
     if (only.kind === "ok") return visitor.attach(okText(only));
     return visitor.attach(failed(only.kind === "blocked" ? 400 : 503, only.kind === "blocked" ? "blocked" : "provider_failed"));
   }
   if (selected === "groq") {
-    if (!groqModel(clientKeys)) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace, clientKeys)));
+    if (!groqModel()) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace)));
   }
   if (selected !== "auto" && selected !== "gemini") {
-    if (!specific || !hasOpenRouter(clientKeys)) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id, remaining(), trace, clientKeys)));
+    if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id, remaining(), trace)));
   }
-  if (selected === "auto" && hasOpenRouter(clientKeys) && remaining() > 3000) {
-    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", undefined, remaining(), trace, clientKeys);
+  if (selected === "auto" && hasOpenRouter() && remaining() > 3000) {
+    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", undefined, remaining(), trace);
     if (alternate.kind !== "unavailable") return visitor.attach(result(alternate));
   }
   if (selected === "auto") {
     if (remaining() > 3000) {
-      const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace, clientKeys);
+      const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace);
       if (next.kind !== "unavailable") return visitor.attach(result(next));
     }
     if (remaining() > 3000) {
-      const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare", undefined, remaining(), trace, clientKeys);
+      const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare", undefined, remaining(), trace);
       if (workers.kind !== "unavailable") return visitor.attach(result(workers));
     }
   }
   let primary: Response;
   try {
-    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks(clientKeys), remaining(), clientKeys.gemini);
+    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks(), remaining());
   } catch {
     primary = fail(502, "upstream");
   }
-  if (primary.ok || selected === "gemini" || (!hasTextFallbacks(clientKeys) && !hasFreeExtras(clientKeys) && !hasThirdPartyFallbacks(clientKeys))) return visitor.attach(primary);
+  if (primary.ok || selected === "gemini" || (!hasTextFallbacks() && !hasFreeExtras() && !hasThirdPartyFallbacks())) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
-  if (selected === "auto" && hasFreeExtras(clientKeys) && remaining() > 3000) {
+  if (selected === "auto" && hasFreeExtras() && remaining() > 3000) {
     // Free-plan providers that need no card: after Gemini, on a short budget.
-    const free = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "free", undefined, Math.min(FREE_EXTRA_BUDGET_MS, remaining()), trace, clientKeys);
+    const free = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "free", undefined, Math.min(FREE_EXTRA_BUDGET_MS, remaining()), trace);
     if (free.kind !== "unavailable") return visitor.attach(result(free));
   }
-  if (selected === "auto" && hasThirdPartyFallbacks(clientKeys) && remaining() > 3000) {
+  if (selected === "auto" && hasThirdPartyFallbacks() && remaining() > 3000) {
     // Last resort: the third-party "free token" routers, tried only after every
     // trusted provider has failed, on one short shared budget so a dead one can
     // never stretch the wait.
-    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, Math.min(THIRD_PARTY_BUDGET_MS, remaining()), trace, clientKeys);
+    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, Math.min(THIRD_PARTY_BUDGET_MS, remaining()), trace);
     if (extra.kind !== "unavailable") return visitor.attach(result(extra));
   }
   return visitor.attach(failed(503, "all_ai_unavailable"));

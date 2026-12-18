@@ -436,7 +436,7 @@ export function AiChat() {
                               <img
                                 src={BROO_WORKING}
                                 alt={L.thinking}
-                                className="size-24 shrink-0 animate-pulse rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
+                                className="size-24 shrink-0 rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
                               />
                               {!message.content ? <span className="text-soft">{L.thinking}</span> : null}
                             </span>

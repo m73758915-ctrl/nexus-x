@@ -1,5 +1,5 @@
 // Broo working on his laptop while thinking — Mohammed's real working-state
-// video (5s loop, 288x288 WebM), embedded as text like the other Broo images.
+// video (5s loop, 288x288 WebM), embedded as text like the other Broo images. (redeploy)
 export const BROO_WORKING_VIDEO =
   "data:video/webm;base64," +
   "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAYCGEU2bdLtNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTD" +

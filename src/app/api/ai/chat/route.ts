@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type TextMessage, type FallbackResult, type ProviderAttempt } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, FREE_EXTRA_BUDGET_MS, groqModel, hasFreeExtras, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type ClientKeys, type TextMessage, type FallbackResult, type ProviderAttempt } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -58,6 +58,25 @@ function friendlyStatus(status: number): string {
   if (status === 400 || status === 401 || status === 403) return "invalid_key";
   if (status === 429) return "provider_quota";
   return "upstream";
+}
+
+/**
+ * A key the visitor typed into the page arrives with the request and is used for
+ * that request only. It is never stored, never logged and never echoed back; an
+ * environment key always wins over it. Anything unexpected is dropped.
+ */
+const CLIENT_KEY_IDS = ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "malibu", "inferway", "oneai"] as const;
+function clientKeysFrom(raw: unknown): ClientKeys {
+  if (!raw || typeof raw !== "object") return {};
+  const out: ClientKeys = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!CLIENT_KEY_IDS.includes(id as (typeof CLIENT_KEY_IDS)[number])) continue;
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 200 || /\s/.test(trimmed)) continue;
+    out[id as keyof ClientKeys] = trimmed;
+  }
+  return out;
 }
 
 /** Google never echoes a key, but strip anything key-shaped before it leaves the server. */
@@ -233,6 +252,7 @@ export async function POST(request: NextRequest) {
   const selected = (payload as { model?: unknown } | null)?.model ?? "auto";
   if (typeof selected !== "string") return visitor.attach(fail(400, "bad_request"));
   const specific = openRouterChoice(selected);
+  const clientKeys = clientKeysFrom((payload as { keys?: unknown } | null)?.keys);
 
   /**
    * One clock for the whole chain. Vercel ends the function at 60s, and a reply
@@ -247,7 +267,7 @@ export async function POST(request: NextRequest) {
   const failed = (status: number, code: string) => Response.json({ error: code, attempts: trace }, { status });
 
   // Nothing to call at all: say so now instead of spending the chain's clock.
-  if (!isAiConfigured() && !hasTextFallbacks() && !hasThirdPartyFallbacks()) {
+  if (!isAiConfigured() && !clientKeys.gemini && !hasTextFallbacks(clientKeys) && !hasFreeExtras(clientKeys) && !hasThirdPartyFallbacks(clientKeys)) {
     return visitor.attach(failed(503, "not_configured"));
   }
   const result = (r: FallbackResult) => {
@@ -258,48 +278,53 @@ export async function POST(request: NextRequest) {
     } });
   };
   if (selected === "groq") {
-    if (!groqModel()) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace)));
+    if (!groqModel(clientKeys)) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace, clientKeys)));
   }
   if (selected !== "auto" && selected !== "gemini") {
-    if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id, remaining(), trace)));
+    if (!specific || !hasOpenRouter(clientKeys)) return visitor.attach(fail(400, "provider_unavailable"));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id, remaining(), trace, clientKeys)));
   }
-  if (selected === "auto" && hasOpenRouter() && remaining() > 3000) {
-    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", undefined, remaining(), trace);
+  if (selected === "auto" && hasOpenRouter(clientKeys) && remaining() > 3000) {
+    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", undefined, remaining(), trace, clientKeys);
     if (alternate.kind !== "unavailable") return visitor.attach(result(alternate));
   }
   if (selected === "auto") {
     if (remaining() > 3000) {
-      const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace);
+      const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace, clientKeys);
       if (next.kind !== "unavailable") return visitor.attach(result(next));
     }
     if (remaining() > 3000) {
-      const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare", undefined, remaining(), trace);
+      const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare", undefined, remaining(), trace, clientKeys);
       if (workers.kind !== "unavailable") return visitor.attach(result(workers));
     }
   }
   let primary: Response;
   try {
-    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks(), remaining());
+    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks(clientKeys), remaining(), clientKeys.gemini);
   } catch {
     primary = fail(502, "upstream");
   }
-  if (primary.ok || selected === "gemini" || (!hasTextFallbacks() && !hasThirdPartyFallbacks())) return visitor.attach(primary);
+  if (primary.ok || selected === "gemini" || (!hasTextFallbacks(clientKeys) && !hasFreeExtras(clientKeys) && !hasThirdPartyFallbacks(clientKeys))) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
-  if (selected === "auto" && hasThirdPartyFallbacks() && remaining() > 3000) {
+  if (selected === "auto" && hasFreeExtras(clientKeys) && remaining() > 3000) {
+    // Free-plan providers that need no card: after Gemini, on a short budget.
+    const free = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "free", undefined, Math.min(FREE_EXTRA_BUDGET_MS, remaining()), trace, clientKeys);
+    if (free.kind !== "unavailable") return visitor.attach(result(free));
+  }
+  if (selected === "auto" && hasThirdPartyFallbacks(clientKeys) && remaining() > 3000) {
     // Last resort: the third-party "free token" routers, tried only after every
     // trusted provider has failed, on one short shared budget so a dead one can
     // never stretch the wait.
-    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, Math.min(THIRD_PARTY_BUDGET_MS, remaining()), trace);
+    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, Math.min(THIRD_PARTY_BUDGET_MS, remaining()), trace, clientKeys);
     if (extra.kind !== "unavailable") return visitor.attach(result(extra));
   }
   return visitor.attach(failed(503, "all_ai_unavailable"));
 }
 
-async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean, budgetMs = 50_000) {
-  const apiKey = getApiKey();
+async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean, budgetMs = 50_000, clientKey?: string) {
+  const apiKey = getApiKey() ?? (clientKey?.trim() || null);
   if (!apiKey) return fail(503, "not_configured");
   const contents = messages.map((message) => ({
     role: message.role === "assistant" ? "model" : "user",

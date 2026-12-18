@@ -162,7 +162,7 @@ interface Status {
   model: string;
   provider: string;
   models?: ChatModel[];
-  providers?: { id: string; name: string; ready: boolean; model: string | null; keyVar?: string; keyOnly?: boolean }[];
+  providers?: { id: string; name: string; ready: boolean; model: string | null; keyVar?: string }[];
 }
 
 /** The chain as the route walks it, so all four show even before the status call answers. */
@@ -410,7 +410,6 @@ export function AiChat() {
         name: provider.name ?? PROVIDER_NAMES[provider.id] ?? provider.id,
         ready: typeof provider.ready === "boolean" ? provider.ready : null,
         model: provider.model ?? null,
-        keyOnly: provider.keyOnly !== false,
       }));
     }
     return PROVIDER_ORDER.map((id) => ({
@@ -418,7 +417,6 @@ export function AiChat() {
       name: PROVIDER_NAMES[id],
       ready: null as boolean | null,
       model: null as string | null,
-      keyOnly: true,
     }));
   }, [status]);
   const showLastResort = providerRows.some((provider) => provider.id === "malibu" || provider.id === "inferway" || provider.id === "oneai");

@@ -38,6 +38,10 @@ const text = {
     providerOff: "غير مفعّل",
     providerUnknown: "غير معروف الآن",
     provider: "أول مزوّد في الوضع التلقائي",
+    keysTitle: "مفاتيحك الخاصة (اختياري)",
+    keysNote: "إذا الموقع ما عنده مفتاح لمزوّد، حط مفتاحك هنا. بينحفظ بمتصفحك فقط، وما بينحفظ على السيرفر ولا بينطبع بأي سجل. مفتاح الموقع يبقى الأولوية إذا موجود.",
+    keysClear: "مسح",
+    keysPlaceholder: "الصق المفتاح",
     model: "الموديل الأول",
     keyReady: "المحادثة جاهزة",
     statusChecking: "جارٍ التحقق…",
@@ -105,6 +109,10 @@ const text = {
     providerOff: "Not enabled",
     providerUnknown: "Unknown right now",
     provider: "First provider in Auto",
+    keysTitle: "Your own keys (optional)",
+    keysNote: "If the site has no key for a provider, put yours here. It is saved in this browser only, never stored on the server and never logged. A key the site already has always wins.",
+    keysClear: "Clear",
+    keysPlaceholder: "Paste the key",
     model: "First model",
     keyReady: "Chat is ready",
     statusChecking: "Checking…",
@@ -193,6 +201,9 @@ const ATTEMPT_REASON: Record<string, { ar: string; en: string }> = {
   unavailable: { ar: "غير متاح", en: "unavailable" },
 };
 
+/** Where the visitor's own keys live: this browser, and nowhere else. */
+const KEYS_STORAGE = "ofoq-ai-keys";
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function AiChat() {
@@ -208,6 +219,31 @@ export function AiChat() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  // Visitor-supplied keys. Read once from this browser, written back on change,
+  // sent with a request and never stored server-side.
+  const [keys, setKeys] = useState<Record<string, string>>({});
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(KEYS_STORAGE);
+      if (raw) setKeys(JSON.parse(raw) as Record<string, string>);
+    } catch {
+      /* a blocked or broken storage just means no saved keys */
+    }
+  }, []);
+  const saveKey = (id: string, value: string) => {
+    setKeys((current) => {
+      const next = { ...current };
+      const trimmed = value.trim();
+      if (trimmed) next[id] = trimmed;
+      else delete next[id];
+      try {
+        window.localStorage.setItem(KEYS_STORAGE, JSON.stringify(next));
+      } catch {
+        /* ignore quota/private-mode failures */
+      }
+      return next;
+    });
+  };
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -279,7 +315,11 @@ export function AiChat() {
         const response = await fetch("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: history, model: choice }),
+          body: JSON.stringify({
+            messages: history,
+            model: choice,
+            keys: Object.fromEntries(Object.entries(keys).filter(([, value]) => value.trim().length > 0)),
+          }),
           signal: controller.signal,
         });
 
@@ -350,7 +390,7 @@ export function AiChat() {
         abortRef.current = null;
       }
     },
-    [input, messages, streaming, choice, status, lang],
+    [input, messages, streaming, choice, status, lang, keys],
   );
 
   const stop = () => {
@@ -635,6 +675,36 @@ export function AiChat() {
             ))}
           </ol>
           <p className="mt-2 text-[12px] leading-relaxed text-soft">{L.providersNote}{showLastResort ? ` ${L.providersNoteExtra}` : ""}</p>
+          <details className="mt-2 border-t border-line pt-2">
+            <summary className="cursor-pointer text-[12px] font-medium text-soft">{L.keysTitle}</summary>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-soft">{L.keysNote}</p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {providerRows.map((provider) => (
+                <div key={provider.id} className="flex items-center gap-1.5">
+                  <span className="w-20 shrink-0 truncate text-[11px] text-soft" dir="ltr">{provider.name}</span>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    dir="ltr"
+                    value={keys[provider.id] ?? ""}
+                    onChange={(event) => saveKey(provider.id, event.target.value)}
+                    placeholder={L.keysPlaceholder}
+                    aria-label={`${provider.name} API key`}
+                    className="nx-input min-w-0 flex-1 px-2 py-1 text-[11px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => saveKey(provider.id, "")}
+                    aria-label={`${L.keysClear} ${provider.name}`}
+                    className="grid size-6 shrink-0 place-items-center rounded-md border border-line text-soft transition hover:text-main"
+                  >
+                    <Trash2 className="size-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </details>
           {lastProvider ? (
             <p
               data-answered-by={lastProvider}

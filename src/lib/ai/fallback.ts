@@ -10,6 +10,26 @@ export type Provider = "openrouter" | "groq" | "cloudflare" | "sambanova" | "zai
  * always wins, and nothing here is ever stored on the server or logged.
  */
 export type ClientKeys = Partial<Record<Provider | "gemini", string>>;
+/** Providers a visitor key may be sent for. Anything else is dropped. */
+export const CLIENT_KEY_IDS = ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "malibu", "inferway", "oneai"] as const;
+
+/**
+ * Keys the visitor typed into the page, cleaned before use: known ids only, a
+ * plain token, at most 200 characters. They are used for one request and never
+ * stored, logged or echoed back.
+ */
+export function clientKeysFrom(raw: unknown): ClientKeys {
+  if (!raw || typeof raw !== "object") return {};
+  const out: ClientKeys = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!CLIENT_KEY_IDS.includes(id as (typeof CLIENT_KEY_IDS)[number])) continue;
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 200 || /\s/.test(trimmed)) continue;
+    out[id as keyof ClientKeys] = trimmed;
+  }
+  return out;
+}
 type Alternative = { id: Provider; url: string; key: string; model: string; timeoutMs: number };
 export type FallbackResult = { kind: "ok"; text: string; provider: Provider; model: string } | { kind: "blocked" } | { kind: "unavailable" };
 
@@ -165,6 +185,30 @@ export function openRouterChoice(id: string) {
   return openRouterChatModels.find((model) => model.id === id);
 }
 
+/**
+ * Where a request to one provider would go, and with which key: an environment
+ * key wins, the visitor's own key is the fallback. Null means this deployment
+ * could not call it even with the visitor's key.
+ */
+export function providerTarget(id: ProviderId, clientKeys?: ClientKeys): { url: string; key: string; model: string } | null {
+  if (id === "gemini") return null; // Gemini has its own request shape; probed separately.
+  if (process.env.NEXUS_ENABLE_AI_FALLBACKS !== "1") return null;
+  const item = alternatives.find((entry) => entry.id === id);
+  if (!item) return null;
+  if (THIRD_PARTY.has(item.id) && !thirdPartyEnabled()) return null;
+  const key = process.env[item.keyVar]?.trim() || clientKeys?.[id]?.trim();
+  if (!key) return null;
+  let url = item.url;
+  if (id === "cloudflare") {
+    const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+    if (!account) return null;
+    url = cloudflareUrl(account);
+  }
+  const model = process.env[item.modelVar]?.trim() || item.defaultModel || "";
+  if (!model) return null;
+  return { url, key, model };
+}
+
 export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
 }
@@ -179,6 +223,11 @@ export interface ProviderStatus {
   ready: boolean;
   model: string | null;
   keyVar: string;
+  /**
+   * True when a visitor's own key is enough on its own. Cloudflare also needs
+   * the account id, which only the deployment has, so it is false without one.
+   */
+  keyOnly: boolean;
 }
 
 /**
@@ -198,20 +247,20 @@ export function providerChain(): ProviderStatus[] {
   const sambanova = pick("sambanova");
   const zai = pick("zai");
   const trusted: ProviderStatus[] = [
-    { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY" },
-    { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
-    { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY" },
-    { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
-    { id: "sambanova", name: "SambaNova", ready: Boolean(sambanova), model: sambanova?.model ?? null, keyVar: "SAMBANOVA_API_KEY" },
-    { id: "zai", name: "Z.AI GLM", ready: Boolean(zai), model: zai?.model ?? null, keyVar: "ZAI_API_KEY" },
+    { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY", keyOnly: true },
+    { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY", keyOnly: true },
+    { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY", keyOnly: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID?.trim()) },
+    { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR, keyOnly: true },
+    { id: "sambanova", name: "SambaNova", ready: Boolean(sambanova), model: sambanova?.model ?? null, keyVar: "SAMBANOVA_API_KEY", keyOnly: true },
+    { id: "zai", name: "Z.AI GLM", ready: Boolean(zai), model: zai?.model ?? null, keyVar: "ZAI_API_KEY", keyOnly: true },
   ];
   if (!thirdPartyEnabled()) return trusted;
   // Last resort, in the order the tail is walked. Hidden unless the flag is on.
   return [
     ...trusted,
-    { id: "malibu", name: "Malibu", ready: Boolean(malibu), model: malibu?.model ?? null, keyVar: "MALIBU_API_KEY" },
-    { id: "inferway", name: "Inferway", ready: Boolean(inferway), model: inferway?.model ?? null, keyVar: "INFERWAY_API_KEY" },
-    { id: "oneai", name: "One AI API Key", ready: Boolean(oneai), model: oneai?.model ?? null, keyVar: "ONEAI_API_KEY" },
+    { id: "malibu", name: "Malibu", ready: Boolean(malibu), model: malibu?.model ?? null, keyVar: "MALIBU_API_KEY", keyOnly: true },
+    { id: "inferway", name: "Inferway", ready: Boolean(inferway), model: inferway?.model ?? null, keyVar: "INFERWAY_API_KEY", keyOnly: true },
+    { id: "oneai", name: "One AI API Key", ready: Boolean(oneai), model: oneai?.model ?? null, keyVar: "ONEAI_API_KEY", keyOnly: true },
   ];
 }
 

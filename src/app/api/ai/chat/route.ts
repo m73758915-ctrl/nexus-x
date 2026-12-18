@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, openRouterChoice, providerChain, tryTextFallback, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -264,9 +264,16 @@ export async function POST(request: NextRequest) {
   } catch {
     primary = fail(502, "upstream");
   }
-  if (primary.ok || selected === "gemini" || !hasTextFallbacks()) return visitor.attach(primary);
+  if (primary.ok || selected === "gemini" || (!hasTextFallbacks() && !hasThirdPartyFallbacks())) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
+  if (selected === "auto" && hasThirdPartyFallbacks()) {
+    // Last resort: the third-party "free token" routers, tried only after every
+    // trusted provider has failed, on one short shared budget so a dead one can
+    // never stretch the wait.
+    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, THIRD_PARTY_BUDGET_MS);
+    if (extra.kind !== "unavailable") return visitor.attach(result(extra));
+  }
   return visitor.attach(fail(503, "all_ai_unavailable"));
 }
 

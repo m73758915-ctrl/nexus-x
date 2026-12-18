@@ -63,6 +63,31 @@
   to   { opacity: 0.85; transform: scale(1.05); }
 }
 
+/* The dissolve, in three single-layer masks instead of one composited stack:
+   a circle that fades out over its last 40%, and a fade on each side. Simple
+   masks work in every engine; compositing three of them did not. */
+.nx-art__frame,
+.nx-art__fade-x,
+.nx-art__fade-y {
+  display: block;
+  position: relative;
+}
+
+.nx-art__frame {
+  -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%);
+}
+
+.nx-art__fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+.nx-art__fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
 /* the drift: half a percent across, over a minute, never a crop */
 .nx-art__drift {
   position: relative;
@@ -83,19 +108,9 @@
   aspect-ratio: 1 / 1;
   /* the artwork's own dark, so the frame is never a white flash */
   background: #04120e;
-  /* No frame: the picture was drawn on a square, and the page must not show
-     it. A soft radial vignette plus a fade on each side takes the last 12-14%
-     of the artwork to full transparency, so its edge dissolves into the page.
-     The planet, the base, the clouds and the gold sit inside the untouched
-     centre, and nothing is cropped, scaled or recoloured. */
-  -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  mask-composite: intersect;
+  /* The dissolve lives on the static wrappers around this image, one mask
+     each. Masking the animated picture itself made Firefox and Chrome on some
+     Android GPUs paint nothing. */
   /* the picture itself breathes: a slow float with the faintest swell, both
      transforms so the compositor keeps the frame, and the two ends of the
      cycle sit at the same place so the loop never jumps */
@@ -114,16 +129,8 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  /* The same soft shape, so the band of light that crosses the gold is clipped
-     to the visible picture and cannot reveal the square either. */
-  -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
-  mask-composite: intersect;
+  /* The wrappers already carry the dissolve, so this only has to clip the band
+     of light to the frame it lights. */
 }
 
 .nx-art__shine {

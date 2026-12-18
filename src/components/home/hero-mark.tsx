@@ -57,20 +57,32 @@ export function HeroMark() {
       style={{ "--p": 0 } as React.CSSProperties}
     >
       <span className="nx-art__glow" aria-hidden="true" />
-      <span className="nx-art__drift">
+      {/* Three plain wrappers, one single-layer mask each: the dissolve is the
+          same shape as before, but nothing relies on mask-composite, and no
+          masked element is also animated. Firefox and Chrome on some Android
+          GPUs painted nothing at all when the three gradients were composited
+          on the animated image. */}
+      <span className="nx-art__frame">
+        <span className="nx-art__fade-x">
+          <span className="nx-art__fade-y">
+            <span className="nx-art__drift">
         <img
           className="nx-art__img"
           src="/brand/ofoq-art-1080.webp"
           srcSet="/brand/ofoq-art-480.webp 480w, /brand/ofoq-art-760.webp 760w, /brand/ofoq-art-1080.webp 1080w"
           sizes="(max-width: 640px) 92vw, 540px"
-          width={1254}
-          height={1254}
+          width={1080}
+          height={1080}
           alt=""
+          loading="eager"
           decoding="async"
           fetchPriority="high"
         />
         <span className="nx-art__clip" aria-hidden="true">
           <span className="nx-art__shine" />
+        </span>
+            </span>
+          </span>
         </span>
       </span>
     </div>

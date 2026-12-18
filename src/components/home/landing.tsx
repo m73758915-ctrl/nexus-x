@@ -21,9 +21,9 @@ export function Landing() {
     <section className="nx-hero mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1240px] flex-col items-center justify-center px-4 pb-20 pt-4 text-center sm:px-6 lg:px-8">
       <h1 className="sr-only">{t.brand.name} — OFOQ · Beyond Every Limit</h1>
 
-      <div className="nx-fog" style={{ "--i": 0 } as React.CSSProperties}>
-        <HeroMark />
-      </div>
+      {/* No entrance animation on the mark: the picture must be there on the
+          first paint, not arrive after a fade. */}
+      <HeroMark />
 
       <div className="nx-fog mt-8 sm:mt-10" style={{ "--i": 2 } as React.CSSProperties}>
         <Link

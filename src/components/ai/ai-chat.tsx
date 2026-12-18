@@ -6,8 +6,6 @@ import type { ChatModel } from "@/lib/ai/models";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ChatMarkdown } from "@/components/ai/chat-markdown";
-import { BROO_AVATAR } from "@/components/ai/broo-avatar";
-import { BROO_WORKING } from "@/components/ai/broo-working";
 import { cn } from "@/lib/utils/cn";
 
 const text = {
@@ -327,7 +325,7 @@ export function AiChat() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-gold/50 bg-black shadow-[0_0_0_3px_var(--nx-accent-soft)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
+            <img src="/brand/broo-avatar.webp" alt={L.assistant} className="size-full object-cover" />
           </span>
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-main">
@@ -380,7 +378,7 @@ export function AiChat() {
             <div className="mx-auto max-w-md py-6 text-center">
               <span className="mx-auto block size-24 overflow-hidden rounded-full border-2 border-gold/60 bg-black shadow-[0_0_0_6px_var(--nx-accent-soft),0_18px_40px_-18px_var(--nx-accent)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
+                <img src="/brand/broo-avatar.webp" alt={L.assistant} className="size-full object-cover" />
               </span>
               <p className="mt-3 text-sm font-semibold text-main">{L.emptyTitle}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-soft">{L.emptyBody}</p>
@@ -416,7 +414,7 @@ export function AiChat() {
                       <UserRound className="size-3.5" />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={BROO_AVATAR} alt={L.assistant} className="size-full object-cover" />
+                      <img src="/brand/broo-avatar.webp" alt={L.assistant} className="size-full object-cover" />
                     )}
                   </span>
                   <div className={cn("min-w-0 max-w-[85%]", isUser && "text-end")}>
@@ -436,7 +434,7 @@ export function AiChat() {
                           {isGenerating ? (
                             <span className="mb-2 flex items-center gap-2.5">
                               <img
-                                src={BROO_WORKING}
+                                src="/brand/broo-working.gif"
                                 alt={L.thinking}
                                 className="size-24 shrink-0 rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
                               />

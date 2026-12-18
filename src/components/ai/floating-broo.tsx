@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BROO_STANDING } from "@/components/ai/broo-standing";
 
 /**
  * Broo floats at the side of every page standing still, exactly as in
@@ -22,8 +21,12 @@ export function FloatingBroo() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={BROO_STANDING}
+        src="/brand/broo-standing.webp"
         alt="برو"
+        width={500}
+        height={640}
+        loading="lazy"
+        decoding="async"
         className="h-auto w-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.55)] transition duration-300 group-hover:scale-105 sm:w-24"
       />
     </Link>

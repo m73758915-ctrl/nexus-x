@@ -31,7 +31,7 @@ const text = {
     statusTitle: "حالة الاتصال",
     providersTitle: "المزوّدون وترتيب التحويل الاحتياطي",
     providersNote:
-      "الوضع التلقائي يجرّب من الأعلى إلى الأسفل: إذا لم يرد مزوّد انتقل إلى الذي بعده، وأول رد يصل هو ما تراه. المزوّد الذي رد فعلًا يُعلَّم بالأسفل.",
+      "الوضع التلقائي يجرّب من الأعلى إلى الأسفل: إذا لم يرد مزوّد انتقل إلى الذي بعده، وأول رد يصل هو ما تراه. المزوّد الذي رد فعلًا يُعلَّم بالأسفل. آخر ثلاثة مزوّدين ملاذ أخير: لا يُجرَّبون إلا بعد فشل الباقي، وبمهلة أقصر.",
     providerReady: "مفعّل",
     providerOff: "غير مفعّل",
     providerUnknown: "غير معروف الآن",
@@ -50,7 +50,7 @@ const text = {
       "تجاوزنا حد الطلبات مؤقتاً، فلم نستطع قراءة حالة المفتاح. المفتاح سليم — انتظر دقيقة ثم أعد تحميل الصفحة.",
     chatUnavailable: "المحادثة غير متاحة الآن",
     notSaved:
-      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. الموقع لا يحفظ سجل المحادثة، والمزوّد الذي يرد قد يحتفظ بالطلب مدة تحددها سياسته الخاصة.",
+      "وضع تلقائي: النص وسياق المحادثة يذهبان عبر خادم الموقع إلى OpenRouter أولاً عند توفره، ثم Groq عند تفعيله، ثم Cloudflare Workers AI عند تفعيله، ثم Gemini. وإذا فشلوا كلهم، كملاذ أخير فقط، يُجرّب Malibu ثم Inferway ثم One AI API Key عند تفعيل مفاتيحها. الموقع لا يحفظ سجل المحادثة، والمزوّد الذي يرد قد يحتفظ بالطلب مدة تحددها سياسته الخاصة.",
     modelChoice: "موديل المحادثة",
     auto: "تلقائي",
     freeModel: "مجاني",
@@ -93,7 +93,7 @@ const text = {
     statusTitle: "Connection status",
     providersTitle: "Providers and fallback order",
     providersNote:
-      "Auto tries them from the top down: if a provider does not answer, the next one takes over, and the first reply that arrives is what you see. The provider that answered is marked below.",
+      "Auto tries them from the top down: if a provider does not answer, the next one takes over, and the first reply that arrives is what you see. The provider that answered is marked below. The last three are a last resort: they are only tried after the others fail, and with a shorter timeout.",
     providerReady: "Enabled",
     providerOff: "Not enabled",
     providerUnknown: "Unknown right now",
@@ -112,7 +112,7 @@ const text = {
       "We hit the request limit, so the key status could not be read. The key itself is fine — wait a minute and reload the page.",
     chatUnavailable: "Chat is unavailable right now",
     notSaved:
-      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. The site does not save your chat, and the provider that answers may keep the request for as long as its own policy allows.",
+      "In Auto, your text and recent chat go through this site to OpenRouter first when enabled, then Groq if enabled, then Cloudflare Workers AI if enabled, then Gemini. If all of those fail, and only then, Malibu, Inferway and One AI API Key are tried when their keys are enabled. The site does not save your chat, and the provider that answers may keep the request for as long as its own policy allows.",
     modelChoice: "Chat model",
     auto: "Auto",
     freeModel: "free",
@@ -152,12 +152,15 @@ interface Status {
 }
 
 /** The chain as the route walks it, so all four show even before the status call answers. */
-const PROVIDER_ORDER = ["openrouter", "groq", "cloudflare", "gemini"] as const;
+const PROVIDER_ORDER = ["openrouter", "groq", "cloudflare", "gemini", "malibu", "inferway", "oneai"] as const;
 const PROVIDER_NAMES: Record<string, string> = {
   openrouter: "OpenRouter",
   groq: "Groq",
   cloudflare: "Cloudflare Workers AI",
   gemini: "Gemini",
+  malibu: "Malibu",
+  inferway: "Inferway",
+  oneai: "One AI API Key",
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -247,7 +250,7 @@ export function AiChat() {
           return;
         }
 
-        setLastProvider(response.headers.get("X-Nexus-AI")?.match(/(?:^|;)provider=(gemini|openrouter|groq|cloudflare)(?:;|$)/)?.[1] ?? null);
+        setLastProvider(response.headers.get("X-Nexus-AI")?.match(/(?:^|;)provider=(gemini|openrouter|groq|cloudflare|malibu|inferway|oneai)(?:;|$)/)?.[1] ?? null);
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let accumulated = "";

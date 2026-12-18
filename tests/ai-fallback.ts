@@ -186,11 +186,11 @@ async function main() {
     const metadata = await (await chat.GET(chatRequest())).json();
     assert.equal(metadata.provider, "groq");
     assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
-    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "nvidia"]);
+    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai"]);
     // The three third-party routers stay out of the panel until the flag is on.
     process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS = "1";
     const withFlag = await (await chat.GET(chatRequest())).json();
-    assert.deepEqual(withFlag.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "nvidia", "malibu", "inferway", "oneai"]);
+    assert.deepEqual(withFlag.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "malibu", "inferway", "oneai"]);
     delete process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS;
 
     // Cloudflare reports as the first provider when it is the only one left, but it

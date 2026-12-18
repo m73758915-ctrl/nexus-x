@@ -62,6 +62,7 @@ const text = {
     errors: {
       provider_unavailable: "الموديل المختار غير متاح الآن. اختر تلقائي أو جرّب لاحقاً.",
       provider_failed: "المزوّد اللي اخترته ما رد. السبب تحت؛ جرّب تلقائي أو مزوّد ثاني.",
+      provider_not_ready: "المزوّد اللي اخترته مش مفعّل على السيرفر بعد. اختر تلقائي أو مزوّد ثاني.",
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
       invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
       rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
@@ -131,6 +132,7 @@ const text = {
     errors: {
       provider_unavailable: "The selected model is unavailable. Choose Auto or try again later.",
       provider_failed: "The provider you picked did not answer. The reason is below; try Auto or another provider.",
+      provider_not_ready: "The provider you picked is not enabled on the server yet. Choose Auto or another provider.",
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
       invalid_key: "Chat could not start just now. Try again in a moment.",
       rate_limited: "The free request limit was hit. Wait a minute and try again.",

@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, cloudflareModel, FREE_EXTRA_BUDGET_MS, groqModel, hasFreeExtras, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type ClientKeys, type TextMessage, type FallbackResult, type ProviderAttempt } from "@/lib/ai/fallback";
+import { canTryFallback, clientKeysFrom, cloudflareModel, FREE_EXTRA_BUDGET_MS, groqModel, hasFreeExtras, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type Provider, type ProviderAttempt, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -58,25 +58,6 @@ function friendlyStatus(status: number): string {
   if (status === 400 || status === 401 || status === 403) return "invalid_key";
   if (status === 429) return "provider_quota";
   return "upstream";
-}
-
-/**
- * A key the visitor typed into the page arrives with the request and is used for
- * that request only. It is never stored, never logged and never echoed back; an
- * environment key always wins over it. Anything unexpected is dropped.
- */
-const CLIENT_KEY_IDS = ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "malibu", "inferway", "oneai"] as const;
-function clientKeysFrom(raw: unknown): ClientKeys {
-  if (!raw || typeof raw !== "object") return {};
-  const out: ClientKeys = {};
-  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!CLIENT_KEY_IDS.includes(id as (typeof CLIENT_KEY_IDS)[number])) continue;
-    if (typeof value !== "string") continue;
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length > 200 || /\s/.test(trimmed)) continue;
-    out[id as keyof ClientKeys] = trimmed;
-  }
-  return out;
 }
 
 /** Google never echoes a key, but strip anything key-shaped before it leaves the server. */
@@ -185,6 +166,17 @@ function fail(status: number, code: string): Response {
 }
 
 export async function POST(request: NextRequest) {
+  try {
+    return await handle(request);
+  } catch (error) {
+    // A thrown exception must still reach the visitor as a message, never as a
+    // spinner or an HTML error page the browser cannot read.
+    console.error("[ai] unhandled", error instanceof Error ? error.message : "unknown");
+    return Response.json({ error: "upstream" }, { status: 500 });
+  }
+}
+
+async function handle(request: NextRequest) {
   // 1. Only this site may call the route.
   if (!isAllowedOrigin(request)) {
     return Response.json({ error: "forbidden" }, { status: 403 });
@@ -270,6 +262,9 @@ export async function POST(request: NextRequest) {
   if (!isAiConfigured() && !clientKeys.gemini && !hasTextFallbacks(clientKeys) && !hasFreeExtras(clientKeys) && !hasThirdPartyFallbacks(clientKeys)) {
     return visitor.attach(failed(503, "not_configured"));
   }
+  const okText = (r: Extract<FallbackResult, { kind: "ok" }>) => new Response(r.text, { headers: {
+    "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${r.provider}`,
+  } });
   const result = (r: FallbackResult) => {
     if (r.kind === "blocked") return fail(422, "blocked");
     if (r.kind === "unavailable") return fail(503, "all_ai_unavailable");
@@ -277,6 +272,23 @@ export async function POST(request: NextRequest) {
       "Content-Type": "text/plain; charset=utf-8", "X-Nexus-AI": `provider=${r.provider}`,
     } });
   };
+  /**
+   * A visitor may pin one provider to try it. Then nothing else is called: a
+   * refusal comes back as an error that names the reason, never as a silent
+   * reroute to a provider they did not pick. Auto is untouched.
+   */
+  const forcedRaw = (payload as { provider?: unknown } | null)?.provider;
+  if (forcedRaw !== undefined && forcedRaw !== null && typeof forcedRaw !== "string") return visitor.attach(fail(400, "bad_request"));
+  const forced = typeof forcedRaw === "string" && forcedRaw !== "auto" && forcedRaw.trim() ? forcedRaw.trim() : null;
+  if (forced && !providerChain().some((provider) => provider.id === forced)) return visitor.attach(fail(400, "bad_request"));
+  if (forced === "gemini") {
+    return visitor.attach(await fromGemini(messages.slice(1), request.signal, false, remaining(), clientKeys.gemini));
+  }
+  if (forced) {
+    const only = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, forced as Provider, forced === "openrouter" ? specific?.id : undefined, remaining(), trace, clientKeys);
+    if (only.kind === "ok") return visitor.attach(okText(only));
+    return visitor.attach(failed(only.kind === "blocked" ? 400 : 503, only.kind === "blocked" ? "blocked" : "provider_failed"));
+  }
   if (selected === "groq") {
     if (!groqModel(clientKeys)) return visitor.attach(fail(400, "provider_unavailable"));
     return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace, clientKeys)));

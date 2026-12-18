@@ -65,7 +65,7 @@ function friendlyStatus(status: number): string {
  * that request only. It is never stored, never logged and never echoed back; an
  * environment key always wins over it. Anything unexpected is dropped.
  */
-const CLIENT_KEY_IDS = ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "malibu", "inferway", "oneai"] as const;
+const CLIENT_KEY_IDS = ["openrouter", "groq", "cloudflare", "gemini", "mistral", "sambanova", "zai", "malibu", "inferway", "oneai"] as const;
 function clientKeysFrom(raw: unknown): ClientKeys {
   if (!raw || typeof raw !== "object") return {};
   const out: ClientKeys = {};

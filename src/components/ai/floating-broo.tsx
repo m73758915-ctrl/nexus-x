@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BROO_WAVING } from "@/components/ai/broo-waving";
+import { BROO_STANDING } from "@/components/ai/broo-standing";
 
 /**
- * Broo floats at the side of every page as one animated image; only his
- * raised hand waves, his body stays still. Tapping him opens OFOQ AI.
+ * Broo floats at the side of every page standing still, exactly as in
+ * Mohammed's reference image. Tapping him opens OFOQ AI.
  * Hidden on /ai itself.
  */
 export function FloatingBroo() {
@@ -22,8 +22,8 @@ export function FloatingBroo() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={BROO_WAVING}
-        alt="برو يلوّح بيده"
+        src={BROO_STANDING}
+        alt="برو"
         className="h-auto w-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.55)] transition duration-300 group-hover:scale-105 sm:w-24"
       />
     </Link>

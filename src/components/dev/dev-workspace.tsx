@@ -64,11 +64,11 @@ console.log("largest:", Math.max(...numbers));`,
 
 const HTML_EXAMPLE = {
   ar: `<div style="font-family:system-ui;padding:24px;background:#0b0f22;color:#eef1fb;border-radius:16px">
-  <h2 style="margin:0 0 8px">NEXUS X</h2>
+  <h2 style="margin:0 0 8px">OFOQ</h2>
   <p style="margin:0;color:#9aa4c9">عدّل هذا الملف وشاهد النتيجة فوراً.</p>
 </div>`,
   en: `<div style="font-family:system-ui;padding:24px;background:#0b0f22;color:#eef1fb;border-radius:16px">
-  <h2 style="margin:0 0 8px">NEXUS X</h2>
+  <h2 style="margin:0 0 8px">OFOQ</h2>
   <p style="margin:0;color:#9aa4c9">Edit this file and watch the result instantly.</p>
 </div>`,
 };

@@ -1,5 +1,5 @@
 /**
- * Math-aware text normalization for NEXUS AI replies.
+ * Math-aware text normalization for OFOQ AI replies.
  *
  * Every provider writes math its own way: Gemini and gpt-oss mostly emit
  * `\( \)` and `\[ \]`, some models use `$$` or `\begin{equation}`, and a few

@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils/cn";
 
 const text = {
   ar: {
-    title: "برو · NEXUS AI",
-    subtitle: "أنا برو، مساعدك في NEXUS X. اختر موديل المحادثة أو دع الوضع التلقائي يختار.",
+    title: "برو · OFOQ AI",
+    subtitle: "أنا برو، مساعدك في أُفُق. اختر موديل المحادثة أو دع الوضع التلقائي يختار.",
     placeholder: "اكتب سؤالك… (Enter للإرسال، Shift+Enter لسطر جديد)",
     send: "إرسال",
     stop: "إيقاف",
@@ -22,7 +22,7 @@ const text = {
     assistant: "برو",
     thinking: "برو يفكّر…",
     emptyTitle: "أهلاً، أنا برو",
-    emptyBody: "اسألني عن الدراسة أو البرمجة أو أدوات NEXUS X، أو ابدأ بأحد هذه:",
+    emptyBody: "اسألني عن الدراسة أو البرمجة أو أدوات أُفُق، أو ابدأ بأحد هذه:",
     suggestions: [
       "اشرح لي التكامل بالعكس بخطوات بسيطة",
       "لخّص لي هذا النص في خمس نقاط: ",
@@ -74,8 +74,8 @@ const text = {
     } as Record<string, string>,
   },
   en: {
-    title: "Broo · NEXUS AI",
-    subtitle: "I’m Broo, your NEXUS X assistant. Pick a model or let Auto choose.",
+    title: "Broo · OFOQ AI",
+    subtitle: "I’m Broo, your OFOQ assistant. Pick a model or let Auto choose.",
     placeholder: "Ask anything… (Enter to send, Shift+Enter for a new line)",
     send: "Send",
     stop: "Stop",
@@ -84,7 +84,7 @@ const text = {
     assistant: "Broo",
     thinking: "Broo is thinking…",
     emptyTitle: "Hi, I’m Broo",
-    emptyBody: "Ask me about studying, coding, or the NEXUS X tools, or start with one of these:",
+    emptyBody: "Ask me about studying, coding, or the OFOQ tools, or start with one of these:",
     suggestions: [
       "Explain integration by parts step by step",
       "Summarise this text in five bullets: ",
@@ -436,7 +436,7 @@ export function AiChat() {
                               <img
                                 src={BROO_WORKING}
                                 alt={L.thinking}
-                                className="size-24 shrink-0 rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
+                                className="size-24 shrink-0 animate-pulse rounded-2xl border border-gold/50 object-cover shadow-[0_0_0_4px_var(--nx-accent-soft)]"
                               />
                               {!message.content ? <span className="text-soft">{L.thinking}</span> : null}
                             </span>

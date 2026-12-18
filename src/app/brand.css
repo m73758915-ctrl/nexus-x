@@ -1,0 +1,285 @@
+/* =========================================================================
+   أُفُق — OFOQ
+   The logotype, the planet it stands on, and their motion.
+
+   Rules this file keeps:
+   - every animation is transform or opacity only, so the compositor does
+     the work and the main thread stays free for the page;
+   - nothing here runs a JS loop: the mark is painted once and then animated
+     by the browser;
+   - the gold and the emerald are fixed, like the artwork, so the mark reads
+     the same in the light theme and the dark one;
+   - motion is a privilege, not a default: `nx-lite` (weak device), the
+     saved `nx-motion-*` choice and prefers-reduced-motion each step it down
+     to a still image.
+   ========================================================================= */
+
+/* =========================================================================
+   The hero: his artwork, the whole of it, and the light it gives off.
+
+   The picture is the mark. Nothing here crops it, skews it, recolours it or
+   sets its name a second time: the gold أُفُق, OFOQ and Beyond Every Limit are
+   already inside the frame, so the hero says the name once.
+
+   What moves is light, not the drawing:
+   - `nx-art__shine` is a warm band that crosses the gold on a slow cycle,
+     blended with soft-light so it lifts the metal and leaves the darks alone;
+   - `nx-art__glow` is the planet's own light spilling past the edge of the
+     picture, breathing. A gradient, not a second copy of the artwork, so a
+     phone still decodes one image;
+   - `nx-art__drift` moves the whole frame a few pixels over a minute, which
+     is the difference between a still picture and a frozen one.
+
+   Every frame is a transform or an opacity, so the compositor does the work.
+   ========================================================================= */
+
+.nx-art {
+  position: relative;
+  width: min(88vw, 540px);
+  isolation: isolate;
+  transform: translate3d(0, calc(var(--p, 0) * -14px), 0);
+}
+
+/* the light the planet throws into the page */
+.nx-art__glow {
+  position: absolute;
+  inset: 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(230, 200, 134, 0.38),
+    rgba(12, 106, 82, 0.3) 54%,
+    rgba(12, 106, 82, 0) 78%
+  );
+  filter: blur(26px);
+  opacity: 0.6;
+  animation: nx-art-breathe 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+@keyframes nx-art-breathe {
+  from { opacity: 0.4; transform: scale(0.93); }
+  to   { opacity: 0.85; transform: scale(1.05); }
+}
+
+/* the drift: half a percent across, over a minute, never a crop */
+.nx-art__drift {
+  position: relative;
+  display: block;
+  animation: nx-art-drift 52s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes nx-art-drift {
+  from { transform: translate3d(-0.5%, 0.45%, 0); }
+  to   { transform: translate3d(0.5%, -0.45%, 0); }
+}
+
+.nx-art__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  /* the artwork's own dark, so the frame is never a white flash */
+  background: #04120e;
+}
+
+/* the band is clipped to the frame it lights, so it never smears on the page */
+.nx-art__clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nx-art__shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    102deg,
+    rgba(255, 246, 220, 0) 26%,
+    rgba(255, 246, 220, 0.09) 40%,
+    rgba(255, 249, 232, 0.17) 50%,
+    rgba(255, 246, 220, 0.08) 60%,
+    rgba(255, 246, 220, 0) 74%
+  );
+  filter: blur(16px);
+  transform: translate3d(-115%, 0, 0);
+  animation: nx-art-shine 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes nx-art-shine {
+  0%, 36%   { transform: translate3d(-115%, 0, 0); opacity: 0; }
+  44%       { opacity: 1; }
+  84%       { transform: translate3d(115%, 0, 0); opacity: 1; }
+  90%, 100% { transform: translate3d(115%, 0, 0); opacity: 0; }
+}
+
+/* ---- the name in the shell: أُفُق with OFOQ under it ----------------- */
+.nx-brand-ar {
+  /* Arabic diacritics need the room the Latin face never asks for, so the
+     line box is taller than the glyphs and the marks never clip. */
+  font-family: var(--font-plex-ar), var(--font-sans);
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--nx-gold);
+}
+
+.nx-brand-en {
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: var(--nx-soft);
+}
+
+/* the small mark's rings: one slow turn, the same idea at 40px */
+.nx-brand-mark__rings {
+  transform-origin: 24px 24px;
+  animation: nx-brand-orbit 90s linear infinite;
+}
+
+@keyframes nx-brand-orbit {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* =========================================================================
+   Stepping the motion down. Three tiers, in this order: a weak device, the
+   saved preference, and the operating system's own setting. Each one keeps
+   the artwork painted; only the movement goes.
+   ========================================================================= */
+
+/* weak device: the shine is a full-frame blended layer, so it goes first;
+   the drift stops and the breath slows to a crawl */
+.nx-lite .nx-art__shine {
+  display: none;
+}
+
+.nx-lite .nx-art__drift {
+  animation: none;
+}
+
+.nx-lite .nx-art__glow {
+  animation-duration: 14s;
+}
+
+.nx-motion-off .nx-art__shine,
+.nx-motion-reduced .nx-art__shine {
+  display: none;
+}
+
+.nx-motion-off .nx-art__glow,
+.nx-motion-off .nx-art__drift,
+.nx-motion-off .nx-brand-mark__rings {
+  animation: none !important;
+}
+
+.nx-motion-reduced .nx-art__drift {
+  animation-duration: 130s;
+}
+
+.nx-motion-reduced .nx-art__glow {
+  animation-duration: 24s;
+}
+
+/* a phone pays for every full-frame layer, so the light runs slower there */
+@media (max-width: 640px) {
+  .nx-art {
+    width: min(92vw, 360px);
+  }
+
+  .nx-art__glow {
+    filter: blur(18px);
+  }
+
+  .nx-art__shine {
+    animation-duration: 18s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-art,
+  .nx-art__glow,
+  .nx-art__drift,
+  .nx-art__shine,
+  .nx-brand-mark__rings {
+    animation: none !important;
+    transform: none;
+  }
+
+  .nx-art__shine {
+    display: none;
+  }
+
+  .nx-art__glow {
+    opacity: 0.7;
+  }
+}
+
+/* the header lockup is one step smaller than the drawer's: the top bar has
+   four controls and a call to action to fit beside it on a 360px phone */
+.nx-brand-ar--header {
+  font-size: 15px;
+}
+
+/* ---- the sound control on the landing page --------------------------- */
+.nx-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--nx-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--nx-bg) 55%, transparent);
+  color: var(--nx-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  text-transform: uppercase;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.nx-sound:hover {
+  color: var(--nx-text);
+  border-color: color-mix(in srgb, var(--nx-gold) 50%, transparent);
+}
+
+.nx-sound[data-on="true"] {
+  color: var(--nx-gold);
+  border-color: color-mix(in srgb, var(--nx-gold) 55%, transparent);
+}
+
+.nx-sound:focus-visible {
+  outline: 2px solid var(--nx-ring);
+  outline-offset: 3px;
+}
+
+.nx-sound__orbit {
+  transform-origin: 12px 12px;
+  animation: nx-sound-turn 7s linear infinite;
+}
+
+@keyframes nx-sound-turn {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-sound__orbit { animation: none; }
+}
+
+/* Arabic is a joined script: the tracking that makes the Latin lockup breathe
+   pulls the letters of «صوت» apart, so it is dropped in the Arabic interface. */
+html[dir="rtl"] .nx-sound__label,
+html[lang="ar"] .nx-sound__label {
+  letter-spacing: 0;
+  text-indent: 0;
+}

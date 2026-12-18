@@ -3,10 +3,20 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The mark, as an object rather than an icon: a glass disc with the X inside,
- * a warm halo breathing behind it, and a sheen that crosses the face. Scroll
- * drives a small scale and turn, the pointer tips it (desktop only), and both
- * stop entirely under prefers-reduced-motion while the disc stays painted.
+ * The hero is his artwork, the whole of it: the planet, the city on the
+ * horizon, the gold أُفُق cut across it, OFOQ and Beyond Every Limit beneath.
+ * The picture is the mark and it is the only place the name appears in the
+ * hero — setting OFOQ again under it would say the same thing twice.
+ *
+ * What moves is the light, never the drawing: a warm band crossing the gold,
+ * the glow behind the planet breathing, and a drift slow enough that the
+ * picture reads as alive rather than animated. The picture itself is never
+ * cropped, skewed or recoloured; it is fitted whole at whatever size the
+ * column gives it.
+ *
+ * The stylesheet owns the animation. This file only feeds it how far the page
+ * has scrolled, from inside a requestAnimationFrame, so a burst of scroll
+ * events costs one frame.
  */
 export function HeroMark() {
   const ref = useRef<HTMLDivElement>(null);
@@ -14,8 +24,9 @@ export function HeroMark() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const lite = document.documentElement.classList.contains("nx-lite");
     let queued = 0;
 
     const flush = () => {
@@ -24,56 +35,43 @@ export function HeroMark() {
       el.style.setProperty("--p", p.toFixed(3));
     };
     const onScroll = () => {
-      if (reduce.matches) return;
+      if (reduce.matches || lite) return;
       if (!queued) queued = requestAnimationFrame(flush);
-    };
-    const onMove = (event: PointerEvent) => {
-      if (reduce.matches || !fine.matches) return;
-      const rect = el.getBoundingClientRect();
-      const tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-      const ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-      el.style.setProperty("--tx", tx.toFixed(3));
-      el.style.setProperty("--ty", ty.toFixed(3));
-    };
-    const onLeave = () => {
-      el.style.setProperty("--tx", "0");
-      el.style.setProperty("--ty", "0");
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerleave", onLeave);
     flush();
+
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerleave", onLeave);
       if (queued) cancelAnimationFrame(queued);
     };
   }, []);
 
   return (
-    <div ref={ref} className="nx-mark" aria-hidden="true">
-      <span className="nx-mark__halo" />
-      <span className="nx-mark__float">
-      <span className="nx-mark__disc">
-        <span className="nx-mark__sheen" />
-        <svg viewBox="0 0 24 24" className="nx-mark__x" aria-hidden="true">
-          <defs>
-            <linearGradient id="nx-mark-stroke" x1="0" y1="0" x2="24" y2="24">
-              <stop offset="0%" stopColor="var(--nx-accent-3)" />
-              <stop offset="55%" stopColor="var(--nx-accent)" />
-              <stop offset="100%" stopColor="var(--nx-accent-2)" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"
-            stroke="url(#nx-mark-stroke)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
+    <div
+      ref={ref}
+      className="nx-art"
+      role="img"
+      aria-label="أُفُق — OFOQ · Beyond Every Limit"
+      style={{ "--p": 0 } as React.CSSProperties}
+    >
+      <span className="nx-art__glow" aria-hidden="true" />
+      <span className="nx-art__drift">
+        <img
+          className="nx-art__img"
+          src="/brand/ofoq-art-1080.webp"
+          srcSet="/brand/ofoq-art-480.webp 480w, /brand/ofoq-art-760.webp 760w, /brand/ofoq-art-1080.webp 1080w"
+          sizes="(max-width: 640px) 92vw, 540px"
+          width={1254}
+          height={1254}
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+        />
+        <span className="nx-art__clip" aria-hidden="true">
+          <span className="nx-art__shine" />
+        </span>
       </span>
     </div>
   );

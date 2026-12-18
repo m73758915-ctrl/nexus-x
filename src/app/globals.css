@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =========================================================================
-   NEXUS X — design tokens, v2
+   أُفُق (OFOQ) — design tokens, v2
    One palette: deep teal ink, warm gold rules, paper light mode.
    No neon, no coloured glow. Depth comes from spacing, hairlines and shadow.
    ========================================================================= */
@@ -879,7 +879,7 @@ html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
 }
 
 /* =========================================================================
-   KaTeX inside NEXUS AI replies
+   KaTeX inside OFOQ AI replies
    A display formula may be wider than the bubble on a phone, so it scrolls
    sideways instead of being clipped, and its default margins are trimmed so
    a formula sits with the text around it.

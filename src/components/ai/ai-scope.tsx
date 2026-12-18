@@ -5,7 +5,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 
 const text = {
   ar: {
-    liveTitle: "ما يعمل الآن في NEXUS AI",
+    liveTitle: "ما يعمل الآن في OFOQ AI",
     live: [
       "محادثة مع أكثر من موديل عند توفّرها. الرد قد يظهر تدريجياً بحسب المزوّد.",
       "عربي وإنجليزي، والرد بلغة سؤالك.",
@@ -15,7 +15,7 @@ const text = {
     ],
   },
   en: {
-    liveTitle: "What works in NEXUS AI today",
+    liveTitle: "What works in OFOQ AI today",
     live: [
       "Chat with a choice of available models. Replies may appear as they are generated.",
       "Arabic and English; it answers in the language you wrote in.",

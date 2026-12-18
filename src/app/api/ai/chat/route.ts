@@ -285,6 +285,11 @@ async function handle(request: NextRequest) {
     return visitor.attach(await fromGemini(messages.slice(1), request.signal, false, remaining(), clientKeys.gemini));
   }
   if (forced) {
+    // A provider this deployment has no key for is not "unavailable by chance":
+    // say that plainly instead of spending a request to find out.
+    if (!providerChain().find((provider) => provider.id === forced)?.ready) {
+      return visitor.attach(fail(400, "provider_not_ready"));
+    }
     const only = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, forced as Provider, forced === "openrouter" ? specific?.id : undefined, remaining(), trace, clientKeys);
     if (only.kind === "ok") return visitor.attach(okText(only));
     return visitor.attach(failed(only.kind === "blocked" ? 400 : 503, only.kind === "blocked" ? "blocked" : "provider_failed"));

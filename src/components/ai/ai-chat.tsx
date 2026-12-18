@@ -37,11 +37,8 @@ const text = {
     providerReady: "مفعّل",
     providerOff: "غير مفعّل",
     providerUnknown: "غير معروف الآن",
+    providerPick: "المزوّد",
     provider: "أول مزوّد في الوضع التلقائي",
-    keysTitle: "مفاتيحك الخاصة (اختياري)",
-    keysNote: "إذا الموقع ما عنده مفتاح لمزوّد، حط مفتاحك هنا. بينحفظ بمتصفحك فقط، وما بينحفظ على السيرفر ولا بينطبع بأي سجل. مفتاح الموقع يبقى الأولوية إذا موجود.",
-    keysClear: "مسح",
-    keysPlaceholder: "الصق المفتاح",
     model: "الموديل الأول",
     keyReady: "المحادثة جاهزة",
     statusChecking: "جارٍ التحقق…",
@@ -64,6 +61,7 @@ const text = {
     chosenDisclosure: (provider: string) => `النص وسياق المحادثة يُرسلان إلى ${provider} فقط عبر خادم الموقع. الموقع لا يحفظ المحادثة، وقد يحتفظ المزوّد بالطلب مدة تحددها سياسته.`,
     errors: {
       provider_unavailable: "الموديل المختار غير متاح الآن. اختر تلقائي أو جرّب لاحقاً.",
+      provider_failed: "المزوّد اللي اخترته ما رد. السبب تحت؛ جرّب تلقائي أو مزوّد ثاني.",
       not_configured: "المحادثة غير متاحة الآن. جرّب الأدوات من صفحة الأدوات، فهي تعمل بدون خادم.",
       invalid_key: "تعذّر تشغيل المحادثة الآن. أعد المحاولة بعد قليل.",
       rate_limited: "تجاوزنا حد الطلبات المجاني مؤقتاً. انتظر دقيقة ثم أعد المحاولة.",
@@ -108,11 +106,8 @@ const text = {
     providerReady: "Enabled",
     providerOff: "Not enabled",
     providerUnknown: "Unknown right now",
+    providerPick: "Provider",
     provider: "First provider in Auto",
-    keysTitle: "Your own keys (optional)",
-    keysNote: "If the site has no key for a provider, put yours here. It is saved in this browser only, never stored on the server and never logged. A key the site already has always wins.",
-    keysClear: "Clear",
-    keysPlaceholder: "Paste the key",
     model: "First model",
     keyReady: "Chat is ready",
     statusChecking: "Checking…",
@@ -135,6 +130,7 @@ const text = {
     chosenDisclosure: (provider: string) => `Your text and recent chat are sent only to ${provider} through this site. The site does not save the chat, and the provider may keep the request for as long as its own policy allows.`,
     errors: {
       provider_unavailable: "The selected model is unavailable. Choose Auto or try again later.",
+      provider_failed: "The provider you picked did not answer. The reason is below; try Auto or another provider.",
       not_configured: "Chat is unavailable right now. The tools page works without a server.",
       invalid_key: "Chat could not start just now. Try again in a moment.",
       rate_limited: "The free request limit was hit. Wait a minute and try again.",
@@ -164,7 +160,7 @@ interface Status {
   model: string;
   provider: string;
   models?: ChatModel[];
-  providers?: { id: string; name: string; ready: boolean; model: string | null; keyVar?: string }[];
+  providers?: { id: string; name: string; ready: boolean; model: string | null; keyVar?: string; keyOnly?: boolean }[];
 }
 
 /** The chain as the route walks it, so all four show even before the status call answers. */
@@ -174,6 +170,8 @@ const PROVIDER_NAMES: Record<string, string> = {
   groq: "Groq",
   cloudflare: "Cloudflare Workers AI",
   gemini: "Gemini",
+  sambanova: "SambaNova",
+  zai: "Z.AI GLM",
   malibu: "Malibu",
   inferway: "Inferway",
   oneai: "One AI API Key",
@@ -186,6 +184,8 @@ const PROVIDER_NAMES: Record<string, string> = {
  */
 const FIRST_BYTE_TIMEOUT_MS = 35_000;
 const TOTAL_TIMEOUT_MS = 90_000;
+/** Last line of defence: no answer by here means an error, never a spinner. */
+const HARD_STOP_TIMEOUT_MS = 45_000;
 
 /** What the server reported for each provider it passed on, in the visitor's words. */
 const ATTEMPT_REASON: Record<string, { ar: string; en: string }> = {
@@ -200,9 +200,6 @@ const ATTEMPT_REASON: Record<string, { ar: string; en: string }> = {
   missing_key: { ar: "ما في مفتاح", en: "no key set" },
   unavailable: { ar: "غير متاح", en: "unavailable" },
 };
-
-/** Where the visitor's own keys live: this browser, and nowhere else. */
-const KEYS_STORAGE = "ofoq-ai-keys";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -219,31 +216,9 @@ export function AiChat() {
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
-  // Visitor-supplied keys. Read once from this browser, written back on change,
-  // sent with a request and never stored server-side.
-  const [keys, setKeys] = useState<Record<string, string>>({});
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(KEYS_STORAGE);
-      if (raw) setKeys(JSON.parse(raw) as Record<string, string>);
-    } catch {
-      /* a blocked or broken storage just means no saved keys */
-    }
-  }, []);
-  const saveKey = (id: string, value: string) => {
-    setKeys((current) => {
-      const next = { ...current };
-      const trimmed = value.trim();
-      if (trimmed) next[id] = trimmed;
-      else delete next[id];
-      try {
-        window.localStorage.setItem(KEYS_STORAGE, JSON.stringify(next));
-      } catch {
-        /* ignore quota/private-mode failures */
-      }
-      return next;
-    });
-  };
+  // Which provider the visitor pinned, if any. Auto is the default and is the
+  // only mode that falls through the chain.
+  const [forced, setForced] = useState("auto");
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -310,6 +285,16 @@ export function AiChat() {
         timedOut = true;
         controller.abort();
       }, TOTAL_TIMEOUT_MS);
+      // A backstop that does not depend on the abort event: if nothing has come
+      // back by now, the visitor gets a message instead of a spinner.
+      const hardStopTimer = setTimeout(() => {
+        if (accumulated) return;
+        timedOut = true;
+        controller.abort();
+        setError("timeout");
+        setMessages(history);
+        setStreaming(false);
+      }, HARD_STOP_TIMEOUT_MS);
 
       try {
         const response = await fetch("/api/ai/chat", {
@@ -318,7 +303,7 @@ export function AiChat() {
           body: JSON.stringify({
             messages: history,
             model: choice,
-            keys: Object.fromEntries(Object.entries(keys).filter(([, value]) => value.trim().length > 0)),
+            provider: forced,
           }),
           signal: controller.signal,
         });
@@ -386,11 +371,12 @@ export function AiChat() {
       } finally {
         clearTimeout(firstByteTimer);
         clearTimeout(totalTimer);
+        clearTimeout(hardStopTimer);
         setStreaming(false);
         abortRef.current = null;
       }
     },
-    [input, messages, streaming, choice, status, lang, keys],
+    [input, messages, streaming, choice, status, lang, forced],
   );
 
   const stop = () => {
@@ -422,6 +408,7 @@ export function AiChat() {
         name: provider.name ?? PROVIDER_NAMES[provider.id] ?? provider.id,
         ready: typeof provider.ready === "boolean" ? provider.ready : null,
         model: provider.model ?? null,
+        keyOnly: provider.keyOnly !== false,
       }));
     }
     return PROVIDER_ORDER.map((id) => ({
@@ -429,6 +416,7 @@ export function AiChat() {
       name: PROVIDER_NAMES[id],
       ready: null as boolean | null,
       model: null as string | null,
+      keyOnly: true,
     }));
   }, [status]);
   const showLastResort = providerRows.some((provider) => provider.id === "malibu" || provider.id === "inferway" || provider.id === "oneai");
@@ -634,6 +622,13 @@ export function AiChat() {
           </div>
           {Boolean(status?.models?.length) && (
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <label className="nx-xs text-soft" htmlFor="nexus-chat-provider">{L.providerPick}</label>
+              <select className="nx-select nx-input w-fit max-w-full text-xs" id="nexus-chat-provider" value={forced} onChange={e => setForced(e.target.value)} disabled={streaming}>
+                <option value="auto">{L.auto}</option>
+                {providerRows.filter((provider) => !["malibu", "inferway", "oneai"].includes(provider.id)).map((provider) => (
+                  <option key={provider.id} value={provider.id}>{provider.name}</option>
+                ))}
+              </select>
               <label className="nx-xs text-soft" htmlFor="nexus-chat-model">{L.modelChoice}</label>
               <select className="nx-select nx-input w-fit max-w-full text-xs" id="nexus-chat-model" value={choice} onChange={e => setChoice(e.target.value)} disabled={streaming}>
                 <option value="auto">{L.auto}</option>
@@ -642,7 +637,7 @@ export function AiChat() {
               {lastProvider ? <span className="nx-xs text-soft">{L.answeredBy}: <bdi>{lastProvider}</bdi></span> : null}
             </div>
           )}
-          <p className="mt-2 text-[12px] leading-relaxed text-soft" id="nexus-chat-routing">{choice === "auto" ? `${L.notSaved}${showLastResort ? L.lastResort : ""}` : L.chosenDisclosure(choice === "gemini" ? "Gemini" : choice === "groq" ? "Groq" : "OpenRouter")}</p>
+          <p className="mt-2 text-[12px] leading-relaxed text-soft" id="nexus-chat-routing">{forced !== "auto" ? L.chosenDisclosure(providerRows.find((provider) => provider.id === forced)?.name ?? forced) : choice === "auto" ? `${L.notSaved}${showLastResort ? L.lastResort : ""}` : L.chosenDisclosure(choice === "gemini" ? "Gemini" : choice === "groq" ? "Groq" : "OpenRouter")}</p>
         </div>
       </div>
 
@@ -675,36 +670,6 @@ export function AiChat() {
             ))}
           </ol>
           <p className="mt-2 text-[12px] leading-relaxed text-soft">{L.providersNote}{showLastResort ? ` ${L.providersNoteExtra}` : ""}</p>
-          <details className="mt-2 border-t border-line pt-2">
-            <summary className="cursor-pointer text-[12px] font-medium text-soft">{L.keysTitle}</summary>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-soft">{L.keysNote}</p>
-            <div className="mt-2 flex flex-col gap-1.5">
-              {providerRows.map((provider) => (
-                <div key={provider.id} className="flex items-center gap-1.5">
-                  <span className="w-20 shrink-0 truncate text-[11px] text-soft" dir="ltr">{provider.name}</span>
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    spellCheck={false}
-                    dir="ltr"
-                    value={keys[provider.id] ?? ""}
-                    onChange={(event) => saveKey(provider.id, event.target.value)}
-                    placeholder={L.keysPlaceholder}
-                    aria-label={`${provider.name} API key`}
-                    className="nx-input min-w-0 flex-1 px-2 py-1 text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => saveKey(provider.id, "")}
-                    aria-label={`${L.keysClear} ${provider.name}`}
-                    className="grid size-6 shrink-0 place-items-center rounded-md border border-line text-soft transition hover:text-main"
-                  >
-                    <Trash2 className="size-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </details>
           {lastProvider ? (
             <p
               data-answered-by={lastProvider}

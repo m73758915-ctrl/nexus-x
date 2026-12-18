@@ -3,7 +3,7 @@ import { openRouterChatModels } from "@/lib/ai/models";
 
 /** Text-only alternatives. Uploads remain on the primary extraction route. */
 export type TextMessage = { role: "system" | "user" | "assistant"; content: string };
-export type Provider = "openrouter" | "groq" | "cloudflare" | "sambanova" | "zai" | "nvidia" | "malibu" | "inferway" | "oneai";
+export type Provider = "openrouter" | "groq" | "cloudflare" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
 /**
  * Keys the visitor typed into the page and the browser keeps. They are used
  * only when the deployment has no key for that provider: an environment key
@@ -39,13 +39,12 @@ const CLOUDFLARE_ACCOUNT_PATTERN = /^[a-f0-9]{32}$/i;
  */
 const THIRD_PARTY: ReadonlySet<Provider> = new Set<Provider>(["malibu", "inferway", "oneai"]);
 /**
- * Free-plan providers, tried after Gemini and before the tail. None of them
- * needs a payment method: SambaNova's free tier is what an account without one
- * gets, Z.AI prices the GLM Flash models at zero, and NVIDIA's hosted NIM
- * endpoint is keyed for prototyping. A 402 from any provider is a quota
- * refusal, not a stop.
+ * Free-plan providers, tried after Gemini and before the tail. Neither needs a
+ * payment method: SambaNova's free tier is what an account without one gets,
+ * and Z.AI prices the GLM Flash models at zero. A 402 from any provider is a
+ * quota refusal, not a stop.
  */
-const FREE_EXTRA: ReadonlySet<Provider> = new Set<Provider>(["sambanova", "zai", "nvidia"]);
+const FREE_EXTRA: ReadonlySet<Provider> = new Set<Provider>(["sambanova", "zai"]);
 /** Total wall clock the free-extra tier may spend. */
 export const FREE_EXTRA_BUDGET_MS = 12_000;
 
@@ -113,7 +112,6 @@ const alternatives: readonly ProviderSpec[] = [
   { id: "cloudflare", url: "", keyVar: "CLOUDFLARE_API_KEY", modelVar: "CLOUDFLARE_MODEL", defaultModel: CLOUDFLARE_DEFAULT_MODEL },
   { id: "sambanova", url: "https://api.sambanova.ai/v1/chat/completions", keyVar: "SAMBANOVA_API_KEY", modelVar: "SAMBANOVA_MODEL", defaultModel: "gpt-oss-120b", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "zai", url: "https://api.z.ai/api/paas/v4/chat/completions", keyVar: "ZAI_API_KEY", modelVar: "ZAI_MODEL", defaultModel: "glm-4.7-flash", timeoutMs: 8_000 },
-  { id: "nvidia", url: "https://integrate.api.nvidia.com/v1/chat/completions", keyVar: "NVIDIA_API_KEY", modelVar: "NVIDIA_MODEL", defaultModel: "meta/llama-3.3-70b-instruct", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "malibu", url: "https://api.malibu.tech/v1/chat/completions", keyVar: "MALIBU_API_KEY", modelVar: "MALIBU_MODEL", defaultModel: "deepseek-v4.1-flash", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "inferway", url: "https://api.inferway.ai/v1/chat/completions", keyVar: "INFERWAY_API_KEY", modelVar: "INFERWAY_MODEL", defaultModel: "qwen/qwen4-35b-a3b-uncensored", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "oneai", url: "https://api.oneaiapikey.com/v1/chat/completions", keyVar: "ONEAI_API_KEY", modelVar: "ONEAI_MODEL", defaultModel: "deepseek-v4.1-flash-1214:free", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
@@ -156,7 +154,7 @@ function configured(clientKeys?: ClientKeys): Alternative[] {
 export function hasTextFallbacks(clientKeys?: ClientKeys) {
   return configured(clientKeys).some((p) => !THIRD_PARTY.has(p.id) && !FREE_EXTRA.has(p.id));
 }
-/** True when at least one free-plan provider (SambaNova / Z.AI / NVIDIA) is ready. */
+/** True when at least one free-plan provider (SambaNova / Z.AI) is ready. */
 export function hasFreeExtras(clientKeys?: ClientKeys) { return configured(clientKeys).some((p) => FREE_EXTRA.has(p.id)); }
 /** True when at least one third-party router is ready. */
 export function hasThirdPartyFallbacks(clientKeys?: ClientKeys) { return configured(clientKeys).some((p) => THIRD_PARTY.has(p.id)); }
@@ -171,7 +169,7 @@ export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
 }
 
-export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini" | "sambanova" | "zai" | "nvidia" | "malibu" | "inferway" | "oneai";
+export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
 
 /** One row of the chain the Auto route walks, ready for the UI. */
 export interface ProviderStatus {
@@ -199,7 +197,6 @@ export function providerChain(): ProviderStatus[] {
   const oneai = pick("oneai");
   const sambanova = pick("sambanova");
   const zai = pick("zai");
-  const nvidia = pick("nvidia");
   const trusted: ProviderStatus[] = [
     { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY" },
     { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
@@ -207,7 +204,6 @@ export function providerChain(): ProviderStatus[] {
     { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
     { id: "sambanova", name: "SambaNova", ready: Boolean(sambanova), model: sambanova?.model ?? null, keyVar: "SAMBANOVA_API_KEY" },
     { id: "zai", name: "Z.AI GLM", ready: Boolean(zai), model: zai?.model ?? null, keyVar: "ZAI_API_KEY" },
-    { id: "nvidia", name: "NVIDIA NIM", ready: Boolean(nvidia), model: nvidia?.model ?? null, keyVar: "NVIDIA_API_KEY" },
   ];
   if (!thirdPartyEnabled()) return trusted;
   // Last resort, in the order the tail is walked. Hidden unless the flag is on.

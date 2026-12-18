@@ -149,7 +149,7 @@ export async function resolveRoom(key: string, create = true): Promise<Resolved 
 /* -------------------------------------------------------------------------- */
 
 /** How many new rooms one address may open in an hour. */
-const ROOM_CREATE_LIMIT = 5;
+const ROOM_CREATE_LIMIT = 20;
 const ROOM_CREATE_PREFIX = "limits/room-create";
 const HOUR_MS = 60 * 60 * 1000;
 

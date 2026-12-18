@@ -11,7 +11,7 @@ import {
   isAiConfigured,
 } from "@/lib/ai/config";
 import { isAllowedOrigin } from "@/lib/ai/guards";
-import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type TextMessage, type FallbackResult } from "@/lib/ai/fallback";
+import { canTryFallback, cloudflareModel, groqModel, hasOpenRouter, hasTextFallbacks, hasThirdPartyFallbacks, openRouterChoice, providerChain, tryTextFallback, THIRD_PARTY_BUDGET_MS, type TextMessage, type FallbackResult, type ProviderAttempt } from "@/lib/ai/fallback";
 import { aiVisitor } from "@/lib/ai/visitor";
 import { openRouterChatModels, type ChatModel } from "@/lib/ai/models";
 
@@ -233,6 +233,23 @@ export async function POST(request: NextRequest) {
   const selected = (payload as { model?: unknown } | null)?.model ?? "auto";
   if (typeof selected !== "string") return visitor.attach(fail(400, "bad_request"));
   const specific = openRouterChoice(selected);
+
+  /**
+   * One clock for the whole chain. Vercel ends the function at 60s, and a reply
+   * that arrives after that is no reply: the visitor only sees a spinner. So
+   * every attempt draws from this budget, and whatever is left when it runs out
+   * comes back as a classified error with the reasons, never as a wait.
+   */
+  const chainStarted = Date.now();
+  const CHAIN_BUDGET_MS = 40_000;
+  const remaining = () => Math.max(0, CHAIN_BUDGET_MS - (Date.now() - chainStarted));
+  const trace: ProviderAttempt[] = [];
+  const failed = (status: number, code: string) => Response.json({ error: code, attempts: trace }, { status });
+
+  // Nothing to call at all: say so now instead of spending the chain's clock.
+  if (!isAiConfigured() && !hasTextFallbacks() && !hasThirdPartyFallbacks()) {
+    return visitor.attach(failed(503, "not_configured"));
+  }
   const result = (r: FallbackResult) => {
     if (r.kind === "blocked") return fail(422, "blocked");
     if (r.kind === "unavailable") return fail(503, "all_ai_unavailable");
@@ -242,42 +259,46 @@ export async function POST(request: NextRequest) {
   };
   if (selected === "groq") {
     if (!groqModel()) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq")));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace)));
   }
   if (selected !== "auto" && selected !== "gemini") {
     if (!specific || !hasOpenRouter()) return visitor.attach(fail(400, "provider_unavailable"));
-    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id)));
+    return visitor.attach(result(await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", specific.id, remaining(), trace)));
   }
-  if (selected === "auto" && hasOpenRouter()) {
-    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter");
+  if (selected === "auto" && hasOpenRouter() && remaining() > 3000) {
+    const alternate = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "openrouter", undefined, remaining(), trace);
     if (alternate.kind !== "unavailable") return visitor.attach(result(alternate));
   }
   if (selected === "auto") {
-    const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq");
-    if (next.kind !== "unavailable") return visitor.attach(result(next));
-    const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare");
-    if (workers.kind !== "unavailable") return visitor.attach(result(workers));
+    if (remaining() > 3000) {
+      const next = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "groq", undefined, remaining(), trace);
+      if (next.kind !== "unavailable") return visitor.attach(result(next));
+    }
+    if (remaining() > 3000) {
+      const workers = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "cloudflare", undefined, remaining(), trace);
+      if (workers.kind !== "unavailable") return visitor.attach(result(workers));
+    }
   }
   let primary: Response;
   try {
-    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks());
+    primary = await fromGemini(messages.slice(1), request.signal, selected === "auto" && hasTextFallbacks(), remaining());
   } catch {
     primary = fail(502, "upstream");
   }
   if (primary.ok || selected === "gemini" || (!hasTextFallbacks() && !hasThirdPartyFallbacks())) return visitor.attach(primary);
   const reason = (await primary.clone().json() as { error: string }).error;
   if (!canTryFallback(reason)) return visitor.attach(primary);
-  if (selected === "auto" && hasThirdPartyFallbacks()) {
+  if (selected === "auto" && hasThirdPartyFallbacks() && remaining() > 3000) {
     // Last resort: the third-party "free token" routers, tried only after every
     // trusted provider has failed, on one short shared budget so a dead one can
     // never stretch the wait.
-    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, THIRD_PARTY_BUDGET_MS);
+    const extra = await tryTextFallback(messages, AI_MAX_OUTPUT_TOKENS, request.signal, undefined, "extras", undefined, Math.min(THIRD_PARTY_BUDGET_MS, remaining()), trace);
     if (extra.kind !== "unavailable") return visitor.attach(result(extra));
   }
-  return visitor.attach(fail(503, "all_ai_unavailable"));
+  return visitor.attach(failed(503, "all_ai_unavailable"));
 }
 
-async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean) {
+async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail: boolean, budgetMs = 50_000) {
   const apiKey = getApiKey();
   if (!apiKey) return fail(503, "not_configured");
   const contents = messages.map((message) => ({
@@ -285,8 +306,8 @@ async function fromGemini(messages: TextMessage[], signal: AbortSignal, fastFail
     parts: [{ text: message.content }],
   }));
   const abort = new AbortController();
-  const startup = setTimeout(() => abort.abort(), fastFail ? 16_000 : 49_000);
-  const upstreamSignal = AbortSignal.any([signal, abort.signal, AbortSignal.timeout(50_000)]);
+  const startup = setTimeout(() => abort.abort(), Math.max(4_000, Math.min(fastFail ? 16_000 : 49_000, budgetMs)));
+  const upstreamSignal = AbortSignal.any([signal, abort.signal, AbortSignal.timeout(Math.max(5_000, budgetMs))]);
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     AI_MODEL,

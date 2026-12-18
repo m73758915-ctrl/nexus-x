@@ -144,6 +144,59 @@ export async function resolveRoom(key: string, create = true): Promise<Resolved 
   return { id, migrated: legacy };
 }
 
+/* -------------------------------------------------------------------------- */
+/* A ceiling on new rooms: an address may open a few an hour, not an endless one */
+/* -------------------------------------------------------------------------- */
+
+/** How many new rooms one address may open in an hour. */
+const ROOM_CREATE_LIMIT = 5;
+const ROOM_CREATE_PREFIX = "limits/room-create";
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * The creation cap: how many rooms this address has opened in the current hour,
+ * and a marker for each one it opens.
+ *
+ * A room key is made in the browser, so a loop that invents keys used to invent
+ * rooms — each one a namespace, each one storage and function time. Counting the
+ * rooms an address opens puts a ceiling on that without asking anyone to sign in.
+ * The counter lives in the store, not in memory, so two instances agree on it,
+ * and a counter that fails never blocks the work: the cap exists to stop a loop,
+ * not to punish a slow day.
+ */
+export async function overRoomCreateCap(ip: string): Promise<boolean> {
+  const bucket = Math.floor(Date.now() / HOUR_MS);
+  const prefix = `${ROOM_CREATE_PREFIX}/${keyHash(ip)}/${bucket}-`;
+  let count = 0;
+  try {
+    const result = await list({ prefix, limit: ROOM_CREATE_LIMIT + 1 });
+    count = result.blobs.length;
+  } catch {
+    count = 0;
+  }
+  if (count === 0) {
+    // First room this hour: clear the markers of the hours before it.
+    try {
+      const older = await list({ prefix: `${ROOM_CREATE_PREFIX}/${keyHash(ip)}/`, limit: 200 });
+      const stale = older.blobs.filter((blob) => !blob.pathname.startsWith(prefix)).map((blob) => blob.pathname);
+      if (stale.length > 0) await del(stale);
+    } catch {
+      /* housekeeping is best effort */
+    }
+  }
+  if (count >= ROOM_CREATE_LIMIT) return true;
+  try {
+    await put(`${prefix}${Math.random().toString(36).slice(2, 8)}.json`, "1", {
+      access: "private",
+      contentType: "application/json",
+      addRandomSuffix: false,
+    });
+  } catch {
+    /* counting is best effort */
+  }
+  return false;
+}
+
 /**
  * Swaps the key. The new key is written as an index entry first, but it opens
  * nothing until the room's record names it, and that record is a single write:

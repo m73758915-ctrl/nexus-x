@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import { del, get, list, put } from "@vercel/blob";
 import { AI_MAX_OUTPUT_TOKENS, AI_MODEL, getApiKey } from "@/lib/ai/config";
-import { fileId, normalisePath, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
+import { fileId, normalisePath, overRoomCreateCap, resolveRoom, rotateRoomKey } from "@/lib/khulwa/rooms";
+import { clientIp } from "@/lib/ai/guards";
 import { cleanFileName } from "@/lib/khulwa/khulwa";
 
 /**
@@ -65,6 +66,22 @@ interface Item {
 
 function fail(status: number, code: string): Response {
   return Response.json({ error: code }, { status });
+}
+
+/**
+ * This address has opened its share of new rooms this hour. It is answered in
+ * the section's own words, and a person who already has a room never sees it:
+ * the cap only ever lands on a key that does not open a room yet.
+ */
+function roomLimit(): Response {
+  return Response.json(
+    {
+      error: "room_limit",
+      message:
+        "وصلت الحدّ الأقصى لإنشاء غرف جديدة من هذا الاتصال (٥ غرف بالساعة). جرّب بعد ساعة، أو افتح غرفتك المحفوظة من رمزها.",
+    },
+    { status: 429, headers: { ...PRIVATE, "Retry-After": "3600" } },
+  );
 }
 
 /** The section is same-origin only: a browser POST always carries one of these. */
@@ -315,7 +332,13 @@ export async function POST(request: NextRequest) {
   const action = request.nextUrl.searchParams.get("action");
   const roomKey = roomFrom(request);
   const creates = action === "put" || action === "log";
-  const found = roomKey ? await resolveRoom(roomKey, creates) : null;
+  // A read first, so a key that already opens a room is never turned away: the
+  // cap counts the rooms an address opens, not the work it already has inside one.
+  let found = roomKey ? await resolveRoom(roomKey, false) : null;
+  if (!found && roomKey && creates) {
+    if (await overRoomCreateCap(clientIp(request))) return roomLimit();
+    found = await resolveRoom(roomKey, true);
+  }
   const headerRoom = found?.id ?? null;
 
   if (action === "put") {

@@ -39,6 +39,11 @@ async function main() {
         assert.equal(payload.provider.max_price.request, 0);
         assert.equal(payload.provider.max_price.completion, 0);
       }
+      if (domain === "api.malibu.tech") {
+        const payload = JSON.parse(String(options?.body));
+        assert.equal(payload.stream, false);
+        assert.equal(payload.model, "deepseek-v4.1-flash");
+      }
       if (domain === "api.cloudflare.com") {
         const payload = JSON.parse(String(options?.body));
         assert.equal(payload.stream, false);
@@ -132,6 +137,36 @@ async function main() {
     const studyWorkers = await study.POST(new NextRequest(`${origin}/api/ai/study`, { method: "POST", headers: { origin, host: "nexus.example" }, body: JSON.stringify({text:"A study passage that is longer than forty characters."}) }));
     assert.equal((await studyWorkers.json()).provider, "cloudflare");
 
+    // Third-party "free token" routers are a last resort: never touched while a
+    // trusted provider answers, and skipped silently when their key is absent.
+    process.env.MALIBU_API_KEY = "mock";
+    process.env.INFERWAY_API_KEY = "mock";
+    mock({ "openrouter.ai": () => complete("trusted wins") });
+    assert.equal(await (await chat.POST(chatRequest())).text(), "trusted wins");
+    assert.deepEqual(calls, ["openrouter.ai"]);
+
+    mock({
+      "openrouter.ai": limit,
+      "api.groq.com": limit,
+      "api.cloudflare.com": neurons,
+      "generativelanguage.googleapis.com": limit,
+      "api.malibu.tech": limit,
+      "api.inferway.ai": () => complete("inferway tail reply"),
+    });
+    const tail = await chat.POST(chatRequest());
+    assert.equal(await tail.text(), "inferway tail reply");
+    assert.equal(tail.headers.get("x-nexus-ai"), "provider=inferway");
+    assert.deepEqual(calls, ["openrouter.ai", "api.groq.com", "api.cloudflare.com", "generativelanguage.googleapis.com", "api.malibu.tech", "api.inferway.ai"]);
+
+    // One AI API Key has no key here: it is skipped, not called.
+    delete process.env.MALIBU_API_KEY;
+    delete process.env.INFERWAY_API_KEY;
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "api.cloudflare.com": neurons, "generativelanguage.googleapis.com": limit });
+    const noTail = await chat.POST(chatRequest());
+    assert.equal(noTail.status, 503);
+    assert.equal((await noTail.json()).error, "all_ai_unavailable");
+    assert.equal(calls.length, 4);
+
     delete process.env.CLOUDFLARE_API_KEY;
     delete process.env.CLOUDFLARE_ACCOUNT_ID;
 
@@ -146,6 +181,7 @@ async function main() {
     const metadata = await (await chat.GET(chatRequest())).json();
     assert.equal(metadata.provider, "groq");
     assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
+    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "malibu", "inferway", "oneai"]);
 
     // Cloudflare reports as the first provider when it is the only one left, but it
     // is a fallback: it is not offered as a manual choice in the selector.
@@ -166,7 +202,7 @@ async function main() {
       const request = new NextRequest(`${origin}/api/ai/chat`, { headers: { cookie, "x-forwarded-for": `198.51.100.${i}` } });
       assert.equal(aiVisitor(request).limit().allowed, i < 10);
     }
-    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, Cloudflare free-tier fallback, structured study fallback, anonymous browser limit across IPs");
+    console.log("PASS: provider priority, price/privacy constraints, missing keys, disabled state, quota and moderation handling, Cloudflare free-tier fallback, structured study fallback, third-party last-resort tail, anonymous browser limit across IPs");
   } finally { globalThis.fetch = actualFetch; }
 }
 main().catch((e) => { console.error(e); process.exitCode = 1; });

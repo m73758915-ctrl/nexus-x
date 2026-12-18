@@ -3,8 +3,8 @@ import { openRouterChatModels } from "@/lib/ai/models";
 
 /** Text-only alternatives. Uploads remain on the primary extraction route. */
 export type TextMessage = { role: "system" | "user" | "assistant"; content: string };
-type Provider = "openrouter" | "groq" | "cloudflare";
-type Alternative = { id: Provider; url: string; key: string; model: string };
+type Provider = "openrouter" | "groq" | "cloudflare" | "malibu" | "inferway" | "oneai";
+type Alternative = { id: Provider; url: string; key: string; model: string; timeoutMs: number };
 export type FallbackResult = { kind: "ok"; text: string; provider: Provider; model: string } | { kind: "blocked" } | { kind: "unavailable" };
 
 /**
@@ -20,11 +20,45 @@ export const CLOUDFLARE_DEFAULT_MODEL = "@cf/openai/gpt-oss-20b";
 /** Account IDs are 32 hex characters; anything else is a misconfiguration, not a URL. */
 const CLOUDFLARE_ACCOUNT_PATTERN = /^[a-f0-9]{32}$/i;
 
-const alternatives = [
+/**
+ * Third-party "free token" routers. Every one of them is an OpenAI-compatible
+ * endpoint (base URL + `/chat/completions` + `Authorization: Bearer`), so they
+ * need nothing but a key and a model name.
+ *
+ * They sit at the END of the chain, after every trusted provider, for two
+ * reasons: their free tiers change or disappear without notice, and they are
+ * slower to answer. A dead one must never delay a reply that OpenRouter, Groq,
+ * Cloudflare or Gemini could still give, so they are only tried once all of
+ * those have failed, and each attempt gets a shorter clock (`timeoutMs`).
+ */
+const THIRD_PARTY: ReadonlySet<Provider> = new Set<Provider>(["malibu", "inferway", "oneai"]);
+
+/** How long one trusted provider gets before the chain moves on. */
+const DEFAULT_TIMEOUT_MS = 8500;
+/** Shorter clock for the third-party tail: cheap to skip, painful to wait for. */
+const THIRD_PARTY_TIMEOUT_MS = 5000;
+/** Total wall clock the third-party tail may spend, across all of its providers. */
+export const THIRD_PARTY_BUDGET_MS = 12_000;
+
+type ProviderSpec = {
+  id: Provider;
+  /** Empty when the URL is built from an account ID (Cloudflare). */
+  url: string;
+  keyVar: string;
+  modelVar: string;
+  /** Used when an operator sets the key but leaves the model empty. */
+  defaultModel?: string;
+  timeoutMs?: number;
+};
+
+const alternatives: readonly ProviderSpec[] = [
   { id: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", keyVar: "OPENROUTER_API_KEY", modelVar: "OPENROUTER_MODEL" },
   { id: "groq", url: "https://api.groq.com/openai/v1/chat/completions", keyVar: "GROQ_API_KEY", modelVar: "GROQ_MODEL" },
-  { id: "cloudflare", url: "", keyVar: "CLOUDFLARE_API_KEY", modelVar: "CLOUDFLARE_MODEL" },
-] as const;
+  { id: "cloudflare", url: "", keyVar: "CLOUDFLARE_API_KEY", modelVar: "CLOUDFLARE_MODEL", defaultModel: CLOUDFLARE_DEFAULT_MODEL },
+  { id: "malibu", url: "https://api.malibu.tech/v1/chat/completions", keyVar: "MALIBU_API_KEY", modelVar: "MALIBU_MODEL", defaultModel: "deepseek-v4.1-flash", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
+  { id: "inferway", url: "https://api.inferway.ai/v1/chat/completions", keyVar: "INFERWAY_API_KEY", modelVar: "INFERWAY_MODEL", defaultModel: "qwen/qwen4-35b-a3b-uncensored", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
+  { id: "oneai", url: "https://api.oneaiapikey.com/v1/chat/completions", keyVar: "ONEAI_API_KEY", modelVar: "ONEAI_MODEL", defaultModel: "deepseek-v4.1-flash-1214:free", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
+];
 
 function cloudflareUrl(account: string) {
   return `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`;
@@ -35,6 +69,7 @@ function configured(): Alternative[] {
   return alternatives.flatMap((item): Alternative[] => {
     const key = process.env[item.keyVar]?.trim();
     if (!key) return [];
+    const timeoutMs = item.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     if (item.id === "cloudflare") {
       const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? "";
       if (!CLOUDFLARE_ACCOUNT_PATTERN.test(account)) {
@@ -46,16 +81,20 @@ function configured(): Alternative[] {
         url: cloudflareUrl(account),
         key,
         model: process.env.CLOUDFLARE_MODEL?.trim() || CLOUDFLARE_DEFAULT_MODEL,
+        timeoutMs,
       }];
     }
-    const model = process.env[item.modelVar]?.trim();
+    const model = process.env[item.modelVar]?.trim() || item.defaultModel;
     if (!model) return [];
     if (item.id === "openrouter" && model !== "openrouter/free" && !model.endsWith(":free")) return [];
-    return [{ id: item.id, url: item.url, key, model }];
+    return [{ id: item.id, url: item.url, key, model, timeoutMs }];
   });
 }
 
-export function hasTextFallbacks() { return configured().length > 0; }
+/** True when at least one trusted (non-third-party) provider is ready. */
+export function hasTextFallbacks() { return configured().some((p) => !THIRD_PARTY.has(p.id)); }
+/** True when at least one third-party router is ready. */
+export function hasThirdPartyFallbacks() { return configured().some((p) => THIRD_PARTY.has(p.id)); }
 export function hasOpenRouter() { return configured().some((p) => p.id === "openrouter"); }
 export function groqModel() { return configured().find((p) => p.id === "groq")?.model; }
 export function cloudflareModel() { return configured().find((p) => p.id === "cloudflare")?.model; }
@@ -67,7 +106,7 @@ export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
 }
 
-export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini";
+export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini" | "malibu" | "inferway" | "oneai";
 
 /** One row of the chain the Auto route walks, ready for the UI. */
 export interface ProviderStatus {
@@ -90,11 +129,18 @@ export function providerChain(): ProviderStatus[] {
   const openrouter = pick("openrouter");
   const groq = pick("groq");
   const cloudflare = pick("cloudflare");
+  const malibu = pick("malibu");
+  const inferway = pick("inferway");
+  const oneai = pick("oneai");
   return [
     { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY" },
     { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
     { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY" },
     { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
+    // Last resort, in the order the tail is walked.
+    { id: "malibu", name: "Malibu", ready: Boolean(malibu), model: malibu?.model ?? null, keyVar: "MALIBU_API_KEY" },
+    { id: "inferway", name: "Inferway", ready: Boolean(inferway), model: inferway?.model ?? null, keyVar: "INFERWAY_API_KEY" },
+    { id: "oneai", name: "One AI API Key", ready: Boolean(oneai), model: oneai?.model ?? null, keyVar: "ONEAI_API_KEY" },
   ];
 }
 
@@ -109,17 +155,27 @@ async function cloudflareErrorCode(response: Response): Promise<string> {
   }
 }
 
-/** Do not retry after a content-filter decision. Never pass an upload here. */
+/**
+ * `selection`: one provider id, `"all"` for every trusted provider in order, or
+ * `"extras"` for the third-party tail only. `budgetMs` caps the whole walk.
+ */
 export async function tryTextFallback(
   messages: TextMessage[],
   maxTokens: number,
   signal: AbortSignal,
   accepts: (text: string) => boolean = (text) => Boolean(text.trim()),
-  selection: Provider | "all" = "all",
+  selection: Provider | "all" | "extras" = "all",
   modelOverride?: string,
+  budgetMs = 27_000,
 ): Promise<FallbackResult> {
-  const all = AbortSignal.any([signal, AbortSignal.timeout(27_000)]);
-  const pool = configured().filter((p) => selection === "all" || selection === p.id);
+  const all = AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]);
+  const pool = configured().filter((p) =>
+    selection === "all"
+      ? !THIRD_PARTY.has(p.id)
+      : selection === "extras"
+        ? THIRD_PARTY.has(p.id)
+        : selection === p.id,
+  );
   for (const p of pool) {
     if (all.aborted) break;
     try {
@@ -141,7 +197,7 @@ export async function tryTextFallback(
         }),
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.any([all, AbortSignal.timeout(8500)]),
+        signal: AbortSignal.any([all, AbortSignal.timeout(p.timeoutMs)]),
       });
       if (!response.ok) {
         if (p.id === "cloudflare") {

@@ -186,11 +186,11 @@ async function main() {
     const metadata = await (await chat.GET(chatRequest())).json();
     assert.equal(metadata.provider, "groq");
     assert.deepEqual(metadata.models.map((m: { id: string }) => m.id), ["groq", "gemini"]);
-    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "mistral", "sambanova", "zai"]);
+    assert.deepEqual(metadata.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "nvidia"]);
     // The three third-party routers stay out of the panel until the flag is on.
     process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS = "1";
     const withFlag = await (await chat.GET(chatRequest())).json();
-    assert.deepEqual(withFlag.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "mistral", "sambanova", "zai", "malibu", "inferway", "oneai"]);
+    assert.deepEqual(withFlag.providers.map((p: { id: string }) => p.id), ["openrouter", "groq", "cloudflare", "gemini", "sambanova", "zai", "nvidia", "malibu", "inferway", "oneai"]);
     delete process.env.NEXUS_ENABLE_THIRD_PARTY_PROVIDERS;
 
     // Cloudflare reports as the first provider when it is the only one left, but it
@@ -229,19 +229,19 @@ async function main() {
 
     // A provider answering 402 (payment required) is a quota refusal: it cools
     // down and the chain continues instead of stopping the request.
-    process.env.MISTRAL_API_KEY = "mock";
     process.env.SAMBANOVA_API_KEY = "mock";
-    mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": limit, "api.mistral.ai": () => Response.json({ detail: "payment required" }, { status: 402 }), "api.sambanova.ai": () => complete("answered after the 402") });
+    process.env.ZAI_API_KEY = "mock";
+    mock({ "openrouter.ai": limit, "api.groq.com": limit, "generativelanguage.googleapis.com": limit, "api.sambanova.ai": () => Response.json({ detail: "payment required" }, { status: 402 }), "api.z.ai": () => complete("answered after the 402") });
     const after402 = await chat.POST(new NextRequest(`${origin}/api/ai/chat`, {
       method: "POST",
       headers: { origin, host: "nexus.example", "x-forwarded-for": `192.0.2.${++march}` },
       body: JSON.stringify({ model: "auto", messages: [{ role: "user", content: "Arithmetic practice" }] }),
     }));
     assert.equal(await after402.text(), "answered after the 402");
-    assert.equal(after402.headers.get("x-nexus-ai"), "provider=sambanova");
-    assert.deepEqual(calls.slice(-2), ["api.mistral.ai", "api.sambanova.ai"]);
-    delete process.env.MISTRAL_API_KEY;
+    assert.equal(after402.headers.get("x-nexus-ai"), "provider=zai");
+    assert.deepEqual(calls.slice(-2), ["api.sambanova.ai", "api.z.ai"]);
     delete process.env.SAMBANOVA_API_KEY;
+    delete process.env.ZAI_API_KEY;
 
     // Nothing configured at all: refused at once, and not one provider is called.
     const geminiKey = process.env.GEMINI_API_KEY;

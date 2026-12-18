@@ -3,7 +3,7 @@ import { openRouterChatModels } from "@/lib/ai/models";
 
 /** Text-only alternatives. Uploads remain on the primary extraction route. */
 export type TextMessage = { role: "system" | "user" | "assistant"; content: string };
-export type Provider = "openrouter" | "groq" | "cloudflare" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
+export type Provider = "openrouter" | "groq" | "cloudflare" | "mistral" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
 /**
  * Keys the visitor typed into the page and the browser keeps. They are used
  * only when the deployment has no key for that provider: an environment key
@@ -39,11 +39,12 @@ const CLOUDFLARE_ACCOUNT_PATTERN = /^[a-f0-9]{32}$/i;
  */
 const THIRD_PARTY: ReadonlySet<Provider> = new Set<Provider>(["malibu", "inferway", "oneai"]);
 /**
- * Free plans that need no payment method at all; tried after Gemini, before the
- * tail. SambaNova's free tier applies when no payment method is linked, and
- * Z.AI prices GLM-4.7-Flash at zero on every column, so neither can bill.
+ * Providers on a free or already-paid plan, tried after Gemini and before the
+ * tail: Mistral (an account whose plan includes API usage), SambaNova (free
+ * tier applies when no payment method is linked) and Z.AI (GLM Flash models are
+ * priced at zero). A 402 from any of them is a quota refusal, not a stop.
  */
-const FREE_EXTRA: ReadonlySet<Provider> = new Set<Provider>(["sambanova", "zai"]);
+const FREE_EXTRA: ReadonlySet<Provider> = new Set<Provider>(["mistral", "sambanova", "zai"]);
 /** Total wall clock the free-extra tier may spend. */
 export const FREE_EXTRA_BUDGET_MS = 12_000;
 
@@ -109,6 +110,7 @@ const alternatives: readonly ProviderSpec[] = [
   { id: "openrouter", url: "https://openrouter.ai/api/v1/chat/completions", keyVar: "OPENROUTER_API_KEY", modelVar: "OPENROUTER_MODEL" },
   { id: "groq", url: "https://api.groq.com/openai/v1/chat/completions", keyVar: "GROQ_API_KEY", modelVar: "GROQ_MODEL" },
   { id: "cloudflare", url: "", keyVar: "CLOUDFLARE_API_KEY", modelVar: "CLOUDFLARE_MODEL", defaultModel: CLOUDFLARE_DEFAULT_MODEL },
+  { id: "mistral", url: "https://api.mistral.ai/v1/chat/completions", keyVar: "MISTRAL_API_KEY", modelVar: "MISTRAL_MODEL", defaultModel: "mistral-small-latest", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "sambanova", url: "https://api.sambanova.ai/v1/chat/completions", keyVar: "SAMBANOVA_API_KEY", modelVar: "SAMBANOVA_MODEL", defaultModel: "gpt-oss-120b", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
   { id: "zai", url: "https://api.z.ai/api/paas/v4/chat/completions", keyVar: "ZAI_API_KEY", modelVar: "ZAI_MODEL", defaultModel: "glm-4.7-flash", timeoutMs: 8_000 },
   { id: "malibu", url: "https://api.malibu.tech/v1/chat/completions", keyVar: "MALIBU_API_KEY", modelVar: "MALIBU_MODEL", defaultModel: "deepseek-v4.1-flash", timeoutMs: THIRD_PARTY_TIMEOUT_MS },
@@ -153,7 +155,7 @@ function configured(clientKeys?: ClientKeys): Alternative[] {
 export function hasTextFallbacks(clientKeys?: ClientKeys) {
   return configured(clientKeys).some((p) => !THIRD_PARTY.has(p.id) && !FREE_EXTRA.has(p.id));
 }
-/** True when at least one free-plan provider (SambaNova / Z.AI GLM) is ready. */
+/** True when at least one free-plan provider (Mistral / SambaNova / Z.AI) is ready. */
 export function hasFreeExtras(clientKeys?: ClientKeys) { return configured(clientKeys).some((p) => FREE_EXTRA.has(p.id)); }
 /** True when at least one third-party router is ready. */
 export function hasThirdPartyFallbacks(clientKeys?: ClientKeys) { return configured(clientKeys).some((p) => THIRD_PARTY.has(p.id)); }
@@ -168,7 +170,7 @@ export function canTryFallback(code: string) {
   return ["not_configured", "upstream", "provider_quota", "invalid_key", "model_missing", "empty_reply"].includes(code);
 }
 
-export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
+export type ProviderId = "openrouter" | "groq" | "cloudflare" | "gemini" | "mistral" | "sambanova" | "zai" | "malibu" | "inferway" | "oneai";
 
 /** One row of the chain the Auto route walks, ready for the UI. */
 export interface ProviderStatus {
@@ -194,6 +196,7 @@ export function providerChain(): ProviderStatus[] {
   const malibu = pick("malibu");
   const inferway = pick("inferway");
   const oneai = pick("oneai");
+  const mistral = pick("mistral");
   const sambanova = pick("sambanova");
   const zai = pick("zai");
   const trusted: ProviderStatus[] = [
@@ -201,6 +204,7 @@ export function providerChain(): ProviderStatus[] {
     { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
     { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY" },
     { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
+    { id: "mistral", name: "Mistral", ready: Boolean(mistral), model: mistral?.model ?? null, keyVar: "MISTRAL_API_KEY" },
     { id: "sambanova", name: "SambaNova", ready: Boolean(sambanova), model: sambanova?.model ?? null, keyVar: "SAMBANOVA_API_KEY" },
     { id: "zai", name: "Z.AI GLM", ready: Boolean(zai), model: zai?.model ?? null, keyVar: "ZAI_API_KEY" },
   ];
@@ -303,6 +307,11 @@ export async function tryTextFallback(
         } else if (response.status === 401 || response.status === 403) {
           note(p.id, "invalid_key");
           cool(p.id, COOLDOWN_KEY_MS);
+        } else if (response.status === 402) {
+          // Payment required: this account has no API allowance left. It is a
+          // quota refusal like a 429, so it cools down and the chain moves on.
+          note(p.id, "quota");
+          cool(p.id, COOLDOWN_QUOTA_MS);
         } else if (response.status === 404) {
           note(p.id, "model_missing");
           cool(p.id, COOLDOWN_TRANSIENT_MS);

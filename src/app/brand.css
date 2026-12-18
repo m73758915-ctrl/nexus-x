@@ -83,6 +83,16 @@
   aspect-ratio: 1 / 1;
   /* the artwork's own dark, so the frame is never a white flash */
   background: #04120e;
+  /* the picture itself breathes: a slow float with the faintest swell, both
+     transforms so the compositor keeps the frame, and the two ends of the
+     cycle sit at the same place so the loop never jumps */
+  animation: nx-art-float 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes nx-art-float {
+  0%, 100% { transform: translate3d(0, -7px, 0) scale(1); }
+  50%      { transform: translate3d(0, 7px, 0) scale(1.02); }
 }
 
 /* the band is clipped to the frame it lights, so it never smears on the page */
@@ -176,6 +186,7 @@
 
 .nx-motion-off .nx-art__glow,
 .nx-motion-off .nx-art__drift,
+.nx-motion-off .nx-art__img,
 .nx-motion-off .nx-brand-mark__rings {
   animation: none !important;
 }
@@ -207,6 +218,7 @@
   .nx-art,
   .nx-art__glow,
   .nx-art__drift,
+  .nx-art__img,
   .nx-art__shine,
   .nx-brand-mark__rings {
     animation: none !important;

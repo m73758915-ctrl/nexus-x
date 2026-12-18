@@ -88,8 +88,14 @@
      of the artwork to full transparency, so its edge dissolves into the page.
      The planet, the base, the clouds and the gold sit inside the untouched
      centre, and nothing is cropped, scaled or recoloured. */
-  -webkit-mask-image: radial-gradient(closest-side ellipse at 50% 50%, #000 0%, #000 82%, transparent 100%);
-  mask-image: radial-gradient(closest-side ellipse at 50% 50%, #000 0%, #000 82%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
   /* the picture itself breathes: a slow float with the faintest swell, both
      transforms so the compositor keeps the frame, and the two ends of the
      cycle sit at the same place so the loop never jumps */
@@ -110,8 +116,14 @@
   pointer-events: none;
   /* The same soft shape, so the band of light that crosses the gold is clipped
      to the visible picture and cannot reveal the square either. */
-  -webkit-mask-image: radial-gradient(closest-side ellipse at 50% 50%, #000 0%, #000 82%, transparent 100%);
-  mask-image: radial-gradient(closest-side ellipse at 50% 50%, #000 0%, #000 82%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(closest-side circle at 50% 50%, #000 60%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
 }
 
 .nx-art__shine {

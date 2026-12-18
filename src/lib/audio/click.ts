@@ -47,8 +47,8 @@ function tone(ctx: AudioContext, at: number, hz: number, seconds: number, peak: 
 
 function emit(ctx: AudioContext): void {
   const now = ctx.currentTime;
-  tone(ctx, now, 440, 0.075, 0.03);
-  tone(ctx, now + 0.085, 660, 0.105, 0.026);
+  tone(ctx, now, 440, 0.075, 0.036);
+  tone(ctx, now + 0.085, 660, 0.105, 0.031);
 }
 
 /** A short two-tone tap under the interface. */

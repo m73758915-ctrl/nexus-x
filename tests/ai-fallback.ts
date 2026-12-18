@@ -251,6 +251,14 @@ async function main() {
       headers: { origin, host: "nexus.example", "x-forwarded-for": `192.0.2.${++march}` },
       body: JSON.stringify({ model: "auto", provider, keys: { sambanova: "visitor-mock-key" }, messages: [{ role: "user", content: "ping" }] }),
     });
+    // Pinned but not enabled on this deployment: said plainly, no provider call.
+    mock({ "api.sambanova.ai": () => complete("should not be called") });
+    const pinnedOff = await chat.POST(pinnedRequest("sambanova"));
+    assert.equal(pinnedOff.status, 400);
+    assert.equal((await pinnedOff.json()).error, "provider_not_ready");
+    assert.deepEqual(calls, []);
+
+    process.env.SAMBANOVA_API_KEY = "env-mock-key";
     mock({ "api.sambanova.ai": () => Response.json({ error: "no" }, { status: 402 }) });
     const pinned = await chat.POST(pinnedRequest("sambanova"));
     assert.equal(pinned.status, 503);
@@ -262,6 +270,7 @@ async function main() {
     const pinnedOk = await chat.POST(pinnedRequest("sambanova"));
     assert.equal(await pinnedOk.text(), "pinned answer");
     assert.deepEqual(calls, ["api.sambanova.ai"]);
+    delete process.env.SAMBANOVA_API_KEY;
 
     // The key test spends the visitor's key only and answers with a reason.
     const probeRequest = () => new NextRequest(`${origin}/api/ai/chat/probe`, {

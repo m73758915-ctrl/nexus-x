@@ -33,6 +33,46 @@ const CLOUDFLARE_ACCOUNT_PATTERN = /^[a-f0-9]{32}$/i;
  */
 const THIRD_PARTY: ReadonlySet<Provider> = new Set<Provider>(["malibu", "inferway", "oneai"]);
 
+/**
+ * The three third-party routers ship hidden and switched off: their free lanes
+ * are limited or need a paid plan, and the panel should list the trusted four.
+ * The code stays in place, so one environment variable brings all three back:
+ * NEXUS_ENABLE_THIRD_PARTY_PROVIDERS=1.
+ */
+export const THIRD_PARTY_FLAG = "NEXUS_ENABLE_THIRD_PARTY_PROVIDERS";
+export function thirdPartyEnabled() { return process.env[THIRD_PARTY_FLAG] === "1"; }
+
+/**
+ * A provider that just refused us is not asked again on the next request.
+ * Without this, a provider whose free quota is spent costs every visitor the
+ * full timeout before the chain reaches one that still answers, and the page
+ * looks stuck. Per server instance only; it is a speed limit, not a state store.
+ */
+const cooldownUntil = new Map<Provider, number>();
+const COOLDOWN_QUOTA_MS = 10 * 60_000;
+const COOLDOWN_KEY_MS = 30 * 60_000;
+const COOLDOWN_TRANSIENT_MS = 60_000;
+
+function cooling(id: Provider): boolean {
+  const until = cooldownUntil.get(id);
+  if (!until) return false;
+  if (until > Date.now()) return true;
+  cooldownUntil.delete(id);
+  return false;
+}
+
+function cool(id: Provider, ms: number) {
+  cooldownUntil.set(id, Date.now() + ms);
+}
+
+/** Test hook: forget every cooldown. */
+export function resetProviderCooldowns() {
+  cooldownUntil.clear();
+}
+
+/** One line per provider the chain passed on, for the error the visitor sees. */
+export type ProviderAttempt = { provider: ProviderId; reason: string };
+
 /** How long one trusted provider gets before the chain moves on. */
 const DEFAULT_TIMEOUT_MS = 8500;
 /** Shorter clock for the third-party tail: cheap to skip, painful to wait for. */
@@ -67,6 +107,7 @@ function cloudflareUrl(account: string) {
 function configured(): Alternative[] {
   if (process.env.NEXUS_ENABLE_AI_FALLBACKS !== "1") return [];
   return alternatives.flatMap((item): Alternative[] => {
+    if (THIRD_PARTY.has(item.id) && !thirdPartyEnabled()) return [];
     const key = process.env[item.keyVar]?.trim();
     if (!key) return [];
     const timeoutMs = item.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -132,12 +173,16 @@ export function providerChain(): ProviderStatus[] {
   const malibu = pick("malibu");
   const inferway = pick("inferway");
   const oneai = pick("oneai");
-  return [
+  const trusted: ProviderStatus[] = [
     { id: "openrouter", name: "OpenRouter", ready: Boolean(openrouter), model: openrouter?.model ?? null, keyVar: "OPENROUTER_API_KEY" },
     { id: "groq", name: "Groq", ready: Boolean(groq), model: groq?.model ?? null, keyVar: "GROQ_API_KEY" },
     { id: "cloudflare", name: "Cloudflare Workers AI", ready: Boolean(cloudflare), model: cloudflare?.model ?? null, keyVar: "CLOUDFLARE_API_KEY" },
     { id: "gemini", name: "Gemini", ready: isAiConfigured(), model: AI_MODEL, keyVar: AI_ENV_VAR },
-    // Last resort, in the order the tail is walked.
+  ];
+  if (!thirdPartyEnabled()) return trusted;
+  // Last resort, in the order the tail is walked. Hidden unless the flag is on.
+  return [
+    ...trusted,
     { id: "malibu", name: "Malibu", ready: Boolean(malibu), model: malibu?.model ?? null, keyVar: "MALIBU_API_KEY" },
     { id: "inferway", name: "Inferway", ready: Boolean(inferway), model: inferway?.model ?? null, keyVar: "INFERWAY_API_KEY" },
     { id: "oneai", name: "One AI API Key", ready: Boolean(oneai), model: oneai?.model ?? null, keyVar: "ONEAI_API_KEY" },
@@ -158,6 +203,8 @@ async function cloudflareErrorCode(response: Response): Promise<string> {
 /**
  * `selection`: one provider id, `"all"` for every trusted provider in order, or
  * `"extras"` for the third-party tail only. `budgetMs` caps the whole walk.
+ * `trace` collects one line per provider passed on, so the route can tell the
+ * visitor which provider refused and why instead of a bare "unavailable".
  */
 export async function tryTextFallback(
   messages: TextMessage[],
@@ -167,8 +214,10 @@ export async function tryTextFallback(
   selection: Provider | "all" | "extras" = "all",
   modelOverride?: string,
   budgetMs = 27_000,
+  trace?: ProviderAttempt[],
 ): Promise<FallbackResult> {
   const all = AbortSignal.any([signal, AbortSignal.timeout(budgetMs)]);
+  const note = (provider: ProviderId, reason: string) => trace?.push({ provider, reason });
   const pool = configured().filter((p) =>
     selection === "all"
       ? !THIRD_PARTY.has(p.id)
@@ -178,6 +227,10 @@ export async function tryTextFallback(
   );
   for (const p of pool) {
     if (all.aborted) break;
+    if (cooling(p.id)) {
+      note(p.id, "cooling");
+      continue;
+    }
     try {
       const response = await fetch(p.url, {
         method: "POST",
@@ -205,23 +258,48 @@ export async function tryTextFallback(
           // needs the paid plan, 400 is a wrong model name. None of them is a
           // content refusal, so the chain continues instead of stopping.
           console.info("[ai-fallback] provider not available", p.id, response.status, await cloudflareErrorCode(response));
+          note(p.id, response.status === 429 ? "quota" : "unavailable");
+          cool(p.id, response.status === 429 ? COOLDOWN_QUOTA_MS : COOLDOWN_TRANSIENT_MS);
           continue;
         }
         if (response.status === 400 || response.status === 422) {
           // A filter/policy rejection must not be rerouted to dodge it.
+          note(p.id, "blocked");
           return { kind: "blocked" };
         }
         void response.body?.cancel().catch(() => {});
         console.info("[ai-fallback] provider not available", p.id, response.status);
+        if (response.status === 429) {
+          note(p.id, "quota");
+          cool(p.id, COOLDOWN_QUOTA_MS);
+        } else if (response.status === 401 || response.status === 403) {
+          note(p.id, "invalid_key");
+          cool(p.id, COOLDOWN_KEY_MS);
+        } else if (response.status === 404) {
+          note(p.id, "model_missing");
+          cool(p.id, COOLDOWN_TRANSIENT_MS);
+        } else {
+          note(p.id, "unavailable");
+          cool(p.id, COOLDOWN_TRANSIENT_MS);
+        }
         continue;
       }
       const data = await response.json() as { choices?: { finish_reason?: string; message?: { content?: unknown; refusal?: string } }[] };
       const choice = data.choices?.[0];
-      if (choice?.finish_reason === "content_filter" || choice?.message?.refusal) return { kind: "blocked" };
+      if (choice?.finish_reason === "content_filter" || choice?.message?.refusal) {
+        note(p.id, "blocked");
+        return { kind: "blocked" };
+      }
       const text = typeof choice?.message?.content === "string" ? choice.message.content.trim() : "";
-      if (text && accepts(text)) return { kind: "ok", text, provider: p.id, model: p.id === "openrouter" && modelOverride ? modelOverride : p.model };
+      if (text && accepts(text)) {
+        cooldownUntil.delete(p.id);
+        return { kind: "ok", text, provider: p.id, model: p.id === "openrouter" && modelOverride ? modelOverride : p.model };
+      }
+      note(p.id, "empty");
     } catch {
       console.info("[ai-fallback] provider did not respond", p.id);
+      note(p.id, all.aborted ? "budget" : "timeout");
+      cool(p.id, COOLDOWN_TRANSIENT_MS);
     }
   }
   return { kind: "unavailable" };

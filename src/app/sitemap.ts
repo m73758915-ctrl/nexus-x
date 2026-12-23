@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const paths = new Map<string, { priority: number; changeFrequency: "weekly" | "monthly" }>();
   paths.set("/", { priority: 1, changeFrequency: "weekly" });
+  paths.set("/account", { priority: 0.4, changeFrequency: "monthly" });
   for (const section of sections) {
     if (section.href === "/") continue;
     paths.set(section.href, { priority: 0.8, changeFrequency: "weekly" });

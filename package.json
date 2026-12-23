@@ -9,7 +9,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@vercel/analytics": "1.6.1",
     "@vercel/blob": "^2.9.0",
+    "firebase": "11.10.0",
     "katex": "^0.19.1",
     "lucide-react": "^0.470.0",
     "next": "15.5.31",
@@ -27,7 +29,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "\u0623\u064f\u0641\u064f\u0642 (OFOQ) \u2014 Beyond Every Limit.",
+  "description": "أُفُق (OFOQ) — Beyond Every Limit.",
   "overrides": {
     "postcss": "^8.5.35",
     "zod": "^4.6.6"

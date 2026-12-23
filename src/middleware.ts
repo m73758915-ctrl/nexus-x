@@ -11,11 +11,12 @@ import { NextRequest, NextResponse } from "next/server";
  * the script tags it emits; `src/app/layout.tsx` reads the same value from the
  * request header for its own script.
  *
- * Everything the app needs is same-origin: no CDN, no external fonts (they are
- * self-hosted by next/font), no third-party analytics, and the only network
- * call is `/api/ai/chat`. So `connect-src 'self'` and `script-src 'self'` cost
- * nothing and block the two things that matter — a script from another origin,
- * and any request carrying data off the site.
+ * The app is same-origin: no CDN, no external fonts (they are self-hosted by
+ * next/font), and page-view measurement is served from this origin by the host.
+ * The one exception is the account: sign-in, tokens and one document per person
+ * live in the project's own Firebase, so those hosts are named explicitly in
+ * `connect-src` and nothing else is. `script-src 'self'` still blocks a script
+ * from another origin, and no request can carry data anywhere unnamed.
  *
  * Known cost: a nonce must be unique per response, so pages render per request
  * instead of being served as prebuilt static files.
@@ -49,6 +50,18 @@ function buildPermissionsPolicy(pathname: string): string {
   ].join(", ");
 }
 
+/**
+ * The account's two services, named: Firebase Authentication (sign-in, tokens)
+ * and Cloud Firestore (one document per person). Both are the project's own;
+ * the site talks to no other origin.
+ */
+const FIREBASE_ORIGINS = [
+  "https://identitytoolkit.googleapis.com",
+  "https://securetoken.googleapis.com",
+  "https://firestore.googleapis.com",
+  "https://www.googleapis.com",
+].join(" ");
+
 function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
@@ -57,8 +70,9 @@ function buildCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // Development needs the HMR websocket; production talks only to itself.
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    // Development needs the HMR websocket; production talks only to itself
+    // and to the account's own Firebase project.
+    `connect-src 'self' ${FIREBASE_ORIGINS}${isDev ? " ws: wss:" : ""}`,
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

@@ -1,4 +1,5 @@
 import { Landing } from "@/components/home/landing";
+import { ProgressStrip } from "@/components/home/progress-strip";
 
 /**
  * The landing page: the name, one line, one way in. Everything else lives on
@@ -19,6 +20,7 @@ export default function HomePage() {
         fetchPriority="high"
       />
       <Landing />
+      <ProgressStrip />
     </>
   );
 }

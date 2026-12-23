@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Settings2 } from "lucide-react";
+import Link from "next/link";
+import { Check, Settings2, User } from "lucide-react";
 import { useMotion, type MotionPref } from "@/components/providers/motion-provider";
 import { useI18n } from "@/components/providers/i18n-provider";
+import { useAccount } from "@/lib/account/auth-provider";
 import { cn } from "@/lib/utils/cn";
 
 const copy = {
   ar: {
     title: "الإعدادات",
+    account: "الحساب",
     motion: "الحركة",
     motionOptions: { on: "كاملة", reduced: "مخفّفة", off: "بلا حركة" } as Record<MotionPref, string>,
     note: "اختيارك يُحفظ في هذا المتصفح. وإذا كان جهازك يطلب تقليل الحركة، فطلبه يسبق اختيار «كاملة».",
@@ -16,6 +19,7 @@ const copy = {
   },
   en: {
     title: "Settings",
+    account: "Account",
     motion: "Motion",
     motionOptions: { on: "Full", reduced: "Reduced", off: "Off" } as Record<MotionPref, string>,
     note: "Saved in this browser. If your device asks for reduced motion, that wins over “Full”.",
@@ -27,6 +31,7 @@ export function SettingsMenu() {
   const { lang, t } = useI18n();
   const L = copy[lang];
   const { motion, setMotion } = useMotion();
+  const { user } = useAccount();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement | null>(null);
 
@@ -65,6 +70,21 @@ export function SettingsMenu() {
           className="nx-glass nx-enter absolute end-0 top-[calc(100%+8px)] z-50 w-[248px] p-3"
         >
           <p className="nx-label">{L.title}</p>
+
+          {/* The way to the account, in the menu that is already open on every
+              page. It shows the address when someone is signed in, so the
+              state of the account is readable without opening it. */}
+          <Link
+            prefetch={false}
+            href="/account"
+            onClick={() => setOpen(false)}
+            className="mt-2 flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[12px] text-muted transition-colors hover:bg-main/[0.04]"
+          >
+            <User className="size-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="min-w-0 truncate" dir={user ? "ltr" : undefined}>
+              {user ? user.email : L.account}
+            </span>
+          </Link>
 
           <p className="nx-xs mt-3 font-medium text-muted">{L.motion}</p>
           <div className="mt-1.5 flex flex-col gap-1">

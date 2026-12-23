@@ -14,7 +14,8 @@ export function Footer() {
   const L = CREDIT;
 
   return (
-    <footer className="mx-auto w-full max-w-[1240px] px-4 pb-9 sm:px-6 lg:px-8">
+    <footer className="w-full bg-[var(--nx-footer)]">
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-9 sm:px-6 lg:px-8">
       <div className="relative flex flex-col gap-2 border-t border-line pt-5 text-[12px] text-soft sm:flex-row sm:items-center sm:justify-between">
         <span
           aria-hidden="true"
@@ -34,6 +35,7 @@ export function Footer() {
         {L.credit}{" "}
         <span className="text-[14px] font-semibold text-main">{L.name}</span>
       </p>
+      </div>
     </footer>
   );
 }

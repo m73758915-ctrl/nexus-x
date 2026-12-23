@@ -13,6 +13,8 @@
   /* surfaces */
   --nx-bg: #f6f3ea;
   --nx-bg-2: #efe9dc;
+  /* the footer sits one step below the page, so it reads as the floor */
+  --nx-footer: #d7cbb0;
   --nx-panel: rgba(255, 255, 255, 0.68);
   --nx-panel-solid: #fffdf7;
   --nx-panel-fallback: linear-gradient(155deg, #fffefa, #f0f6ef);
@@ -68,6 +70,7 @@
 
   --nx-bg: #020a07;
   --nx-bg-2: #04120e;
+  --nx-footer: #000201;
   --nx-panel: rgba(9, 32, 26, 0.66);
   --nx-panel-solid: #071a15;
   --nx-panel-fallback: linear-gradient(155deg, #0e2c25, #071a15 72%);

@@ -79,9 +79,9 @@ function randomRoom(): string {
 /**
  * The code that names this person's shelf on the server. It is made on the first
  * visit and kept in this browser; typing the same code on another device opens
- * the same shelf, files and session history included. The site has no accounts
- * yet, so this code is the closest thing it has to a user id — which is also why
- * it is 24 random characters and never leaves this origin.
+ * the same shelf, files and session history included. It stays separate from an
+ * account on purpose: the shelf is reached by whoever holds the code, and the
+ * code is 24 random characters that never leave this origin.
  */
 export function readRoom(): string {
   try {

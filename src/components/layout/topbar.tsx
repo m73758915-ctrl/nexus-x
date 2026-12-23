@@ -41,7 +41,7 @@ export function Topbar({
   const title = usePageTitle();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--nx-bg)_92%,transparent)]">
+    <header className="nx-safe-top sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--nx-bg)_92%,transparent)]">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <button
           type="button"

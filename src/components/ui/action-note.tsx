@@ -18,7 +18,7 @@ export function ActionNote() {
   if (!item) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 print:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[7.75rem] z-50 flex justify-center px-4 print:hidden lg:bottom-4">
       <div
         role="status"
         aria-live="polite"

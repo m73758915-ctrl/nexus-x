@@ -899,3 +899,46 @@ html[lang="ar"] .nx-hero-title { letter-spacing: 0; }
 .nx-math-inline .katex {
   font-size: 1.02em;
 }
+
+/* =========================================================================
+   Touch and notches — the three things a phone needs that a desktop does not.
+   ========================================================================= */
+
+/* iOS Safari zooms the page when a focused field is under 16px and never zooms
+   back out, so on a narrow screen every field is at least 16px. The look is
+   unchanged: 16px at this size is the same optical weight as 13.6px on a
+   desktop, because the phone is held closer. */
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select,
+  .nx-input,
+  .nx-textarea,
+  .nx-select {
+    font-size: 16px;
+  }
+}
+
+/* Apple asks for a 44pt target. A control may still look 34px; an invisible
+   overlay grows what the finger can hit, and the layout does not move. */
+.nx-ghost,
+.nx-tap {
+  position: relative;
+}
+.nx-ghost::after,
+.nx-tap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: inherit;
+}
+
+/* The page is drawn under the notch and the home indicator
+   (viewport-fit=cover), so the two fixed edges step around them. */
+.nx-safe-top {
+  padding-top: env(safe-area-inset-top);
+}

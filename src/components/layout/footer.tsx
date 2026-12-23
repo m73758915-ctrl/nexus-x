@@ -7,7 +7,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
  * not small print: it is set a step larger than the rest of the footer, with his
  * name given the weight. It stays in English in both languages.
  */
-const CREDIT = { credit: "Designed & developed by", name: 'Mohammed Saeed Shahed "Broo"' };
+const CREDIT = { credit: "Designed & developed by", name: "Mohammed Saeed Shehadeh (Broo)" };
 
 export function Footer() {
   const { t } = useI18n();
@@ -15,7 +15,9 @@ export function Footer() {
 
   return (
     <footer className="w-full bg-[var(--nx-footer)]">
-      <div className="mx-auto w-full max-w-[1240px] px-4 pb-9 sm:px-6 lg:px-8">
+      {/* The room at the bottom is the floating برو button's: he stands there on
+          every page, and the credit line must never sit under him. */}
+      <div className="mx-auto w-full max-w-[1240px] px-4 pb-[7.75rem] sm:px-6 sm:pb-[9.5rem] lg:px-8">
       <div className="relative flex flex-col gap-2 border-t border-line pt-5 text-[12px] text-soft sm:flex-row sm:items-center sm:justify-between">
         <span
           aria-hidden="true"

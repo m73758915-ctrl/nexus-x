@@ -17,7 +17,7 @@ export function FloatingBroo() {
       href="/ai"
       aria-label="برو · OFOQ AI"
       title="برو · OFOQ AI"
-      className="group fixed bottom-3 left-3 z-50 sm:bottom-5 sm:left-5"
+      className="group fixed bottom-[calc(12px+env(safe-area-inset-bottom))] left-[calc(12px+env(safe-area-inset-left))] z-50 sm:bottom-[calc(20px+env(safe-area-inset-bottom))] sm:left-[calc(20px+env(safe-area-inset-left))]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
